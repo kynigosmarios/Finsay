@@ -6,6 +6,8 @@ import com.example.data.entity.Expense
 import com.example.data.entity.ExpenseCategory
 import com.example.data.entity.FamilyMember
 import com.example.data.entity.Income
+import com.example.data.entity.SPLIT_SETTLEMENT
+import com.example.data.entity.isSettlement
 import com.example.data.entity.resolveMembersFromDisplayLabel
 import com.example.data.entity.toFirebaseExpense
 import com.example.data.model.FirebaseIncome
@@ -140,23 +142,32 @@ internal class OikoNomosTransactionDelegate(
         BankNotificationHolder.removeTransaction(tx.id)
         BankNotificationSystemManager.cancelNotification(vm.getApplication(), tx.id)
 
+        val lang = Localization.Language.fromCode(vm._appLanguage.value)
         val matchedCategory = resolveSuggestedCategoryForBankTx(tx)
         val defaultPayers = vm.resolveDefaultPayerMembers()
+        val autoDetectedNote = Localization.trFormat(
+            lang,
+            "Auto-detected (%1\$s)",
+            "Αυτόματος εντοπισμός (%1\$s)",
+            tx.bankName
+        )
+        val sharedFamilyLabel = Localization.tr(lang, "Family Shared", "Κοινό Οικογένειας")
+        val otherFallbackLabel = Localization.tr(lang, "Other", "Άλλο")
 
         if (tx.isIncome) {
             val primaryMember = defaultPayers.firstOrNull() ?: vm._allMembers.value.firstOrNull()
             val fallbackCategory = matchedCategory?.name
                 ?: vm._incomeCategories.value.lastOrNull()?.name
-                ?: "Άλλο"
+                ?: otherFallbackLabel
             val prefilledIncome = Income(
                 id = 0L,
                 title = tx.merchantName,
                 amount = tx.amount,
                 memberId = primaryMember?.id ?: 0L,
-                memberName = primaryMember?.name ?: "Κοινό Οικογένειας",
+                memberName = primaryMember?.name ?: sharedFamilyLabel,
                 category = fallbackCategory,
                 timestamp = tx.timestamp,
-                note = "Αυτόματος εντοπισμός (${tx.bankName})"
+                note = autoDetectedNote
             )
             vm.openManualIncomeDialog(prefilledIncome)
             return
@@ -174,8 +185,8 @@ internal class OikoNomosTransactionDelegate(
             timestamp = tx.timestamp,
             splitType = "ALL_FAMILY",
             memberIdsCsv = "",
-            memberNamesDisplay = "Κοινό Οικογένειας",
-            note = "Αυτόματος εντοπισμός (${tx.bankName})",
+            memberNamesDisplay = sharedFamilyLabel,
+            note = autoDetectedNote,
             payerMemberId = resolvedDefault.primaryId,
             payerMemberName = resolvedDefault.displayName,
             payerMemberIdsCsv = resolvedDefault.idsCsv,
@@ -349,7 +360,7 @@ internal class OikoNomosTransactionDelegate(
 
                 val creatorName = vm._userProfile.value?.displayName?.ifBlank { null }
                     ?: user?.displayName?.ifBlank { null }
-                    ?: "Μέλος"
+                    ?: Localization.tr(vm._appLanguage.value, "Member", "Μέλος")
                 val fbExpense = saved.toFirebaseExpense(householdId, user?.uid ?: "", creatorName)
                 if (householdId.isNotBlank()) {
                     vm.firestoreSyncRepo.syncExpense(fbExpense)
@@ -423,6 +434,7 @@ internal class OikoNomosTransactionDelegate(
         val finalPayerIdsCsv = resolvedPayers.idsCsv
         val finalPayerAmountsCsv = resolvedPayers.amountsCsv
 
+        val effectiveSplitType = if (existing?.isSettlement == true) SPLIT_SETTLEMENT else splitType
         val targetExpense = Expense(
             id = id,
             cloudId = cloudId,
@@ -431,7 +443,7 @@ internal class OikoNomosTransactionDelegate(
             categoryId = categoryId,
             categoryName = categoryName,
             timestamp = timestamp,
-            splitType = splitType,
+            splitType = effectiveSplitType,
             memberIdsCsv = memberIds.joinToString(","),
             memberNamesDisplay = memberNamesDisplay,
             splitAmountPerPerson = amount / finalSplitCount,
@@ -473,13 +485,16 @@ internal class OikoNomosTransactionDelegate(
 
                 val creatorName = vm._userProfile.value?.displayName?.ifBlank { null }
                     ?: user?.displayName?.ifBlank { null }
-                    ?: "Μέλος"
+                    ?: Localization.tr(vm._appLanguage.value, "Member", "Μέλος")
                 val fbExpense = saved.toFirebaseExpense(householdId, user?.uid ?: "", creatorName)
                 if (householdId.isNotBlank()) {
                     vm.firestoreSyncRepo.syncExpense(fbExpense)
-                    vm.syncMonthlyTotalForTimestamp(householdId, timestamp)
-                    if (existing != null && existing.timestamp != timestamp) {
-                        vm.syncMonthlyTotalForTimestamp(householdId, existing.timestamp)
+                    val affectsMonthlyTotal = !saved.isSettlement || (existing != null && !existing.isSettlement)
+                    if (affectsMonthlyTotal) {
+                        vm.syncMonthlyTotalForTimestamp(householdId, timestamp)
+                        if (existing != null && existing.timestamp != timestamp) {
+                            vm.syncMonthlyTotalForTimestamp(householdId, existing.timestamp)
+                        }
                     }
                 } else if (user != null) {
                     vm.firestoreSyncRepo.syncUserExpense(user.uid, fbExpense)
@@ -539,7 +554,9 @@ internal class OikoNomosTransactionDelegate(
                 vm.repository.deleteExpenseById(expense.id)
                 if (householdId.isNotBlank()) {
                     vm.firestoreSyncRepo.deleteExpense(householdId, resolvedCloudId)
-                    vm.syncMonthlyTotalForTimestamp(householdId, expense.timestamp)
+                    if (!expense.isSettlement) {
+                        vm.syncMonthlyTotalForTimestamp(householdId, expense.timestamp)
+                    }
                 }
                 if (user != null) {
                     vm.firestoreSyncRepo.deleteUserExpense(user.uid, resolvedCloudId)
@@ -578,7 +595,7 @@ internal class OikoNomosTransactionDelegate(
         val cloudId = existing?.cloudId?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
         val resolvedDefaultPayer = vm.resolveDefaultPayerMember()
         val finalMemberId = if (memberId > 0L) memberId else (resolvedDefaultPayer?.id ?: 0L)
-        val finalMemberName = memberName.ifBlank { resolvedDefaultPayer?.name ?: "Όλοι" }
+        val finalMemberName = memberName.ifBlank { resolvedDefaultPayer?.name ?: Localization.tr(vm._appLanguage.value, "All", "Όλοι") }
 
         val targetIncome = Income(
             id = id,
@@ -609,7 +626,7 @@ internal class OikoNomosTransactionDelegate(
 
                 val creatorName = vm._userProfile.value?.displayName?.ifBlank { null }
                     ?: user?.displayName?.ifBlank { null }
-                    ?: "Μέλος"
+                    ?: Localization.tr(vm._appLanguage.value, "Member", "Μέλος")
                 val fbIncome = FirebaseIncome(
                     id = cloudId,
                     householdId = householdId,
@@ -740,10 +757,10 @@ internal class OikoNomosTransactionDelegate(
 
         val user = vm._currentUser.value
         val householdId = vm.getOrEnsureHouseholdId(user)
+        val lang = Localization.Language.fromCode(vm._appLanguage.value)
         val creatorName = vm._userProfile.value?.displayName?.ifBlank { null }
             ?: user?.displayName?.ifBlank { null }
-            ?: "Μέλος"
-        val lang = Localization.Language.fromCode(vm._appLanguage.value)
+            ?: Localization.tr(lang, "Member", "Μέλος")
 
         vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             vm.trackSyncStart()
@@ -761,7 +778,9 @@ internal class OikoNomosTransactionDelegate(
                     val fbExpense = restored.toFirebaseExpense(householdId, user?.uid ?: "", creatorName)
                     if (householdId.isNotBlank()) {
                         vm.firestoreSyncRepo.syncExpense(fbExpense)
-                        vm.syncMonthlyTotalForTimestamp(householdId, restored.timestamp)
+                        if (!restored.isSettlement) {
+                            vm.syncMonthlyTotalForTimestamp(householdId, restored.timestamp)
+                        }
                     } else if (user != null) vm.firestoreSyncRepo.syncUserExpense(user.uid, fbExpense)
 
                     vm.logHouseholdActivity(
@@ -856,9 +875,9 @@ internal class OikoNomosTransactionDelegate(
             title = settlementTitle,
             amount = amount,
             categoryId = otherCat?.id ?: 7L,
-            categoryName = otherCat?.name ?: "Άλλο",
+            categoryName = otherCat?.name ?: Localization.tr(lang, "Other", "Άλλο"),
             timestamp = targetPeriodTimestamp,
-            splitType = "SPECIFIC_MEMBERS",
+            splitType = SPLIT_SETTLEMENT,
             memberIdsCsv = "${toMember.id}",
             memberNamesDisplay = toMember.name,
             splitAmountPerPerson = amount,
@@ -880,7 +899,7 @@ internal class OikoNomosTransactionDelegate(
 
                 val creatorName = vm._userProfile.value?.displayName?.ifBlank { null }
                     ?: user?.displayName?.ifBlank { null }
-                    ?: "Μέλος"
+                    ?: Localization.tr(lang, "Member", "Μέλος")
                 val fbExpense = saved.toFirebaseExpense(householdId, user?.uid ?: "", creatorName)
                 if (householdId.isNotBlank()) vm.firestoreSyncRepo.syncExpense(fbExpense)
                 else if (user != null) vm.firestoreSyncRepo.syncUserExpense(user.uid, fbExpense)
@@ -940,11 +959,13 @@ internal class OikoNomosTransactionDelegate(
 
                 val creatorName = vm._userProfile.value?.displayName?.ifBlank { null }
                     ?: user?.displayName?.ifBlank { null }
-                    ?: "Μέλος"
+                    ?: Localization.tr(vm._appLanguage.value, "Member", "Μέλος")
                 val fbExpense = saved.toFirebaseExpense(householdId, user?.uid ?: "", creatorName)
                 if (householdId.isNotBlank()) {
                     vm.firestoreSyncRepo.syncExpense(fbExpense)
-                    vm.syncMonthlyTotalForTimestamp(householdId, saved.timestamp)
+                    if (!saved.isSettlement) {
+                        vm.syncMonthlyTotalForTimestamp(householdId, saved.timestamp)
+                    }
                 } else if (user != null) {
                     vm.firestoreSyncRepo.syncUserExpense(user.uid, fbExpense)
                 }
@@ -987,10 +1008,10 @@ internal class OikoNomosTransactionDelegate(
         if (targets.isEmpty()) return
         val user = vm._currentUser.value
         val householdId = vm.getOrEnsureHouseholdId(user)
+        val lang = Localization.Language.fromCode(vm._appLanguage.value)
         val creatorName = vm._userProfile.value?.displayName?.ifBlank { null }
             ?: user?.displayName?.ifBlank { null }
-            ?: "Μέλος"
-        val lang = Localization.Language.fromCode(vm._appLanguage.value)
+            ?: Localization.tr(lang, "Member", "Μέλος")
 
         val updatedMap = targets.associate { exp ->
             val cloudId = exp.cloudId.ifBlank { UUID.randomUUID().toString() }

@@ -20,6 +20,7 @@ import java.util.UUID
 class HouseholdRbacRulesTest : FirestoreEmulatorTestBase() {
 
     private suspend fun seedVerifiedUserDoc(uid: String, email: String, name: String, verified: Boolean = true) {
+        val now = Timestamp.now()
         firestore.collection("users").document(uid).set(
             mapOf(
                 "uid" to uid,
@@ -27,10 +28,20 @@ class HouseholdRbacRulesTest : FirestoreEmulatorTestBase() {
                 "displayName" to name,
                 "requiresEmailVerification" to !verified,
                 "emailVerifiedConfirmed" to verified,
-                "createdAt" to Timestamp.now(),
-                "updatedAt" to Timestamp.now()
+                "createdAt" to now,
+                "updatedAt" to now
             )
         ).await()
+        val publicData = mapOf(
+            "uid" to uid,
+            "email" to email,
+            "displayName" to name,
+            "requiresEmailVerification" to !verified,
+            "emailVerifiedConfirmed" to verified,
+            "updatedAt" to now
+        )
+        firestore.collection("user_public").document(uid).set(publicData).await()
+        firestore.collection("user_directory").document(email.trim().lowercase()).set(publicData).await()
     }
 
     @Test
@@ -70,6 +81,17 @@ class HouseholdRbacRulesTest : FirestoreEmulatorTestBase() {
         }
         assertEquals(editorEmail, resolvedProfiles[editorUid]?.email)
         assertEquals(registarEmail, resolvedProfiles[registarUid]?.email)
+
+        // Direct cross-user read on /users/{otherUid} must be denied
+        var crossUserReadDenied = false
+        try {
+            withTimeout(TIMEOUT_MS) {
+                firestore.collection("users").document(editorUid).get().await()
+            }
+        } catch (e: Exception) {
+            crossUserReadDenied = e.unwrapFirestoreException()?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+        }
+        assertTrue("Cross-user /users/{uid} read must be denied by Firestore rules", crossUserReadDenied)
 
         // Creator creates household and shares with Editor & Registar
         val household = withTimeout(TIMEOUT_MS) { repo.createHousehold(creatorUid, "Shared Test") }
@@ -160,6 +182,25 @@ class HouseholdRbacRulesTest : FirestoreEmulatorTestBase() {
             categoryDenied = e.unwrapFirestoreException()?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
         }
         assertTrue("Registar must be denied category creation by Firestore rules", categoryDenied)
+
+        // Registar CANNOT delete another member's expense, but CAN update/delete their own
+        var foreignExpenseDeleteDenied = false
+        try {
+            withTimeout(TIMEOUT_MS) {
+                firestore.collection("households").document(household.id)
+                    .collection("expenses").document("exp_ed_1")
+                    .delete().await()
+            }
+        } catch (e: Exception) {
+            foreignExpenseDeleteDenied = e.unwrapFirestoreException()?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+        }
+        assertTrue("Registar must be denied deleting another member's expense", foreignExpenseDeleteDenied)
+
+        withTimeout(TIMEOUT_MS) {
+            firestore.collection("households").document(household.id)
+                .collection("expenses").document("exp_reg_1")
+                .delete().await()
+        }
 
         // Unauthenticated caller must be denied
         auth.signOut()

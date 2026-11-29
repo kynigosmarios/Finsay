@@ -228,20 +228,6 @@ fun AppUpdateBanner(
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.height(2.dp))
-
-                Text(
-                    text = Localization.tr(
-                        lang,
-                        "Update from Google Play to get the latest improvements and fixes.",
-                        "Ενημερώστε από το Google Play για τις πιο πρόσφατες βελτιώσεις και διορθώσεις."
-                    ),
-                    fontSize = 12.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Row(

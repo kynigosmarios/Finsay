@@ -89,7 +89,7 @@ fun NotificationConsentDialog(
 
                     Column {
                         Text(
-                            text = Localization.tr(lang, "Entry Reminder", "Υπενθύμιση Καταχώρησης"),
+                            text = Localization.tr(lang, "Daily Reminder", "Καθημερινή Υπενθύμιση"),
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface

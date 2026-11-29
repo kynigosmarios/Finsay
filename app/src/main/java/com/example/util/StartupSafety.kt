@@ -180,7 +180,7 @@ object StartupSafety {
         pendingIds: MutableMap<String, Long>,
         confirmedRemoteIds: Set<String>,
         nowMs: Long,
-        ttlMs: Long = 15_000L
+        ttlMs: Long = 300_000L
     ): Set<String> {
         confirmedRemoteIds.forEach { pendingIds.remove(it) }
         val iterator = pendingIds.entries.iterator()
@@ -212,7 +212,7 @@ object StartupSafety {
         pendingLocalMutations: MutableMap<String, PendingSavingsGoalMutation>,
         pendingDeletedGoals: MutableMap<String, Pair<String, Long>>,
         nowMs: Long = System.currentTimeMillis(),
-        ttlMs: Long = 15_000L
+        ttlMs: Long = 300_000L
     ): ResolvedSavingsGoalsResult {
         val rawRemote = if (activeHouseholdId.isNotBlank()) {
             householdGoals.filter { sg ->

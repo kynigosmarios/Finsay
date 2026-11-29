@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.entity.Expense
 import com.example.data.entity.ExpenseCategory
+import com.example.data.entity.isSettlement
 import com.example.ui.theme.FinsayTextStyles
 import com.example.ui.theme.TABULAR_NUMBERS_FEATURE
 import com.example.ui.theme.finsayColors
@@ -57,6 +58,39 @@ data class CategoryBudgetStatus(
     val isWarning: Boolean = false
 )
 
+fun calculateCategoryBudgetStatuses(
+    expenses: List<Expense>,
+    categories: List<ExpenseCategory>,
+    nowMillis: Long = System.currentTimeMillis()
+): List<CategoryBudgetStatus> {
+    val cal = Calendar.getInstance().apply { timeInMillis = nowMillis }
+    val curYear = cal.get(Calendar.YEAR)
+    val curMonth = cal.get(Calendar.MONTH)
+    val expCal = Calendar.getInstance()
+    val currentMonthRealExpenses = expenses.filter {
+        if (it.isSettlement) return@filter false
+        expCal.timeInMillis = it.timestamp
+        expCal.get(Calendar.YEAR) == curYear && expCal.get(Calendar.MONTH) == curMonth
+    }
+    return categories.filter { it.monthlyBudget > 0 }.map { cat ->
+        val spent = currentMonthRealExpenses.filter { it.categoryId == cat.id }.sumOf { it.amount }
+        val budget = cat.monthlyBudget
+        val percentage = (spent / budget).toFloat()
+        val isExact = kotlin.math.abs(spent - budget) < 0.05 || (percentage >= 0.999f && percentage <= 1.001f)
+        val isExceeded = spent > budget + 0.05
+        val isWarning = !isExact && !isExceeded && percentage >= 0.80f
+        CategoryBudgetStatus(
+            category = cat,
+            spent = spent,
+            budget = budget,
+            percentage = percentage,
+            isExact = isExact,
+            isExceeded = isExceeded,
+            isWarning = isWarning
+        )
+    }.sortedByDescending { it.percentage }
+}
+
 @Composable
 fun BudgetAlertsCard(
     expenses: List<Expense>,
@@ -70,35 +104,8 @@ fun BudgetAlertsCard(
     val currencySymbol = LocalCurrencySymbol.current
     val lang = Localization.Language.fromCode(appLanguage)
 
-    val currentMonthExpenses = remember(expenses) {
-        val cal = Calendar.getInstance()
-        val curYear = cal.get(Calendar.YEAR)
-        val curMonth = cal.get(Calendar.MONTH)
-        val expCal = Calendar.getInstance()
-        expenses.filter {
-            expCal.timeInMillis = it.timestamp
-            expCal.get(Calendar.YEAR) == curYear && expCal.get(Calendar.MONTH) == curMonth
-        }
-    }
-
-    val budgetStatuses = remember(currentMonthExpenses, categories) {
-        categories.filter { it.monthlyBudget > 0 }.map { cat ->
-            val spent = currentMonthExpenses.filter { it.categoryId == cat.id }.sumOf { it.amount }
-            val budget = cat.monthlyBudget
-            val percentage = (spent / budget).toFloat()
-            val isExact = kotlin.math.abs(spent - budget) < 0.05 || (percentage >= 0.999f && percentage <= 1.001f)
-            val isExceeded = spent > budget + 0.05
-            val isWarning = !isExact && !isExceeded && percentage >= 0.80f
-            CategoryBudgetStatus(
-                category = cat,
-                spent = spent,
-                budget = budget,
-                percentage = percentage,
-                isExact = isExact,
-                isExceeded = isExceeded,
-                isWarning = isWarning
-            )
-        }.sortedByDescending { it.percentage }
+    val budgetStatuses = remember(expenses, categories) {
+        calculateCategoryBudgetStatuses(expenses, categories)
     }
 
     val exceededCount = budgetStatuses.count { it.isExceeded }

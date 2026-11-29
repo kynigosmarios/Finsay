@@ -41,6 +41,8 @@ import com.example.data.entity.FamilyMember
 import com.example.data.entity.Income
 import com.example.data.entity.getBeneficiaryCategoryOrNamesDisplay
 import com.example.data.entity.getPayerCategoryOrNamesDisplay
+import com.example.data.entity.isSettlement
+import com.example.data.entity.totalRealExpenses
 import com.example.ui.theme.Emerald700
 import com.example.ui.viewmodel.AdvancedExpenseFilter
 import com.example.util.AnalyticsSpecialFilter
@@ -286,9 +288,9 @@ fun ExpensesScreen(
         }
     }
 
-    val totalExpensesAmount = remember(heroMonthExpenses) { heroMonthExpenses.sumOf { it.amount } }
+    val totalExpensesAmount = remember(heroMonthExpenses) { heroMonthExpenses.totalRealExpenses() }
     val totalIncomesAmount = remember(heroMonthIncomes) { heroMonthIncomes.sumOf { it.amount } }
-    val filteredExpensesAmount = remember(monthExpenses) { monthExpenses.sumOf { it.amount } }
+    val filteredExpensesAmount = remember(monthExpenses) { monthExpenses.totalRealExpenses() }
     val filteredIncomesAmount = remember(monthIncomes) { monthIncomes.sumOf { it.amount } }
     val netBalance = totalIncomesAmount - totalExpensesAmount
 
@@ -444,7 +446,10 @@ fun ExpensesScreen(
             .map { (dayKey, entriesForDay) ->
                 val itemsInDay = entriesForDay.flatMap { it.value }
                 val label = entriesForDay.first().key.second
-                val dayExpenseTotal = itemsInDay.filterIsInstance<ActivityItem.ExpenseItem>().sumOf { it.expense.amount }
+                val dayExpenseTotal = itemsInDay
+                    .filterIsInstance<ActivityItem.ExpenseItem>()
+                    .filterNot { it.expense.isSettlement }
+                    .sumOf { it.expense.amount }
                 val dayIncomeTotal = itemsInDay.filterIsInstance<ActivityItem.IncomeItem>().sumOf { it.income.amount }
                 val uniqueGroupKey = if (usedGroupKeys.add(dayKey)) dayKey else "${dayKey}_${usedGroupKeys.size}"
                 DayGroup(

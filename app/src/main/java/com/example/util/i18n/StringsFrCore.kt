@@ -64,7 +64,7 @@ internal object StringsFrCore {
         // Settings & Banners & Menu
         "Go to Settings > Notifications > Notification access to enable Finsay" to "Allez dans Paramètres > Notifications > Accès aux notifications pour activer Finsay",
         "Back" to "Retour",
-        "Entry Reminder" to "Rappel de saisie",
+        "Daily Reminder" to "Rappel quotidien",
         "Reminder Time" to "Heure du rappel",
         "Bank Push Reader" to "Lecteur bancaire push",
         "Info" to "Infos",
@@ -155,7 +155,7 @@ internal object StringsFrCore {
         "29€ / year" to "29 € / an",
         "Lifetime" to "À vie",
         "What Pro includes:" to "Inclus dans Pro :",
-        "Unlimited Expense & Income Categories (Free: up to 5 each)" to "Catégories dépenses & revenus illimitées (Gratuit : 5 chacune)",
+        "Unlimited Expense & Income Categories" to "Catégories dépenses & revenus illimitées",
         "Unlimited Voice Entries" to "Saisies vocales illimitées",
         "Receipt OCR & AADE QR Scanner" to "Scanner OCR de reçus & QR AADE",
         "Bank Notifications Auto-Catcher" to "Capture auto des alertes bancaires",

@@ -39,7 +39,7 @@ object DailyReminderManager {
     }
 
     fun isReminderEnabled(context: Context): Boolean =
-        getPrefs(context).getBoolean(KEY_REMINDER_ENABLED, true)
+        getPrefs(context).getBoolean(KEY_REMINDER_ENABLED, false)
 
     fun getReminderHour(context: Context): Int =
         getPrefs(context).getInt(KEY_REMINDER_HOUR, 22)

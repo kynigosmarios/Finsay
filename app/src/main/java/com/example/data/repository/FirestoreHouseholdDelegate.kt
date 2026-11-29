@@ -8,6 +8,7 @@ import com.example.data.model.safeString
 import com.example.data.model.safeStringList
 import com.example.data.model.toSafeHousehold
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FieldValue
@@ -29,6 +30,19 @@ internal class FirestoreHouseholdDelegate(
 ) {
     companion object {
         private const val TAG = "FirestoreSyncRepo"
+        private const val HOUSEHOLDS_DISCOVERY_CACHE_TTL_MS = 5_000L
+        private const val DELETE_BATCH_CHUNK_SIZE = 400
+    }
+
+    private data class CachedHouseholdsEntry(
+        val fetchedAtMs: Long,
+        val households: List<Household>
+    )
+
+    private val householdsDiscoveryCache = java.util.concurrent.ConcurrentHashMap<String, CachedHouseholdsEntry>()
+
+    private fun invalidateDiscoveryCache() {
+        householdsDiscoveryCache.clear()
     }
 
     lateinit var userProfileDelegate: FirestoreUserProfileDelegate
@@ -38,6 +52,13 @@ internal class FirestoreHouseholdDelegate(
         email: String,
         excludedHouseholdIds: Set<String> = emptySet()
     ): List<Household> {
+        val cacheKey = "$uid|${excludedHouseholdIds.sorted().joinToString(",")}"
+        val nowMs = System.currentTimeMillis()
+        householdsDiscoveryCache[cacheKey]?.let { cached ->
+            if (uid.isNotBlank() && (nowMs - cached.fetchedAtMs) < HOUSEHOLDS_DISCOVERY_CACHE_TTL_MS) {
+                return cached.households
+            }
+        }
         val foundMap = mutableMapOf<String, Household>()
 
         fun parseAndAccept(doc: DocumentSnapshot): Household? = try {
@@ -126,6 +147,7 @@ internal class FirestoreHouseholdDelegate(
                 }
             }
 
+            householdsDiscoveryCache[cacheKey] = CachedHouseholdsEntry(System.currentTimeMillis(), resultList)
             return resultList
         }
 
@@ -198,6 +220,7 @@ internal class FirestoreHouseholdDelegate(
             Log.w(TAG, "Error updating user with new household: ${e.message}")
         }
 
+        invalidateDiscoveryCache()
         return household
     }
 
@@ -303,6 +326,7 @@ internal class FirestoreHouseholdDelegate(
             mapOf("id" to householdId, "name" to newName.trim(), "updatedAt" to Timestamp.now()),
             SetOptions.merge()
         ).await()
+        invalidateDiscoveryCache()
     }
 
     suspend fun updateHouseholdCurrency(householdId: String, currencyCode: String) {
@@ -312,6 +336,7 @@ internal class FirestoreHouseholdDelegate(
             mapOf("id" to householdId, "currencyCode" to cleanCode, "updatedAt" to Timestamp.now()),
             SetOptions.merge()
         ).await()
+        invalidateDiscoveryCache()
     }
 
     suspend fun updateHouseholdInviteRole(householdId: String, role: String) {
@@ -444,6 +469,7 @@ internal class FirestoreHouseholdDelegate(
                 Log.w(TAG, "joinHouseholdByCode user profile update notice: ${e.message}")
             }
 
+            invalidateDiscoveryCache()
             Result.success(finalHousehold)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
@@ -618,6 +644,7 @@ internal class FirestoreHouseholdDelegate(
             "updatedAt" to Timestamp.now()
         )
         hDocRef.update(payload).await()
+        invalidateDiscoveryCache()
 
         return existing.copy(
             memberUids = updatedMemberUids,
@@ -649,6 +676,7 @@ internal class FirestoreHouseholdDelegate(
             }
         }
         hDocRef.update(mapOf("memberRoles" to updatedRoles, "updatedAt" to Timestamp.now())).await()
+        invalidateDiscoveryCache()
         return existing.copy(memberRoles = updatedRoles)
     }
 
@@ -686,6 +714,7 @@ internal class FirestoreHouseholdDelegate(
                 "updatedAt" to Timestamp.now()
             )
         ).await()
+        invalidateDiscoveryCache()
 
         return existing.copy(
             memberUids = updatedMemberUids,
@@ -750,8 +779,28 @@ internal class FirestoreHouseholdDelegate(
         removeSharedUser(householdId, matched?.uid.orEmpty(), cleanEmail)
     }
 
+    private suspend fun deleteCollectionInBatches(colRef: CollectionReference) {
+        try {
+            while (true) {
+                val snap = colRef.limit(DELETE_BATCH_CHUNK_SIZE.toLong()).get().await()
+                if (snap.isEmpty) break
+                val batch = db.batch()
+                for (doc in snap.documents) {
+                    batch.delete(doc.reference)
+                }
+                batch.commit().await()
+                if (snap.size() < DELETE_BATCH_CHUNK_SIZE) break
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w(TAG, "Error batch-deleting collection ${colRef.path}: ${e.message}")
+        }
+    }
+
     suspend fun deleteHousehold(householdId: String, userId: String, nextHouseholdId: String? = null) {
         if (householdId.isBlank()) return
+        invalidateDiscoveryCache()
+        ensuredHouseholdsCache.remove("$householdId:$userId")
         try {
             if (userId.isNotBlank()) {
                 val userUpdate = mutableMapOf<String, Any>("householdIds" to FieldValue.arrayRemove(householdId))
@@ -759,16 +808,36 @@ internal class FirestoreHouseholdDelegate(
                 db.collection("users").document(userId).set(userUpdate, SetOptions.merge()).await()
             }
             try {
-                db.collection("households").document(householdId).update(
-                    mapOf(
-                        "deletedForUsers" to FieldValue.arrayUnion(userId),
-                        "memberUids" to FieldValue.arrayRemove(userId),
-                        "updatedAt" to Timestamp.now()
-                    )
-                ).await()
+                val hRef = db.collection("households").document(householdId)
+                val hDoc = hRef.get().await()
+                if (hDoc.exists()) {
+                    val ownerId = hDoc.getString("ownerId").orEmpty()
+                    val members = (hDoc.get("memberUids") as? List<*>)?.mapNotNull { it?.toString()?.takeIf(String::isNotBlank) } ?: emptyList()
+                    val otherMembers = members.filter { it != userId }
+                    if (ownerId == userId && otherMembers.isEmpty()) {
+                        val hSubs = listOf(
+                            "expenses", "incomes", "categories", "members",
+                            "savings_goals", "savingsGoals",
+                            "recurring_expenses", "recurringExpenses",
+                            "activity", "monthly_totals"
+                        )
+                        for (sub in hSubs) {
+                            deleteCollectionInBatches(hRef.collection(sub))
+                        }
+                        hRef.delete().await()
+                    } else {
+                        hRef.update(
+                            mapOf(
+                                "deletedForUsers" to FieldValue.arrayUnion(userId),
+                                "memberUids" to FieldValue.arrayRemove(userId),
+                                "updatedAt" to Timestamp.now()
+                            )
+                        ).await()
+                    }
+                }
             } catch (he: Exception) {
                 if (he is CancellationException) throw he
-                Log.w(TAG, "Household document disassociation notice: ${he.message}")
+                Log.w(TAG, "Household document delete/disassociation notice: ${he.message}")
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
@@ -784,39 +853,83 @@ internal class FirestoreHouseholdDelegate(
 
     suspend fun deleteUserEntireData(userId: String, householdIds: List<String> = emptyList()) {
         if (userId.isBlank()) return
+        invalidateDiscoveryCache()
         try {
-            val subcollections = listOf("private", "expenses", "incomes", "categories", "members", "savings_goals", "recurring_expenses")
-            for (sub in subcollections) {
-                try {
-                    val docs = db.collection("users").document(userId).collection(sub).get().await()
-                    for (d in docs.documents) d.reference.delete().await()
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    Log.w(TAG, "Error cleaning user subcollection $sub: ${e.message}")
+            // Step 1: Read user document BEFORE deleting it so we capture email and all linked householdIds
+            var userEmailLower = ""
+            val discoveredFromProfile = mutableSetOf<String>()
+            try {
+                val uDoc = db.collection("users").document(userId).get().await()
+                if (uDoc.exists()) {
+                    userEmailLower = uDoc.safeString("email").orEmpty().trim().lowercase()
+                    uDoc.safeString("householdId")?.takeIf { it.isNotBlank() }?.let { discoveredFromProfile.add(it) }
+                    uDoc.safeStringList("householdIds")?.filter { it.isNotBlank() }?.let { discoveredFromProfile.addAll(it) }
                 }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.w(TAG, "Error pre-reading user profile before deletion: ${e.message}")
             }
-            db.collection("users").document(userId).delete().await()
 
-            for (hId in householdIds.filter { it.isNotBlank() }.distinct()) {
+            // Step 2: Delete user-owned invite codes in batches
+            try {
+                val invitesSnap = db.collection("household_invites")
+                    .whereEqualTo("ownerId", userId)
+                    .get()
+                    .await()
+                if (!invitesSnap.isEmpty) {
+                    val chunks = invitesSnap.documents.chunked(DELETE_BATCH_CHUNK_SIZE)
+                    for (chunk in chunks) {
+                        val batch = db.batch()
+                        chunk.forEach { batch.delete(it.reference) }
+                        batch.commit().await()
+                    }
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.w(TAG, "Error cleaning user household_invites: ${e.message}")
+            }
+
+            // Step 3: Clean up or transfer all user households
+            val allHouseholdIds = (householdIds + discoveredFromProfile).filter { it.isNotBlank() }.distinct()
+            for (hId in allHouseholdIds) {
                 ensuredHouseholdsCache.remove("$hId:$userId")
                 try {
                     val hRef = db.collection("households").document(hId)
                     val hDoc = hRef.get().await()
                     if (hDoc.exists()) {
-                        val ownerId = hDoc.getString("ownerId") ?: ""
-                        val members = (hDoc.get("memberUids") as? List<*>)?.mapNotNull { it?.toString() } ?: emptyList()
-                        if (ownerId == userId && (members.isEmpty() || members == listOf(userId))) {
-                            val hSubs = listOf("expenses", "incomes", "categories", "members", "savings_goals", "recurring_expenses", "activity", "monthly_totals")
+                        val ownerId = hDoc.getString("ownerId").orEmpty()
+                        val members = (hDoc.get("memberUids") as? List<*>)?.mapNotNull { it?.toString()?.takeIf(String::isNotBlank) } ?: emptyList()
+                        val otherMembers = members.filter { it != userId }
+                        if (ownerId == userId && otherMembers.isEmpty()) {
+                            val hSubs = listOf(
+                                "expenses", "incomes", "categories", "members",
+                                "savings_goals", "savingsGoals",
+                                "recurring_expenses", "recurringExpenses",
+                                "activity", "monthly_totals"
+                            )
                             for (sub in hSubs) {
-                                try {
-                                    val docs = hRef.collection(sub).get().await()
-                                    for (d in docs.documents) d.reference.delete().await()
-                                } catch (e: Exception) {
-                                    if (e is CancellationException) throw e
-                                    Log.w(TAG, "Error cleaning household $hId subcollection $sub: ${e.message}")
-                                }
+                                deleteCollectionInBatches(hRef.collection(sub))
                             }
                             hRef.delete().await()
+                        } else if (ownerId == userId && otherMembers.isNotEmpty()) {
+                            // Transfer ownership of shared household to an existing EDITOR (or first remaining member)
+                            @Suppress("UNCHECKED_CAST")
+                            val existingRoles = (hDoc.get("memberRoles") as? Map<String, Any?>) ?: emptyMap()
+                            val nextOwnerUid = otherMembers.firstOrNull { uid ->
+                                existingRoles[uid]?.toString()?.equals("EDITOR", ignoreCase = true) == true
+                            } ?: otherMembers.first()
+                            hRef.update(
+                                mapOf(
+                                    "ownerId" to nextOwnerUid,
+                                    "memberUids" to FieldValue.arrayRemove(userId),
+                                    "memberRoles.$nextOwnerUid" to HouseholdRole.CREATOR.key,
+                                    "memberRoles.$userId" to FieldValue.delete(),
+                                    "memberEmails.$userId" to FieldValue.delete(),
+                                    "memberNames.$userId" to FieldValue.delete(),
+                                    "memberDefaultPayers.$userId" to FieldValue.delete(),
+                                    "updatedAt" to Timestamp.now()
+                                )
+                            ).await()
                         } else if (ownerId != userId && members.contains(userId)) {
                             hRef.update(
                                 mapOf(
@@ -835,6 +948,33 @@ internal class FirestoreHouseholdDelegate(
                     Log.w(TAG, "Error removing user from household $hId: ${e.message}")
                 }
             }
+
+            // Step 4: Delete public lookup docs (/user_public & /user_directory)
+            try {
+                db.collection("user_public").document(userId).delete().await()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.w(TAG, "Error deleting user_public/$userId: ${e.message}")
+            }
+            if (userEmailLower.isNotBlank()) {
+                try {
+                    db.collection("user_directory").document(userEmailLower).delete().await()
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w(TAG, "Error deleting user_directory/$userEmailLower: ${e.message}")
+                }
+            }
+
+            // Step 5: Delete all personal /users/{userId} subcollections in batches, then /users/{userId}
+            val subcollections = listOf(
+                "private", "expenses", "incomes", "categories", "members",
+                "savings_goals", "savingsGoals",
+                "recurring_expenses", "recurringExpenses"
+            )
+            for (sub in subcollections) {
+                deleteCollectionInBatches(db.collection("users").document(userId).collection(sub))
+            }
+            db.collection("users").document(userId).delete().await()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Log.e(TAG, "deleteUserEntireData error", e)

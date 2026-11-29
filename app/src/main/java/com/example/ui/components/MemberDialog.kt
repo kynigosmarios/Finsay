@@ -60,6 +60,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,34 +74,42 @@ import com.example.ui.theme.Emerald700
 import com.example.util.Localization
 
 val MemberPalette = listOf(
-    0xFF0284C7, // Sky Blue
-    0xFF2563EB, // Royal Blue
-    0xFF1D4ED8, // Cobalt
-    0xFF1E3A8A, // Navy
-    0xFF0891B2, // Deep Cyan
-    0xFF06B6D4, // Cyan
-    0xFF0D9488, // Teal
-    0xFF059669, // Emerald Dark
-    0xFF10B981, // Emerald
-    0xFF16A34A, // Vibrant Green
-    0xFF65A30D, // Olive Lime
-    0xFF84CC16, // Lime
-    0xFFCA8A04, // Gold
-    0xFFF59E0B, // Amber
-    0xFFEA580C, // Deep Orange
-    0xFFF97316, // Coral Orange
-    0xFFEF4444, // Coral / Red
     0xFFDC2626, // Crimson Red
-    0xFFE11D48, // Rose
-    0xFFEC4899, // Pink
-    0xFFDB2777, // Magenta
-    0xFFD946EF, // Fuchsia
-    0xFF9333EA, // Amethyst
-    0xFF8B5CF6, // Purple
-    0xFF6366F1, // Indigo
-    0xFF92400E, // Sienna Brown
-    0xFF475569, // Slate
-    0xFF1E293B  // Midnight Charcoal
+    0xFFFF5722, // Vermilion
+    0xFFFB7185, // Coral Rose
+    0xFF881337, // Wine Burgundy
+    0xFFC2410C, // Terracotta
+    0xFFF97316, // Vivid Orange
+    0xFFF59E0B, // Marigold Amber
+    0xFFEAB308, // Sunny Gold
+    0xFFA16207, // Mustard Ochre
+    0xFF84CC16, // Electric Lime
+    0xFF4D7C0F, // Olive Moss
+    0xFF16A34A, // Leaf Green
+    0xFF166534, // Forest Pine
+    0xFF059669, // Emerald
+    0xFF14B8A6, // Mint Turquoise
+    0xFF0F766E, // Deep Petrol Teal
+    0xFF06B6D4, // Bright Cyan
+    0xFF0284C7, // Cerulean Sky
+    0xFF38BDF8, // Ice Azure
+    0xFF2563EB, // Royal Blue
+    0xFF1E3A8A, // Midnight Navy
+    0xFF60A5FA, // Periwinkle Blue
+    0xFF4F46E5, // Electric Indigo
+    0xFF818CF8, // Soft Lavender
+    0xFF7C3AED, // Royal Violet
+    0xFFA855F7, // Bright Orchid
+    0xFF581C87, // Deep Aubergine
+    0xFFD946EF, // Neon Fuchsia
+    0xFFDB2777, // Berry Magenta
+    0xFFF472B6, // Flamingo Pink
+    0xFF9D174D, // Dusty Plum Rose
+    0xFF78350F, // Espresso Brown
+    0xFFB45309, // Warm Caramel
+    0xFF78716C, // Warm Taupe
+    0xFF64748B, // Steel Slate
+    0xFF1E293B  // Charcoal Ink
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -365,7 +374,7 @@ fun MemberDialog(
                                             Icon(
                                                 Icons.Default.Check,
                                                 contentDescription = null,
-                                                tint = Color.White,
+                                                tint = if (Color(colorVal).luminance() > 0.55f) Color(0xFF0F172A) else Color.White,
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }

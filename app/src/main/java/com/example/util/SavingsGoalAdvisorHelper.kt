@@ -4,6 +4,7 @@ import com.example.data.entity.Expense
 import com.example.data.entity.Income
 import com.example.data.entity.RecurringExpense
 import com.example.data.entity.SavingsGoal
+import com.example.data.entity.isSettlement
 import java.util.Calendar
 import kotlin.math.ceil
 
@@ -60,7 +61,7 @@ object SavingsGoalAdvisorHelper {
             .sumOf { it.amount.coerceAtLeast(0.0) }
 
         val monthExpenses = allExpenses
-            .filter { it.timestamp in monthStart..monthEnd }
+            .filter { !it.isSettlement && it.timestamp in monthStart..monthEnd }
             .sumOf { it.amount.coerceAtLeast(0.0) }
 
         val rawBalance = monthIncome - monthExpenses

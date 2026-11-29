@@ -18,6 +18,7 @@ import androidx.core.content.FileProvider
 import com.example.data.entity.Expense
 import com.example.data.entity.FamilyMember
 import com.example.data.entity.Income
+import com.example.data.entity.isSettlement
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -32,7 +33,20 @@ object ExpenseReportExporter {
     }
 
     private fun csvEscape(value: String): String {
-        val clean = value.replace("\"", "\"\"").replace("\r", " ").replace("\n", " ")
+        val sanitized = value.replace("\r", " ").replace("\n", " ")
+        val trimmedStart = sanitized.trimStart()
+        val safe = if (
+            trimmedStart.startsWith("=") ||
+            trimmedStart.startsWith("+") ||
+            trimmedStart.startsWith("-") ||
+            trimmedStart.startsWith("@") ||
+            sanitized.startsWith("\t")
+        ) {
+            "'$sanitized"
+        } else {
+            sanitized
+        }
+        val clean = safe.replace("\"", "\"\"")
         return "\"$clean\""
     }
 
@@ -59,7 +73,9 @@ object ExpenseReportExporter {
         lang: Localization.Language? = null
     ): String {
         val resolvedLang = resolveLanguage(lang, isEnglish)
-        val totalExpenses = expenses.sumOf { it.amount }
+        val realExpenses = expenses.filterNot { it.isSettlement }
+        val settlementTransfers = expenses.filter { it.isSettlement }
+        val totalExpenses = realExpenses.sumOf { it.amount }
         val totalIncomes = incomes.sumOf { it.amount }
         val netBalance = totalIncomes - totalExpenses
         val savingsRate = if (totalIncomes > 0.0) ((netBalance / totalIncomes) * 100.0) else null
@@ -92,9 +108,9 @@ object ExpenseReportExporter {
         val amountCol = Localization.tr(resolvedLang, "Amount", "Ποσό")
         val noteCol = Localization.tr(resolvedLang, "Note", "Σημείωση")
 
-        sb.append("${Localization.tr(resolvedLang, "EXPENSES", "ΕΞΟΔΑ")} (${expenses.size})\n")
+        sb.append("${Localization.tr(resolvedLang, "EXPENSES", "ΕΞΟΔΑ")} (${realExpenses.size})\n")
         sb.append("$dateCol,$titleCol,$catCol,$payerCol,$membersCol,$amountCol ($currencySymbol),$noteCol\n")
-        for (expense in expenses) {
+        for (expense in realExpenses) {
             val date = dateSdf.format(Date(expense.timestamp))
             val amount = String.format(Locale.US, "%.2f", expense.amount)
             val payer = expense.payerMemberName.ifBlank { "-" }
@@ -104,6 +120,22 @@ object ExpenseReportExporter {
             )
         }
         sb.append("${Localization.tr(resolvedLang, "TOTAL EXPENSES", "ΣΥΝΟΛΟ ΕΞΟΔΩΝ")},,,,,${String.format(Locale.US, "%.2f", totalExpenses)},\n")
+
+        if (settlementTransfers.isNotEmpty()) {
+            val settlementLabel = Localization.tr(resolvedLang, "Settlement", "Εξόφληση")
+            sb.append("\n")
+            sb.append("${Localization.tr(resolvedLang, "Settlements (Excluded from Total Expenses)", "Εξοφλήσεις (Εκτός Συνόλου Εξόδων)")} (${settlementTransfers.size})\n")
+            sb.append("$dateCol,$titleCol,$catCol,$payerCol,$membersCol,$amountCol ($currencySymbol),$noteCol\n")
+            for (transfer in settlementTransfers) {
+                val date = dateSdf.format(Date(transfer.timestamp))
+                val amount = String.format(Locale.US, "%.2f", transfer.amount)
+                val payer = transfer.payerMemberName.ifBlank { "-" }
+                sb.append(
+                    "${csvEscape(date)},${csvEscape(transfer.title)},${csvEscape(settlementLabel)}," +
+                        "${csvEscape(payer)},${csvEscape(transfer.memberNamesDisplay)},$amount,${csvEscape(transfer.note)}\n"
+                )
+            }
+        }
 
         // 3. Incomes Section (when present)
         if (incomes.isNotEmpty()) {
@@ -249,7 +281,9 @@ object ExpenseReportExporter {
             val dateRange = buildDateRangeFileSuffix(expenses, incomes, startDateMillis, endDateMillis)
             val file = File(exportDir, "Finsay_Report_${dateRange}.xls")
             val dateSdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-            val totalExpenses = expenses.sumOf { it.amount }
+            val realExpenses = expenses.filterNot { it.isSettlement }
+            val settlementTransfers = expenses.filter { it.isSettlement }
+            val totalExpenses = realExpenses.sumOf { it.amount }
             val totalIncomes = incomes.sumOf { it.amount }
             val netBalance = totalIncomes - totalExpenses
             val savingsRate = if (totalIncomes > 0.0) ((netBalance / totalIncomes) * 100.0) else null
@@ -299,12 +333,12 @@ object ExpenseReportExporter {
             sb.append("</tbody></table>\n")
 
             // 2. Expenses Table
-            sb.append("<h3>${htmlEscape(Localization.tr(resolvedLang, "Expenses", "Έξοδα"))} (${expenses.size})</h3>\n")
+            sb.append("<h3>${htmlEscape(Localization.tr(resolvedLang, "Expenses", "Έξοδα"))} (${realExpenses.size})</h3>\n")
             sb.append("<table>\n<thead><tr>")
             sb.append("<th>$dateCol</th><th>$titleCol</th><th>$catCol</th><th>$payerCol</th><th>$membersCol</th><th class=\"amount\">$amountCol ($safeCurr)</th><th>$noteCol</th>")
             sb.append("</tr></thead>\n<tbody>\n")
 
-            for (expense in expenses) {
+            for (expense in realExpenses) {
                 val date = dateSdf.format(Date(expense.timestamp))
                 val amount = formatAmount(expense.amount, currencySymbol)
                 val payer = expense.payerMemberName.ifBlank { "-" }
@@ -319,6 +353,25 @@ object ExpenseReportExporter {
                     "<td class=\"amount\">${htmlEscape(formatAmount(totalExpenses, currencySymbol))}</td><td></td></tr>\n"
             )
             sb.append("</tbody></table>\n")
+
+            if (settlementTransfers.isNotEmpty()) {
+                val settlementLabel = htmlEscape(Localization.tr(resolvedLang, "Settlement", "Εξόφληση"))
+                sb.append("<h3>${htmlEscape(Localization.tr(resolvedLang, "Settlements (Excluded from Total Expenses)", "Εξοφλήσεις (Εκτός Συνόλου Εξόδων)"))} (${settlementTransfers.size})</h3>\n")
+                sb.append("<table>\n<thead><tr>")
+                sb.append("<th class=\"settle\">$dateCol</th><th class=\"settle\">$titleCol</th><th class=\"settle\">$catCol</th><th class=\"settle\">$payerCol</th><th class=\"settle\">$membersCol</th><th class=\"settle amount\">$amountCol ($safeCurr)</th><th class=\"settle\">$noteCol</th>")
+                sb.append("</tr></thead>\n<tbody>\n")
+                for (transfer in settlementTransfers) {
+                    val date = dateSdf.format(Date(transfer.timestamp))
+                    val amount = formatAmount(transfer.amount, currencySymbol)
+                    val payer = transfer.payerMemberName.ifBlank { "-" }
+                    sb.append(
+                        "<tr><td>$date</td><td>${htmlEscape(transfer.title)}</td><td>$settlementLabel</td>" +
+                            "<td>${htmlEscape(payer)}</td><td>${htmlEscape(transfer.memberNamesDisplay)}</td>" +
+                            "<td class=\"amount\">${htmlEscape(amount)}</td><td>${htmlEscape(transfer.note)}</td></tr>\n"
+                    )
+                }
+                sb.append("</tbody></table>\n")
+            }
 
             // 3. Incomes Table
             if (incomes.isNotEmpty()) {
@@ -501,7 +554,9 @@ object ExpenseReportExporter {
             startNewPage()
 
             // 1. Financial Summary Box
-            val totalExpenses = expenses.sumOf { it.amount }
+            val realExpenses = expenses.filterNot { it.isSettlement }
+            val settlementTransfers = expenses.filter { it.isSettlement }
+            val totalExpenses = realExpenses.sumOf { it.amount }
             val totalIncomes = incomes.sumOf { it.amount }
             val netBalance = totalIncomes - totalExpenses
             val savingsRate = if (totalIncomes > 0.0) ((netBalance / totalIncomes) * 100.0) else null
@@ -588,8 +643,8 @@ object ExpenseReportExporter {
                 y += 14f
             }
 
-            drawSectionTitle("${Localization.tr(resolvedLang, "Expenses", "Έξοδα")} (${expenses.size})")
-            if (expenses.isEmpty()) {
+            drawSectionTitle("${Localization.tr(resolvedLang, "Expenses", "Έξοδα")} (${realExpenses.size})")
+            if (realExpenses.isEmpty()) {
                 paint.color = Color.parseColor("#64748B")
                 paint.textSize = 10f
                 paint.typeface = Typeface.DEFAULT
@@ -597,7 +652,7 @@ object ExpenseReportExporter {
                 y += 20f
             } else {
                 drawExpenseTableHeader()
-                for (exp in expenses) {
+                for (exp in realExpenses) {
                     ensureSpace(19f) { drawExpenseTableHeader() }
                     paint.style = Paint.Style.FILL
                     paint.typeface = Typeface.DEFAULT
@@ -618,6 +673,30 @@ object ExpenseReportExporter {
                 val totalLabel = "${Localization.tr(resolvedLang, "Total Expenses", "Σύνολο Εξόδων")}: ${formatAmount(totalExpenses, currencySymbol)}"
                 canvas!!.drawText(totalLabel, 360f, y + 4f, paint)
                 y += 26f
+            }
+
+            if (settlementTransfers.isNotEmpty()) {
+                val settlementLabel = Localization.tr(resolvedLang, "Settlement", "Εξόφληση")
+                drawSectionTitle(
+                    "${Localization.tr(resolvedLang, "Settlements (Excluded from Total Expenses)", "Εξοφλήσεις (Εκτός Συνόλου Εξόδων)")} (${settlementTransfers.size})",
+                    "#1E40AF"
+                )
+                drawExpenseTableHeader()
+                for (transfer in settlementTransfers) {
+                    ensureSpace(19f) { drawExpenseTableHeader() }
+                    paint.style = Paint.Style.FILL
+                    paint.typeface = Typeface.DEFAULT
+                    paint.textSize = 9.5f
+                    paint.color = Color.parseColor("#334155")
+
+                    canvas!!.drawText(dateSdf.format(Date(transfer.timestamp)), marginX, y, paint)
+                    canvas!!.drawText(clipText(transfer.title, 24), 104f, y, paint)
+                    canvas!!.drawText(clipText(settlementLabel, 17), 252f, y, paint)
+                    canvas!!.drawText(clipText(transfer.payerMemberName.ifBlank { "-" }, 16), 364f, y, paint)
+                    canvas!!.drawText(formatAmount(transfer.amount, currencySymbol), 476f, y, paint)
+                    y += 17f
+                }
+                y += 10f
             }
 
             // 3. Incomes Section (when present)

@@ -175,11 +175,6 @@ fun AppSettingsDialog(
         }
     }
 
-    androidx.compose.runtime.LaunchedEffect(reminderEnabled, notificationConsentHandled) {
-        if (reminderEnabled && !notificationConsentHandled) {
-            showNotificationConsentDialog = true
-        }
-    }
 
     Column(
         modifier = Modifier
@@ -317,7 +312,7 @@ fun AppSettingsDialog(
 
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = Localization.tr(lang, "Entry Reminder", "Υπενθύμιση καταχώρησης"),
+                                            text = Localization.tr(lang, "Daily Reminder", "Καθημερινή Υπενθύμιση"),
                                             fontSize = 13.5.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface
@@ -328,18 +323,14 @@ fun AppSettingsDialog(
                                         checked = reminderEnabled,
                                         onCheckedChange = { isChecked ->
                                             if (isChecked) {
-                                                if (!notificationConsentHandled) {
+                                                val needsNotificationPerm = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                                    androidx.core.content.ContextCompat.checkSelfPermission(
+                                                        context,
+                                                        android.Manifest.permission.POST_NOTIFICATIONS
+                                                    ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                                                if (!notificationConsentHandled || needsNotificationPerm) {
                                                     showNotificationConsentDialog = true
                                                 } else {
-                                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                                        val hasPerm = androidx.core.content.ContextCompat.checkSelfPermission(
-                                                            context,
-                                                            android.Manifest.permission.POST_NOTIFICATIONS
-                                                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                                                        if (!hasPerm) {
-                                                            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                                                        }
-                                                    }
                                                     onToggleReminder(true)
                                                 }
                                             } else {

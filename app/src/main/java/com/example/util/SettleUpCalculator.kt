@@ -3,11 +3,12 @@ package com.example.util
 import com.example.data.entity.Expense
 import com.example.data.entity.FamilyMember
 import com.example.data.entity.getPayerShares
+import com.example.data.entity.isSettlement
 import com.example.data.entity.resolveReconciledBeneficiaries
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.min
-import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 data class MemberBalanceSummary(
     val member: FamilyMember,
@@ -54,12 +55,14 @@ object SettleUpCalculator {
         val activeMembers = members
         val memberMap = activeMembers.associateBy { it.id }
 
-        // 1. Tally payments and fair shares
+        // 1. Tally payments, fair shares, and settlement adjustments separately
         val paidMap = mutableMapOf<Long, Double>()
         val shareMap = mutableMapOf<Long, Double>()
+        val settlementDeltaMap = mutableMapOf<Long, Double>()
         activeMembers.forEach { m ->
             paidMap[m.id] = 0.0
             shareMap[m.id] = 0.0
+            settlementDeltaMap[m.id] = 0.0
         }
 
         var totalExpenses = 0.0
@@ -67,46 +70,55 @@ object SettleUpCalculator {
         for (expense in expenses) {
             val amount = expense.amount
             if (amount <= 0.0) continue
-            totalExpenses += amount
+            val isSettlementTransfer = expense.isSettlement
+            if (!isSettlementTransfer) {
+                totalExpenses += amount
+            }
 
             // A. Credit payer(s)
+            val targetCreditMap = if (isSettlementTransfer) settlementDeltaMap else paidMap
             val payerShares = expense.getPayerShares(activeMembers)
             if (payerShares.isNotEmpty()) {
                 for (share in payerShares) {
                     val payerId = share.memberId
-                    if (paidMap.containsKey(payerId)) {
-                        paidMap[payerId] = (paidMap[payerId] ?: 0.0) + share.amount
+                    if (targetCreditMap.containsKey(payerId)) {
+                        targetCreditMap[payerId] = (targetCreditMap[payerId] ?: 0.0) + share.amount
                     } else {
-                        // Fallback: match by name
+                        // Fallback: match by name only; do not attribute deleted/unknown payers to an unrelated member
                         val found = activeMembers.find { it.name.equals(share.memberName, ignoreCase = true) }
                         if (found != null) {
-                            paidMap[found.id] = (paidMap[found.id] ?: 0.0) + share.amount
-                        } else if (activeMembers.isNotEmpty()) {
-                            // Default to first member
-                            val fallbackId = activeMembers.first().id
-                            paidMap[fallbackId] = (paidMap[fallbackId] ?: 0.0) + share.amount
+                            targetCreditMap[found.id] = (targetCreditMap[found.id] ?: 0.0) + share.amount
                         }
                     }
                 }
-            } else {
-                // Single payer fallback
-                val fallbackId = if (expense.payerMemberId != 0L && paidMap.containsKey(expense.payerMemberId)) {
-                    expense.payerMemberId
-                } else {
-                    activeMembers.first().id
+            } else if (expense.payerMemberId != 0L) {
+                if (targetCreditMap.containsKey(expense.payerMemberId)) {
+                    targetCreditMap[expense.payerMemberId] = (targetCreditMap[expense.payerMemberId] ?: 0.0) + amount
+                } else if (expense.payerMemberName.isNotBlank()) {
+                    val found = activeMembers.find { it.name.equals(expense.payerMemberName, ignoreCase = true) }
+                    if (found != null) {
+                        targetCreditMap[found.id] = (targetCreditMap[found.id] ?: 0.0) + amount
+                    }
                 }
-                paidMap[fallbackId] = (paidMap[fallbackId] ?: 0.0) + amount
+            } else if (!isSettlementTransfer && activeMembers.isNotEmpty()) {
+                // Legacy expense with no payer assigned at all
+                val fallbackId = activeMembers.first().id
+                targetCreditMap[fallbackId] = (targetCreditMap[fallbackId] ?: 0.0) + amount
             }
 
-            // B. Debit beneficiary shares
+            // B. Debit beneficiary shares (or settlement recipients)
             val beneficiaries = resolveBeneficiaries(expense, activeMembers)
             if (beneficiaries.isNotEmpty()) {
                 val perPerson = amount / beneficiaries.size
                 for (beneficiary in beneficiaries) {
-                    shareMap[beneficiary.id] = (shareMap[beneficiary.id] ?: 0.0) + perPerson
+                    if (isSettlementTransfer) {
+                        settlementDeltaMap[beneficiary.id] = (settlementDeltaMap[beneficiary.id] ?: 0.0) - perPerson
+                    } else {
+                        shareMap[beneficiary.id] = (shareMap[beneficiary.id] ?: 0.0) + perPerson
+                    }
                 }
-            } else {
-                // If no specific beneficiary, split equally among all members
+            } else if (!isSettlementTransfer) {
+                // If no specific beneficiary on a real expense, split equally among all members
                 val perPerson = amount / activeMembers.size
                 for (m in activeMembers) {
                     shareMap[m.id] = (shareMap[m.id] ?: 0.0) + perPerson
@@ -118,7 +130,8 @@ object SettleUpCalculator {
         val summaries = activeMembers.map { member ->
             val paid = round2(paidMap[member.id] ?: 0.0)
             val share = round2(shareMap[member.id] ?: 0.0)
-            val net = round2(paid - share)
+            val settlementDelta = settlementDeltaMap[member.id] ?: 0.0
+            val net = round2(paid - share + settlementDelta)
             MemberBalanceSummary(
                 member = member,
                 totalPaid = paid,
@@ -284,6 +297,6 @@ object SettleUpCalculator {
     }
 
     private fun round2(v: Double): Double {
-        return (v * 100.0).roundToInt() / 100.0
+        return (v * 100.0).roundToLong() / 100.0
     }
 }

@@ -17,7 +17,6 @@ import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -208,27 +207,6 @@ fun HouseholdActiveBar(
                             modifier = Modifier.size(17.dp)
                         )
                     }
-                }
-            }
-
-            // Quick switch household circle
-            Surface(
-                shape = CircleShape,
-                color = colors.cardSurface,
-                border = BorderStroke(1.dp, colors.hairlineBorder),
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .clickable { onSwitchClick() }
-                    .testTag("household_switch_btn")
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.SwapHoriz,
-                        contentDescription = Localization.tr(lang, "Switch Household", "Αλλαγή Εξοδολογίου"),
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(17.dp)
-                    )
                 }
             }
         }

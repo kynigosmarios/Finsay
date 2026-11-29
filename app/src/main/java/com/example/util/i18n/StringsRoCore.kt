@@ -64,7 +64,7 @@ internal object StringsRoCore {
         // Settings & Banners & Menu
         "Go to Settings > Notifications > Notification access to enable Finsay" to "Mergi la Setări > Notificări > Acces la notificări pentru a activa Finsay",
         "Back" to "Înapoi",
-        "Entry Reminder" to "Memento zilnic",
+        "Daily Reminder" to "Memento zilnic",
         "Reminder Time" to "Ora mementoului",
         "Bank Push Reader" to "Cititor notificări bancare",
         "Info" to "Info",
@@ -155,7 +155,7 @@ internal object StringsRoCore {
         "29€ / year" to "29 € / an",
         "Lifetime" to "Pe viață",
         "What Pro includes:" to "Ce include Pro:",
-        "Unlimited Expense & Income Categories (Free: up to 5 each)" to "Categorii nelimitate de cheltuieli și venituri (Gratuit: 5 fiecare)",
+        "Unlimited Expense & Income Categories" to "Categorii nelimitate de cheltuieli și venituri",
         "Unlimited Voice Entries" to "Înregistrări vocale nelimitate",
         "Receipt OCR & AADE QR Scanner" to "Scaner OCR bonuri și QR AADE",
         "Bank Notifications Auto-Catcher" to "Detectare automată bănci",

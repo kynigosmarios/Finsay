@@ -32,6 +32,79 @@ internal class FirestoreUserProfileDelegate(
         private const val TAG = "FirestoreSyncRepo"
         private const val PRIVATE_SUBCOLLECTION = "private"
         private const val PRIVATE_PROFILE_DOC = "profile"
+        private const val USER_DIRECTORY_COLLECTION = "user_directory"
+        private const val USER_PUBLIC_COLLECTION = "user_public"
+    }
+
+    private val syncedDirectoryUids = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    private fun buildPublicDirectoryMap(
+        uid: String,
+        email: String,
+        displayName: String,
+        firstName: String = "",
+        lastName: String = "",
+        photoUrl: String = "",
+        emailVerifiedConfirmed: Boolean = true,
+        requiresEmailVerification: Boolean = false
+    ): Map<String, Any> = mapOf(
+        "uid" to uid,
+        "email" to email.trim().take(160),
+        "displayName" to displayName.trim().take(120),
+        "firstName" to firstName.trim().take(80),
+        "lastName" to lastName.trim().take(80),
+        "photoUrl" to photoUrl.trim().take(500),
+        "emailVerifiedConfirmed" to emailVerifiedConfirmed,
+        "requiresEmailVerification" to requiresEmailVerification,
+        "updatedAt" to Timestamp.now()
+    )
+
+    private suspend fun syncPublicDirectoryDocs(profile: UserProfile) {
+        if (profile.uid.isBlank()) return
+        val payload = buildPublicDirectoryMap(
+            uid = profile.uid,
+            email = profile.email,
+            displayName = profile.displayName,
+            firstName = profile.firstName,
+            lastName = profile.lastName,
+            photoUrl = profile.photoUrl,
+            emailVerifiedConfirmed = profile.emailVerifiedConfirmed,
+            requiresEmailVerification = profile.requiresEmailVerification
+        )
+        try {
+            db.collection(USER_PUBLIC_COLLECTION).document(profile.uid)
+                .set(payload, SetOptions.merge())
+                .await()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w(TAG, "syncPublicDirectoryDocs(user_public) notice: ${e.message}")
+        }
+        val cleanEmailKey = profile.email.trim().lowercase()
+        if (cleanEmailKey.isNotBlank()) {
+            try {
+                db.collection(USER_DIRECTORY_COLLECTION).document(cleanEmailKey)
+                    .set(payload, SetOptions.merge())
+                    .await()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.w(TAG, "syncPublicDirectoryDocs(user_directory) notice: ${e.message}")
+            }
+        }
+        syncedDirectoryUids.add(profile.uid)
+    }
+
+    private suspend fun ensurePublicDirectorySeededOnce(profile: UserProfile) {
+        if (profile.uid.isBlank() || syncedDirectoryUids.contains(profile.uid)) return
+        try {
+            val publicSnap = db.collection(USER_PUBLIC_COLLECTION).document(profile.uid).get().await()
+            if (publicSnap.exists()) {
+                syncedDirectoryUids.add(profile.uid)
+                return
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+        }
+        syncPublicDirectoryDocs(profile)
     }
 
     private data class PrivateProfileDetails(
@@ -226,7 +299,9 @@ internal class FirestoreUserProfileDelegate(
             val allHids = rawHids
             val cleanExistingHid = existing.householdId
 
-            val bestActiveHid = if (cleanExistingHid.isNotBlank()) {
+            val bestActiveHid = if (allHids.size <= 1) {
+                cleanExistingHid.ifBlank { allHids.firstOrNull().orEmpty() }
+            } else if (cleanExistingHid.isNotBlank()) {
                 val currentHasExp = try {
                     !db.collection("households").document(cleanExistingHid).collection("expenses").limit(1).get().await().isEmpty
                 } catch (_: Exception) { false }
@@ -255,8 +330,9 @@ internal class FirestoreUserProfileDelegate(
             val finalOcc = migratedPrivate.occupation.ifBlank { occupation.trim() }
             val finalCity = migratedPrivate.city.ifBlank { city.trim() }
 
+            val mergedEmail = (if (email.isNotBlank()) email else existing.email).trim()
             val merged = existing.copy(
-                email = (if (email.isNotBlank()) email else existing.email).trim(),
+                email = mergedEmail,
                 displayName = profileDisplayName,
                 firstName = derivedFirst,
                 lastName = derivedLast,
@@ -273,11 +349,32 @@ internal class FirestoreUserProfileDelegate(
                 acceptedLegalAt = migratedPrivate.acceptedLegalAt
             )
 
-            // Write ONLY non-sensitive public fields to /users/{uid}
-            userRef.set(merged.toPublicFirestoreMap(includePremium = false), SetOptions.merge()).await()
+            // Dirty-check before writing to /users/{uid} to avoid redundant cold-start writes
+            val publicChanged = mergedEmail != existing.email.trim() ||
+                profileDisplayName != existing.displayName ||
+                derivedFirst != existing.firstName ||
+                derivedLast != existing.lastName ||
+                finalHouseholdId != existing.householdId ||
+                finalHouseholdIds != existing.householdIds ||
+                effectiveAuthProvider != existing.authProvider
 
-            // Persist sensitive personal fields strictly to owner-only /users/{uid}/private/profile
-            if (finalBirth.isNotBlank() || finalPhone.isNotBlank() || finalOcc.isNotBlank() || finalCity.isNotBlank()) {
+            if (publicChanged) {
+                userRef.set(merged.toPublicFirestoreMap(includePremium = false), SetOptions.merge()).await()
+                syncPublicDirectoryDocs(merged)
+            } else {
+                ensurePublicDirectorySeededOnce(merged)
+            }
+
+            // Persist sensitive personal fields strictly to owner-only /users/{uid}/private/profile only when changed
+            val hasPrivateValues = finalBirth.isNotBlank() || finalPhone.isNotBlank() || finalOcc.isNotBlank() || finalCity.isNotBlank()
+            val privateChanged = hasPrivateValues && (
+                privateSnap == null || !privateSnap.exists() ||
+                    finalBirth != privateSnap.safeString("birthDate").orEmpty() ||
+                    finalPhone != privateSnap.safeString("phoneNumber").orEmpty() ||
+                    finalOcc != privateSnap.safeString("occupation").orEmpty() ||
+                    finalCity != privateSnap.safeString("city").orEmpty()
+                )
+            if (privateChanged) {
                 try {
                     privateProfileRef(uid).set(
                         buildPrivateDetailsMap(finalBirth, finalPhone, finalOcc, finalCity),
@@ -339,6 +436,7 @@ internal class FirestoreUserProfileDelegate(
             )
             // Write ONLY non-sensitive public fields to /users/{uid}
             userRef.set(newProfile.toPublicFirestoreMap(includePremium = true), SetOptions.merge()).await()
+            syncPublicDirectoryDocs(newProfile)
 
             // Persist sensitive personal fields strictly to owner-only /users/{uid}/private/profile
             if (privBirth.isNotBlank() || privPhone.isNotBlank() || privOcc.isNotBlank() || privCity.isNotBlank()) {
@@ -388,6 +486,7 @@ internal class FirestoreUserProfileDelegate(
         db.collection("users").document(profile.uid)
             .set(profile.toPublicFirestoreMap(includePremium = false), SetOptions.merge())
             .await()
+        syncPublicDirectoryDocs(profile)
 
         if (profile.birthDate.isNotBlank() ||
             profile.phoneNumber.isNotBlank() ||
@@ -423,13 +522,23 @@ internal class FirestoreUserProfileDelegate(
 
     suspend fun markEmailVerifiedConfirmed(uid: String) {
         if (uid.isBlank()) return
+        val now = Timestamp.now()
         db.collection("users").document(uid).set(
             mapOf(
                 "emailVerifiedConfirmed" to true,
-                "updatedAt" to Timestamp.now()
+                "updatedAt" to now
             ),
             SetOptions.merge()
         ).await()
+        try {
+            val snap = db.collection("users").document(uid).get().await()
+            if (snap.exists()) {
+                val p = snap.toSafeUserProfile().copy(uid = uid, emailVerifiedConfirmed = true)
+                syncPublicDirectoryDocs(p)
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+        }
     }
 
     suspend fun updateUserAuthProvider(uid: String, provider: String) {
@@ -439,10 +548,19 @@ internal class FirestoreUserProfileDelegate(
 
     suspend fun updateUserProfileName(uid: String, newDisplayName: String) {
         if (uid.isBlank() || newDisplayName.isBlank()) return
+        val cleanName = newDisplayName.trim()
         db.collection("users").document(uid).set(
-            mapOf("displayName" to newDisplayName.trim()),
+            mapOf("displayName" to cleanName),
             SetOptions.merge()
         ).await()
+        try {
+            val snap = db.collection("users").document(uid).get().await()
+            if (snap.exists()) {
+                syncPublicDirectoryDocs(snap.toSafeUserProfile().copy(uid = uid, displayName = cleanName))
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+        }
     }
 
     suspend fun updateUserProfilePhoto(uid: String, photoUrl: String) {
@@ -451,6 +569,14 @@ internal class FirestoreUserProfileDelegate(
             mapOf("photoUrl" to photoUrl),
             SetOptions.merge()
         ).await()
+        try {
+            val snap = db.collection("users").document(uid).get().await()
+            if (snap.exists()) {
+                syncPublicDirectoryDocs(snap.toSafeUserProfile().copy(uid = uid, photoUrl = photoUrl))
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+        }
     }
 
     suspend fun updateUserProfilePreferences(
@@ -591,6 +717,7 @@ internal class FirestoreUserProfileDelegate(
             occupation = cleanOcc,
             city = cleanCity
         )
+        syncPublicDirectoryDocs(finalProfile)
         return Result.success(finalProfile)
     }
 
@@ -600,31 +727,20 @@ internal class FirestoreUserProfileDelegate(
         val lower = clean.lowercase()
 
         try {
-            val q1 = db.collection("users").whereEqualTo("email", clean).limit(1).get().await()
-            if (!q1.isEmpty) {
-                val doc = q1.documents.first()
-                val profile = try { doc.toSafeUserProfile() } catch (_: Throwable) { null }
-                if (profile != null) {
-                    if (profile.uid.isBlank()) profile.uid = doc.id
-                    if (profile.email.isBlank()) profile.email = doc.safeString("email") ?: clean
-                    return profile
+            val dirDoc = db.collection(USER_DIRECTORY_COLLECTION).document(lower).get().await()
+            if (dirDoc.exists()) {
+                val resolvedUid = dirDoc.safeString("uid").orEmpty().trim()
+                if (resolvedUid.isNotBlank()) {
+                    val profile = try { dirDoc.toSafeUserProfile() } catch (_: Throwable) { null }
+                        ?: UserProfile(uid = resolvedUid, email = lower)
+                    return profile.copy(
+                        uid = resolvedUid,
+                        email = profile.email.ifBlank { dirDoc.safeString("email") ?: lower }
+                    )
                 }
             }
-        } catch (_: Throwable) {}
-
-        if (lower != clean) {
-            try {
-                val q2 = db.collection("users").whereEqualTo("email", lower).limit(1).get().await()
-                if (!q2.isEmpty) {
-                    val doc = q2.documents.first()
-                    val profile = try { doc.toSafeUserProfile() } catch (_: Throwable) { null }
-                    if (profile != null) {
-                        if (profile.uid.isBlank()) profile.uid = doc.id
-                        if (profile.email.isBlank()) profile.email = doc.safeString("email") ?: lower
-                        return profile
-                    }
-                }
-            } catch (_: Throwable) {}
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
         }
 
         return null
@@ -648,21 +764,16 @@ internal class FirestoreUserProfileDelegate(
             return FirestoreSyncRepository.VerifiedUserLookupResult.SelfEmail
         }
 
-        var matchedDoc: DocumentSnapshot? = null
-
-        try {
-            val q1 = db.collection("users").whereEqualTo("email", clean).limit(1).get().await()
-            if (!q1.isEmpty) matchedDoc = q1.documents.first()
-        } catch (_: Throwable) {}
-
-        if (matchedDoc == null && lower != clean) {
-            try {
-                val q2 = db.collection("users").whereEqualTo("email", lower).limit(1).get().await()
-                if (!q2.isEmpty) matchedDoc = q2.documents.first()
-            } catch (_: Throwable) {}
+        val matchedDoc: DocumentSnapshot? = try {
+            val doc = db.collection(USER_DIRECTORY_COLLECTION).document(lower).get().await()
+            if (doc.exists()) doc else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            null
         }
 
         if (matchedDoc != null) {
+            val resolvedUid = matchedDoc.safeString("uid").orEmpty().trim()
             val profile = try {
                 matchedDoc.toSafeUserProfile().let { p ->
                     val resolvedEmail = p.email.ifBlank {
@@ -671,12 +782,12 @@ internal class FirestoreUserProfileDelegate(
                             ?: matchedDoc.safeString("contactEmail")?.trim()
                             ?: clean
                     }
-                    p.copy(uid = p.uid.ifBlank { matchedDoc.id }, email = resolvedEmail)
+                    p.copy(uid = resolvedUid.ifBlank { p.uid }, email = resolvedEmail)
                 }
             } catch (_: Throwable) {
-                null
+                if (resolvedUid.isNotBlank()) UserProfile(uid = resolvedUid, email = clean) else null
             }
-            if (profile != null) {
+            if (profile != null && profile.uid.isNotBlank()) {
                 if (currentUserUid.isNotBlank() && profile.uid == currentUserUid) {
                     return FirestoreSyncRepository.VerifiedUserLookupResult.SelfEmail
                 }
@@ -714,15 +825,7 @@ internal class FirestoreUserProfileDelegate(
             cleanUids.map { uid ->
                 async {
                     try {
-                        var doc = db.collection("users").document(uid).get().await()
-                        if (!doc.exists()) {
-                            val querySnap = db.collection("users")
-                                .whereEqualTo("uid", uid)
-                                .limit(1)
-                                .get()
-                                .await()
-                            if (!querySnap.isEmpty) doc = querySnap.documents.first()
-                        }
+                        val doc = db.collection(USER_PUBLIC_COLLECTION).document(uid).get().await()
                         if (doc.exists()) {
                             val profile = doc.toSafeUserProfile()
                             val email = profile.email.trim().ifBlank {

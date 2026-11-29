@@ -2,7 +2,7 @@
 
 All notable changes to **Finsay** (`com.kynigos.oikonomos`) are documented in this file.
 
-## [1.0.9] - Build 10
+## [1.0.9] - Build 11
 
 ### UI, Internationalization & Legal Compliance
 - **Single-Line Guide & International Copy:** Shortened all Guide dropdown titles across all 3 tabs to single-line headers and internationalized Guide and Bank Push disclosure copy across all 10 supported languages.

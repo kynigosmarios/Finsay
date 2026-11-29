@@ -371,32 +371,48 @@ internal object ReceiptAmountAndQrParser {
             }
         }
 
-        val fullMatch = scanBmp(bitmap)
-        if (!fullMatch.isNullOrBlank()) return@withContext fullMatch
+        try {
+            val fullMatch = scanBmp(bitmap)
+            if (!fullMatch.isNullOrBlank()) return@withContext fullMatch
 
-        if (bitmap.height > 400) {
-            try {
-                val cropY = (bitmap.height * 0.50).toInt().coerceIn(0, bitmap.height - 1)
-                val cropH = (bitmap.height - cropY).coerceAtLeast(1)
-                val bottomCrop = Bitmap.createBitmap(bitmap, 0, cropY, bitmap.width, cropH)
-                val bottomMatch = scanBmp(bottomCrop)
-                if (!bottomMatch.isNullOrBlank()) return@withContext bottomMatch
+            if (bitmap.height > 400) {
+                var bottomCrop: Bitmap? = null
+                var scaled: Bitmap? = null
+                try {
+                    val cropY = (bitmap.height * 0.50).toInt().coerceIn(0, bitmap.height - 1)
+                    val cropH = (bitmap.height - cropY).coerceAtLeast(1)
+                    bottomCrop = Bitmap.createBitmap(bitmap, 0, cropY, bitmap.width, cropH)
+                    val bottomMatch = scanBmp(bottomCrop)
+                    if (!bottomMatch.isNullOrBlank()) return@withContext bottomMatch
 
-                // Upscale small/low-res bottom crops so ML Kit can lock onto dense AADE QR modules
-                if (bottomCrop.width < 1200 && bottomCrop.height < 1200) {
-                    val scaled = Bitmap.createScaledBitmap(
-                        bottomCrop,
-                        (bottomCrop.width * 2).coerceAtMost(2000),
-                        (bottomCrop.height * 2).coerceAtMost(2000),
-                        true
-                    )
-                    val scaledMatch = scanBmp(scaled)
-                    if (!scaledMatch.isNullOrBlank()) return@withContext scaledMatch
+                    // Upscale small/low-res bottom crops so ML Kit can lock onto dense AADE QR modules
+                    if (bottomCrop.width < 1200 && bottomCrop.height < 1200) {
+                        scaled = Bitmap.createScaledBitmap(
+                            bottomCrop,
+                            (bottomCrop.width * 2).coerceAtMost(2000),
+                            (bottomCrop.height * 2).coerceAtMost(2000),
+                            true
+                        )
+                        val scaledMatch = scanBmp(scaled)
+                        if (!scaledMatch.isNullOrBlank()) return@withContext scaledMatch
+                    }
+                } catch (_: Exception) {
+                } finally {
+                    if (scaled != null && scaled !== bottomCrop && !scaled.isRecycled) {
+                        scaled.recycle()
+                    }
+                    if (bottomCrop != null && bottomCrop !== bitmap && !bottomCrop.isRecycled) {
+                        bottomCrop.recycle()
+                    }
                 }
+            }
+            null
+        } finally {
+            try {
+                scanner.close()
             } catch (_: Exception) {
             }
         }
-        null
     }
 
     private fun safeUrlDecode(value: String): String {

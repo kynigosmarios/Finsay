@@ -113,6 +113,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.data.entity.excludingSettlements
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Menu
@@ -639,7 +640,7 @@ fun MainScreen(
                 val navUnselectedTextColor = if (isDarkTheme) Color(0xFF94A3B8) else Color(0xFF64748B)
                 val navContainerColor = if (isDarkTheme) Color(0xFF0F172A) else Color(0xFFF1F5F2)
 
-                // Modern Bottom Navigation Bar sized cleanly for 25dp thin-line designer icons
+                // Modern Bottom Navigation Bar sized cleanly for 29dp thin-line designer icons
                 Surface(
                     color = navContainerColor,
                     tonalElevation = 4.dp,
@@ -654,7 +655,7 @@ fun MainScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .navigationBarsPadding()
-                            .padding(horizontal = 6.dp, vertical = 7.dp),
+                            .padding(start = 6.dp, end = 6.dp, top = 9.dp, bottom = 18.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -701,7 +702,7 @@ fun MainScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(width = 56.dp, height = 32.dp)
+                                        .size(width = 64.dp, height = 36.dp)
                                         .clip(CircleShape)
                                         .background(if (isSelected) navIndicatorColor else Color.Transparent),
                                     contentAlignment = Alignment.Center
@@ -710,13 +711,13 @@ fun MainScreen(
                                         imageVector = if (isSelected) iconPair.first else iconPair.second,
                                         contentDescription = labelText,
                                         tint = if (isSelected) navSelectedIconColor else navUnselectedIconColor,
-                                        modifier = Modifier.size(25.dp)
+                                        modifier = Modifier.size(29.dp)
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(3.dp))
+                                Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = labelText,
-                                    fontSize = 10.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isSelected) navSelectedTextColor else navUnselectedTextColor,
                                     maxLines = 1,
@@ -968,12 +969,14 @@ fun MainScreen(
                         onMoveCategoryDown = { viewModel.moveCategoryDown(it) },
                         onSeedStandardCategories = { type -> viewModel.seedStandardCategories(type) }
                     )
-                    InAppSubPage.PROFILE -> UserProfileDialog(
-                        currentUser = currentUser,
-                        userProfile = userProfile,
-                        isPro = isUserPro,
-                        expenseCount = expenses.size,
-                        totalSpent = expenses.sumOf { it.amount },
+                    InAppSubPage.PROFILE -> {
+                        val realProfileExpenses = remember(expenses) { expenses.excludingSettlements() }
+                        UserProfileDialog(
+                            currentUser = currentUser,
+                            userProfile = userProfile,
+                            isPro = isUserPro,
+                            expenseCount = realProfileExpenses.size,
+                            totalSpent = realProfileExpenses.sumOf { it.amount },
                         currencySymbol = currencySymbol,
                         appLanguage = appLanguage,
                         onSaveDisplayName = { viewModel.updateUserDisplayName(it) },
@@ -990,8 +993,9 @@ fun MainScreen(
                         onDeleteAccountWithGoogleToken = { idToken, onSuccess, onError ->
                             viewModel.deleteCurrentUserAccountWithGoogleToken(idToken, onSuccess, onError)
                         },
-                        onDismiss = { viewModel.dismissUserProfileDialog() }
-                    )
+                            onDismiss = { viewModel.dismissUserProfileDialog() }
+                        )
+                    }
                     InAppSubPage.HOUSEHOLDS -> ExodologioDetailsDialog(
                         currentHousehold = currentHousehold,
                         allHouseholds = userHouseholds,

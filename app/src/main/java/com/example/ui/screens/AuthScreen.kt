@@ -306,7 +306,7 @@ fun AuthScreen(
                             OutlinedTextField(
                                 value = email,
                                 onValueChange = {
-                                    email = it
+                                    email = it.filterNot { ch -> ch.isWhitespace() }
                                     errorMessage = null
                                 },
                                 label = { Text("Email") },
@@ -316,6 +316,8 @@ fun AuthScreen(
                                 },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.None,
+                                    autoCorrectEnabled = false,
                                     keyboardType = KeyboardType.Email,
                                     imeAction = ImeAction.Done
                                 ),
@@ -605,7 +607,7 @@ fun AuthScreen(
                             OutlinedTextField(
                                 value = email,
                                 onValueChange = {
-                                    email = it
+                                    email = it.filterNot { ch -> ch.isWhitespace() }
                                     errorMessage = null
                                 },
                                 label = { Text("Email *") },
@@ -615,6 +617,8 @@ fun AuthScreen(
                                 },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.None,
+                                    autoCorrectEnabled = false,
                                     keyboardType = KeyboardType.Email,
                                     imeAction = ImeAction.Next
                                 ),
@@ -722,7 +726,7 @@ fun AuthScreen(
                                 onValueChange = { birthDate = it },
                                 readOnly = true,
                                 interactionSource = birthDateInteractionSource,
-                                label = { Text("${Localization.tr(lang, "Date of Birth", "Ημερομηνία Γέννησης")} *") },
+                                label = { Text(Localization.tr(lang, "Date of Birth", "Ημερομηνία Γέννησης")) },
                                 placeholder = { Text(Localization.tr(lang, "DD/MM/YYYY", "ΗΗ/ΜΜ/ΕΕΕΕ")) },
                                 leadingIcon = {
                                     Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = Emerald700)
@@ -749,7 +753,7 @@ fun AuthScreen(
                                     phoneNumber = digitsOnly
                                     errorMessage = null
                                 },
-                                label = { Text("${Localization.tr(lang, "Mobile Phone", "Κινητό Τηλέφωνο")} *") },
+                                label = { Text(Localization.tr(lang, "Mobile Phone", "Κινητό Τηλέφωνο")) },
                                 placeholder = { Text("69XXXXXXXX") },
                                 leadingIcon = {
                                     Box {
@@ -839,7 +843,7 @@ fun AuthScreen(
                             OutlinedTextField(
                                 value = email,
                                 onValueChange = {
-                                    email = it
+                                    email = it.filterNot { ch -> ch.isWhitespace() }
                                     errorMessage = null
                                 },
                                 label = { Text("Email *") },
@@ -849,6 +853,8 @@ fun AuthScreen(
                                 },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.None,
+                                    autoCorrectEnabled = false,
                                     keyboardType = KeyboardType.Email,
                                     imeAction = ImeAction.Next
                                 ),
@@ -932,11 +938,12 @@ fun AuthScreen(
                                 focusManager.clearFocus()
                                 errorMessage = null
                                 if (isSignUp) {
-                                    val cleanDigits = phoneNumber.trim().removePrefix("0")
-                                    val fullPhone = if (phoneNumber.trim().startsWith("+")) {
-                                        phoneNumber.trim()
-                                    } else {
-                                        "$countryCode$cleanDigits"
+                                    val rawPhone = phoneNumber.trim()
+                                    val cleanDigits = rawPhone.removePrefix("0")
+                                    val fullPhone = when {
+                                        rawPhone.isBlank() -> ""
+                                        rawPhone.startsWith("+") -> rawPhone
+                                        else -> "$countryCode$cleanDigits"
                                     }
                                     viewModel.signUpWithEmail(
                                         firstName = firstName,

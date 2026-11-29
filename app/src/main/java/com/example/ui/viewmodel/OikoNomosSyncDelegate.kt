@@ -3,6 +3,7 @@ package com.example.ui.viewmodel
 import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.example.data.entity.Expense
+import com.example.data.entity.isSettlement
 import com.example.data.entity.Income
 import com.example.data.entity.RecurringExpense
 import com.example.data.entity.SavingsGoal
@@ -808,7 +809,9 @@ internal class OikoNomosSyncDelegate(
         val monthFormat = SimpleDateFormat("yyyy-MM", Locale.ROOT)
         val monthKey = monthFormat.format(Date(timestampMs))
 
-        val monthExpenses = vm._allExpenses.value.filter { monthFormat.format(Date(it.timestamp)) == monthKey }
+        val monthExpenses = vm._allExpenses.value.filter {
+            !it.isSettlement && monthFormat.format(Date(it.timestamp)) == monthKey
+        }
         val monthIncomes = vm._allIncomes.value.filter { monthFormat.format(Date(it.timestamp)) == monthKey }
         val summary = FirebaseMonthlyTotal(
             monthKey = monthKey,
@@ -1045,7 +1048,7 @@ internal class OikoNomosSyncDelegate(
         val actorName = profile?.displayName?.ifBlank { null }
             ?: user.displayName?.ifBlank { null }
             ?: user.email?.substringBefore("@")
-            ?: "Μέλος"
+            ?: com.example.util.Localization.tr(vm._appLanguage.value, "Member", "Μέλος")
 
         val activity = FirebaseHouseholdActivity(
             id = UUID.randomUUID().toString(),
@@ -1079,8 +1082,8 @@ internal class OikoNomosSyncDelegate(
                 .putString("cached_user_display_name", profile.displayName)
                 .putString("cached_user_first_name", profile.firstName)
                 .putString("cached_user_last_name", profile.lastName)
-                .putString("cached_user_birth_date", profile.birthDate)
-                .putString("cached_user_phone", profile.phoneNumber)
+                .remove("cached_user_birth_date")
+                .remove("cached_user_phone")
                 .putString("cached_user_occupation", profile.occupation)
                 .putString("cached_user_city", profile.city)
                 .putString("cached_user_photo_url", profile.photoUrl)

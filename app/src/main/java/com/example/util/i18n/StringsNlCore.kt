@@ -64,7 +64,7 @@ internal object StringsNlCore {
         // Settings & Banners & Menu
         "Go to Settings > Notifications > Notification access to enable Finsay" to "Ga naar Instellingen > Meldingen > Meldingstoegang om Finsay in te schakelen",
         "Back" to "Terug",
-        "Entry Reminder" to "Dagelijkse herinnering",
+        "Daily Reminder" to "Dagelijkse herinnering",
         "Reminder Time" to "Herinneringstijd",
         "Bank Push Reader" to "Bankmelding-lezer",
         "Info" to "Info",
@@ -155,7 +155,7 @@ internal object StringsNlCore {
         "29€ / year" to "29 € / jaar",
         "Lifetime" to "Levenslang",
         "What Pro includes:" to "Wat Pro omvat:",
-        "Unlimited Expense & Income Categories (Free: up to 5 each)" to "Onbeperkt uitgaven- & inkomstencategorieën (Gratis: 5 elk)",
+        "Unlimited Expense & Income Categories" to "Onbeperkt uitgaven- & inkomstencategorieën",
         "Unlimited Voice Entries" to "Onbeperkte spraakinvoer",
         "Receipt OCR & AADE QR Scanner" to "Bonnetjes-OCR & AADE QR-scanner",
         "Bank Notifications Auto-Catcher" to "Automatische bankmeldingen",

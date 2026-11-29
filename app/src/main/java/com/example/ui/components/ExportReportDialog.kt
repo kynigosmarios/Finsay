@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.entity.Expense
 import com.example.data.entity.FamilyMember
 import com.example.data.entity.Income
+import com.example.data.entity.isSettlement
 import com.example.ui.theme.FinsayTextStyles
 import com.example.ui.theme.finsayColors
 import com.example.util.ExpenseReportExporter
@@ -167,7 +168,7 @@ fun ExportReportDialog(
         else -> Localization.tr(lang, "All Transactions", "Όλες οι Συναλλαγές")
     }
 
-    val totalAmount = targetExpenses.sumOf { it.amount }
+    val totalAmount = targetExpenses.filterNot { it.isSettlement }.sumOf { it.amount }
     val totalIncomeAmount = targetIncomes.sumOf { it.amount }
     val netBalance = totalIncomeAmount - totalAmount
 

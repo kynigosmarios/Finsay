@@ -5,6 +5,35 @@ import androidx.room.PrimaryKey
 import com.example.data.model.FirebaseExpense
 import com.example.util.Localization
 
+const val SPLIT_SETTLEMENT = "SETTLEMENT"
+
+private val LEGACY_SETTLEMENT_TITLE_PREFIXES = listOf(
+    "settlement:",
+    "εξόφληση:",
+    "ausgleich:",
+    "liquidación:",
+    "règlement :",
+    "règlement:",
+    "conguaglio:",
+    "verrekening:",
+    "rozliczenie:",
+    "acerto:",
+    "decontare:"
+)
+
+private val LEGACY_SETTLEMENT_NOTES = setOf(
+    "debt settlement transfer",
+    "εξόφληση οφειλής",
+    "ausgleichszahlung",
+    "transferencia de liquidación",
+    "virement d'équilibrage",
+    "trasferimento di conguaglio",
+    "verrekeningsbetaling",
+    "przelew wyrównawczy",
+    "transferência de acerto",
+    "transfer de decontare"
+)
+
 @Entity(tableName = "expenses")
 data class Expense(
     @PrimaryKey(autoGenerate = true)
@@ -15,7 +44,7 @@ data class Expense(
     val categoryId: Long,
     val categoryName: String,
     val timestamp: Long = System.currentTimeMillis(),
-    val splitType: String = "ALL_FAMILY", // "ALL_FAMILY" or "SPECIFIC_MEMBERS"
+    val splitType: String = "ALL_FAMILY", // "ALL_FAMILY", "SPECIFIC_MEMBERS", or "SETTLEMENT"
     val memberIdsCsv: String = "", // e.g. "1,2"
     val memberNamesDisplay: String = "Κοινό Οικογένειας", // e.g. "Κοινό Οικογένειας" ή ονόματα μελών
     val splitAmountPerPerson: Double = 0.0,
@@ -26,6 +55,28 @@ data class Expense(
     val payerMemberIdsCsv: String = "",
     val payerAmountsCsv: String = ""
 )
+
+/**
+ * Returns true when this record represents an internal member-to-member Settle-Up transfer.
+ * Matches both new `splitType == "SETTLEMENT"` records and legacy transfers created prior to v1.1.0
+ * without triggering false positives on ordinary household expenses.
+ */
+val Expense.isSettlement: Boolean
+    get() {
+        if (splitType.equals(SPLIT_SETTLEMENT, ignoreCase = true)) return true
+        if (!splitType.equals("SPECIFIC_MEMBERS", ignoreCase = true)) return false
+        if (payerMemberId <= 0L && memberIdsCsv.isBlank()) return false
+        val trimmedTitle = title.trim()
+        val lowerTitle = trimmedTitle.lowercase()
+        val hasLegacyTitleMarker = trimmedTitle.contains("→") &&
+            LEGACY_SETTLEMENT_TITLE_PREFIXES.any { lowerTitle.startsWith(it) }
+        val hasLegacyNoteMarker = note.trim().lowercase() in LEGACY_SETTLEMENT_NOTES
+        return hasLegacyTitleMarker || hasLegacyNoteMarker
+    }
+
+fun List<Expense>.excludingSettlements(): List<Expense> = filterNot { it.isSettlement }
+
+fun List<Expense>.totalRealExpenses(): Double = filterNot { it.isSettlement }.sumOf { it.amount }
 
 fun Expense.toFirebaseExpense(
     householdId: String,

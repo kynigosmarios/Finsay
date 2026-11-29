@@ -870,7 +870,7 @@ fun PremiumPaywallDialog(
                     )
 
                     BenefitRowItem(
-                        title = Localization.tr(lang, "Unlimited Expense & Income Categories (Free: up to 5 each)", "Απεριόριστες Κατηγορίες Εξόδων & Εσόδων (Δωρεάν: έως 5)")
+                        title = Localization.tr(lang, "Unlimited Expense & Income Categories", "Απεριόριστες Κατηγορίες Εξόδων & Εσόδων")
                     )
                     BenefitRowItem(
                         title = Localization.tr(lang, "Unlimited Voice Entries", "Απεριόριστη Φωνητική Καταχώρηση")

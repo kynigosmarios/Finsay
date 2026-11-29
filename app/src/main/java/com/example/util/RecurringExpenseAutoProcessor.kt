@@ -62,15 +62,10 @@ object RecurringExpenseAutoProcessor {
             val normExpTitle = GreekVoiceParser.normalizeGreek(expense.title.trim().lowercase())
             val titleMatches = normExpTitle == normRecTitle ||
                     (normRecTitle.length >= 4 && normExpTitle.contains(normRecTitle)) ||
-                    (normExpTitle.length >= 4 && normRecTitle.contains(normExpTitle)) ||
-                    (normRecTitle.contains("ενοικιο") && normExpTitle.contains("ενοικιο")) ||
-                    (normRecTitle.contains("αυτοκινητ") && normExpTitle.contains("αυτοκινητ")) ||
-                    (normRecTitle.contains("netflix") && normExpTitle.contains("netflix")) ||
-                    (normRecTitle.contains("κινητ") && normExpTitle.contains("κινητ"))
+                    (normExpTitle.length >= 4 && normRecTitle.contains(normExpTitle))
 
             val amountMatches = Math.abs(expense.amount - recurring.amount) < 2.0
-            (titleMatches && (amountMatches || expense.categoryId == recurring.categoryId)) ||
-                    (titleMatches && normExpTitle.isNotBlank())
+            titleMatches && (amountMatches || expense.categoryId == recurring.categoryId)
         }
     }
 
@@ -89,9 +84,7 @@ object RecurringExpenseAutoProcessor {
             val activeRecurring = allRecurring.filter { it.isActive }
             if (activeRecurring.isEmpty()) return emptyList()
 
-            val uniqueRecurring = activeRecurring.distinctBy {
-                GreekVoiceParser.normalizeGreek(it.title.trim().lowercase())
-            }
+            val uniqueRecurring = deduplicateRecurringExpenses(activeRecurring)
 
             val nowMillis = System.currentTimeMillis()
             val calendar = Calendar.getInstance().apply { timeInMillis = nowMillis }
@@ -104,19 +97,13 @@ object RecurringExpenseAutoProcessor {
                 cal.get(Calendar.YEAR) == currentYear && cal.get(Calendar.MONTH) == currentMonth
             }.toMutableList()
 
-            val processedRoots = mutableSetOf<String>()
+            val processedKeys = mutableSetOf<String>()
 
             for (recurring in uniqueRecurring) {
                 val normTitle = GreekVoiceParser.normalizeGreek(recurring.title.trim().lowercase())
-                val rootKey = when {
-                    normTitle.contains("ενοικιο") -> "ενοικιο"
-                    normTitle.contains("αυτοκινητ") -> "αυτοκινητ"
-                    normTitle.contains("netflix") -> "netflix"
-                    normTitle.contains("κινητ") -> "κινητ"
-                    else -> normTitle
-                }
+                val dedupKey = "$normTitle|${recurring.frequency}|${recurring.dayOfMonth}|${recurring.anchorMonth}|${recurring.amount}"
 
-                if (processedRoots.contains(rootKey)) {
+                if (processedKeys.contains(dedupKey)) {
                     continue
                 }
 
@@ -132,7 +119,7 @@ object RecurringExpenseAutoProcessor {
 
                     val alreadyRecorded = isAlreadyGeneratedForPeriod(recurring, periodKey, relevantExpenses)
                     if (alreadyRecorded) {
-                        processedRoots.add(rootKey)
+                        processedKeys.add(dedupKey)
                         val isOneTime = RecurringScheduleHelper.isOnce(recurring.frequency)
                         if (recurring.lastGeneratedMonth != periodKey || (isOneTime && recurring.isActive)) {
                             val updatedRecurring = recurring.copy(
@@ -140,46 +127,28 @@ object RecurringExpenseAutoProcessor {
                                 isActive = if (isOneTime) false else recurring.isActive
                             )
                             repository.updateRecurringExpense(updatedRecurring)
-                            if (householdId.isNotBlank() && firestoreSyncRepo != null) {
-                                val fbRec = com.example.data.model.FirebaseRecurringExpense(
-                                    id = if (recurring.id > 0) recurring.id.toString() else recurring.title,
-                                    householdId = householdId,
-                                    userId = user?.uid.orEmpty(),
-                                    title = recurring.title,
-                                    amount = recurring.amount,
-                                    categoryId = recurring.categoryId,
-                                    categoryName = recurring.categoryName,
-                                    frequency = recurring.frequency,
-                                    dayOfMonth = recurring.dayOfMonth,
-                                    reminderHour = recurring.reminderHour,
-                                    reminderMinute = recurring.reminderMinute,
-                                    splitType = recurring.splitType,
-                                    memberIdsCsv = recurring.memberIdsCsv,
-                                    memberNamesDisplay = recurring.memberNamesDisplay,
-                                    note = recurring.note,
-                                    isActive = updatedRecurring.isActive,
-                                    lastGeneratedMonth = periodKey,
-                                    payerMemberId = recurring.payerMemberId,
-                                    payerMemberName = recurring.payerMemberName,
-                                    payerMemberIdsCsv = recurring.payerMemberIdsCsv,
-                                    payerAmountsCsv = recurring.payerAmountsCsv,
-                                    anchorMonth = recurring.anchorMonth
-                                )
-                                firestoreSyncRepo.syncRecurringExpense(householdId, fbRec)
-                            }
+                            syncUpdatedRecurringToCloud(firestoreSyncRepo, householdId, user, updatedRecurring, periodKey)
                         }
                     } else {
+                        val beneficiaryCount = recurring.memberIdsCsv
+                            .split(",")
+                            .mapNotNull { it.trim().toLongOrNull() }
+                            .size
+                            .coerceAtLeast(1)
+                        val deterministicCloudId = "rec_${recurring.id}_${periodKey.replace(Regex("[^A-Za-z0-9_-]"), "_")}"
+                        val targetTs = RecurringScheduleHelper.calculateTargetTimestampForPeriod(recurring, nowMillis)
                         val expense = Expense(
+                            cloudId = deterministicCloudId,
                             title = recurring.title,
                             amount = recurring.amount,
                             categoryId = recurring.categoryId,
                             categoryName = recurring.categoryName,
-                            timestamp = RecurringScheduleHelper.calculateTargetTimestampForPeriod(recurring, nowMillis),
+                            timestamp = targetTs,
                             splitType = recurring.splitType,
                             memberIdsCsv = recurring.memberIdsCsv,
                             memberNamesDisplay = recurring.memberNamesDisplay,
-                            splitAmountPerPerson = recurring.amount,
-                            note = recurring.note.ifBlank { "Πάγια εντολή: ${recurring.title}" },
+                            splitAmountPerPerson = recurring.amount / beneficiaryCount,
+                            note = recurring.note.ifBlank { recurring.title },
                             payerMemberId = recurring.payerMemberId,
                             payerMemberName = recurring.payerMemberName,
                             payerMemberIdsCsv = recurring.payerMemberIdsCsv,
@@ -189,7 +158,7 @@ object RecurringExpenseAutoProcessor {
                         val insertedExpense = expense.copy(id = newId)
                         generatedList.add(insertedExpense)
                         currentMonthExpenses.add(insertedExpense)
-                        processedRoots.add(rootKey)
+                        processedKeys.add(dedupKey)
 
                         val isOneTime = RecurringScheduleHelper.isOnce(recurring.frequency)
                         val updatedRecurring = recurring.copy(
@@ -197,6 +166,34 @@ object RecurringExpenseAutoProcessor {
                             isActive = if (isOneTime) false else recurring.isActive
                         )
                         repository.updateRecurringExpense(updatedRecurring)
+
+                        if (householdId.isNotBlank() && firestoreSyncRepo != null) {
+                            try {
+                                val fbExpense = com.example.data.model.FirebaseExpense(
+                                    id = deterministicCloudId,
+                                    householdId = householdId,
+                                    title = insertedExpense.title,
+                                    amount = insertedExpense.amount,
+                                    categoryId = insertedExpense.categoryId,
+                                    categoryName = insertedExpense.categoryName,
+                                    timestamp = insertedExpense.timestamp,
+                                    splitType = insertedExpense.splitType,
+                                    memberIdsCsv = insertedExpense.memberIdsCsv,
+                                    memberNamesDisplay = insertedExpense.memberNamesDisplay,
+                                    note = insertedExpense.note,
+                                    payerMemberId = insertedExpense.payerMemberId,
+                                    payerMemberName = insertedExpense.payerMemberName,
+                                    payerMemberIdsCsv = insertedExpense.payerMemberIdsCsv,
+                                    payerAmountsCsv = insertedExpense.payerAmountsCsv,
+                                    createdByUid = user?.uid.orEmpty(),
+                                    createdByName = user?.displayName?.ifBlank { null } ?: "Finsay"
+                                )
+                                firestoreSyncRepo.syncExpense(fbExpense)
+                            } catch (syncErr: Exception) {
+                                Log.w(TAG, "Cloud sync for auto-generated recurring expense notice: ${syncErr.message}")
+                            }
+                            syncUpdatedRecurringToCloud(firestoreSyncRepo, householdId, user, updatedRecurring, periodKey)
+                        }
                     }
                 }
             }
@@ -204,6 +201,45 @@ object RecurringExpenseAutoProcessor {
             Log.e(TAG, "Error processing recurring expenses: ${e.message}")
         }
         return generatedList
+    }
+
+    private suspend fun syncUpdatedRecurringToCloud(
+        firestoreSyncRepo: FirestoreSyncRepository?,
+        householdId: String,
+        user: FirebaseUser?,
+        updatedRecurring: RecurringExpense,
+        periodKey: String
+    ) {
+        if (householdId.isBlank() || firestoreSyncRepo == null) return
+        try {
+            val fbRec = com.example.data.model.FirebaseRecurringExpense(
+                id = if (updatedRecurring.id > 0) updatedRecurring.id.toString() else updatedRecurring.title,
+                householdId = householdId,
+                userId = user?.uid.orEmpty(),
+                title = updatedRecurring.title,
+                amount = updatedRecurring.amount,
+                categoryId = updatedRecurring.categoryId,
+                categoryName = updatedRecurring.categoryName,
+                frequency = updatedRecurring.frequency,
+                dayOfMonth = updatedRecurring.dayOfMonth,
+                reminderHour = updatedRecurring.reminderHour,
+                reminderMinute = updatedRecurring.reminderMinute,
+                splitType = updatedRecurring.splitType,
+                memberIdsCsv = updatedRecurring.memberIdsCsv,
+                memberNamesDisplay = updatedRecurring.memberNamesDisplay,
+                note = updatedRecurring.note,
+                isActive = updatedRecurring.isActive,
+                lastGeneratedMonth = periodKey,
+                payerMemberId = updatedRecurring.payerMemberId,
+                payerMemberName = updatedRecurring.payerMemberName,
+                payerMemberIdsCsv = updatedRecurring.payerMemberIdsCsv,
+                payerAmountsCsv = updatedRecurring.payerAmountsCsv,
+                anchorMonth = updatedRecurring.anchorMonth
+            )
+            firestoreSyncRepo.syncRecurringExpense(householdId, fbRec)
+        } catch (e: Exception) {
+            Log.w(TAG, "Cloud sync for updated recurring schedule notice: ${e.message}")
+        }
     }
 
     suspend fun processDueRecurringExpensesFromContext(context: Context): List<Expense> {

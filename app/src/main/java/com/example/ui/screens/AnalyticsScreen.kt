@@ -31,8 +31,10 @@ import com.example.data.entity.FamilyMember
 import com.example.data.entity.Income
 import com.example.data.entity.RecurringExpense
 import com.example.data.entity.SavingsGoal
+import com.example.data.entity.excludingSettlements
 import com.example.data.entity.getPayerShares
 import com.example.ui.components.BudgetAlertsCard
+import com.example.ui.components.calculateCategoryBudgetStatuses
 import com.example.ui.theme.finsayColors
 import com.example.util.AnalyticsExpenseFilterHelper
 import com.example.util.AnalyticsSpecialFilter
@@ -104,11 +106,11 @@ fun AnalyticsScreen(
         set.toList().sortedDescending()
     }
 
-    val currentYearKey = remember { SimpleDateFormat("yyyy", Locale.getDefault()).format(Date()) }
+    val currentYearKey = remember { SimpleDateFormat("yyyy", Locale.ROOT).format(Date()) }
     val availableYears = remember(expenses, incomes) {
         val set = linkedSetOf<String>()
         set.add(currentYearKey)
-        val fmt = SimpleDateFormat("yyyy", Locale.getDefault())
+        val fmt = SimpleDateFormat("yyyy", Locale.ROOT)
         expenses.forEach { exp -> set.add(fmt.format(Date(exp.timestamp))) }
         incomes.forEach { inc -> set.add(fmt.format(Date(inc.timestamp))) }
         set.toList().sortedDescending()
@@ -129,7 +131,7 @@ fun AnalyticsScreen(
 
     fun getMonthLabel(key: String): String {
         return try {
-            val date = SimpleDateFormat("yyyy-MM", Locale.getDefault()).parse(key) ?: Date()
+            val date = SimpleDateFormat("yyyy-MM", Locale.ROOT).parse(key) ?: Date()
             SimpleDateFormat("LLLL yyyy", Localization.getDateLocale(lang)).format(date).replaceFirstChar { it.uppercase() }
         } catch (_: Exception) {
             key
@@ -160,7 +162,7 @@ fun AnalyticsScreen(
                 else {
                     try {
                         val cal = Calendar.getInstance()
-                        cal.time = SimpleDateFormat("yyyy-MM", Locale.US).parse(effKey) ?: Date(now)
+                        cal.time = SimpleDateFormat("yyyy-MM", Locale.ROOT).parse(effKey) ?: Date(now)
                         cal.set(Calendar.DAY_OF_MONTH, cal.getActualMaximum(Calendar.DAY_OF_MONTH))
                         cal.set(Calendar.HOUR_OF_DAY, 12)
                         cal.set(Calendar.MINUTE, 0)
@@ -191,12 +193,12 @@ fun AnalyticsScreen(
         when (filterScope) {
             "ALL" -> expenses
             "YEAR" -> {
-                val yearFmt = SimpleDateFormat("yyyy", Locale.getDefault())
+                val yearFmt = SimpleDateFormat("yyyy", Locale.ROOT)
                 expenses.filter { yearFmt.format(Date(it.timestamp)) == selectedYearKey }
             }
             else -> {
                 val effKey = if (selectedPeriodKey == "CURRENT_MONTH") currentMonthKey else selectedPeriodKey
-                val monthFmt = SimpleDateFormat("yyyy-MM", Locale.getDefault())
+                val monthFmt = SimpleDateFormat("yyyy-MM", Locale.ROOT)
                 expenses.filter { monthFmt.format(Date(it.timestamp)) == effKey }
             }
         }
@@ -206,26 +208,29 @@ fun AnalyticsScreen(
         when (filterScope) {
             "ALL" -> incomes
             "YEAR" -> {
-                val yearFmt = SimpleDateFormat("yyyy", Locale.getDefault())
+                val yearFmt = SimpleDateFormat("yyyy", Locale.ROOT)
                 incomes.filter { yearFmt.format(Date(it.timestamp)) == selectedYearKey }
             }
             else -> {
                 val effKey = if (selectedPeriodKey == "CURRENT_MONTH") currentMonthKey else selectedPeriodKey
-                val monthFmt = SimpleDateFormat("yyyy-MM", Locale.getDefault())
+                val monthFmt = SimpleDateFormat("yyyy-MM", Locale.ROOT)
                 incomes.filter { monthFmt.format(Date(it.timestamp)) == effKey }
             }
         }
     }
 
-    val totalSpend = remember(periodExpenses) { periodExpenses.sumOf { it.amount } }
+    val periodRealExpenses = remember(periodExpenses) { periodExpenses.excludingSettlements() }
+    val allRealExpenses = remember(expenses) { expenses.excludingSettlements() }
+
+    val totalSpend = remember(periodRealExpenses) { periodRealExpenses.sumOf { it.amount } }
     val totalIncome = remember(periodIncomes) { periodIncomes.sumOf { it.amount } }
     val netBalance = totalIncome - totalSpend
-    val savingsRate = if (totalIncome > 0) ((netBalance / totalIncome) * 100).coerceIn(-100.0, 100.0) else 0.0
+    val savingsRate = if (totalIncome > 0) ((netBalance / totalIncome) * 100.0) else 0.0
 
-    val activeRecordedMonthsCount = remember(expenses, incomes) {
-        val fmt = SimpleDateFormat("yyyy-MM", Locale.US)
+    val activeRecordedMonthsCount = remember(allRealExpenses, incomes) {
+        val fmt = SimpleDateFormat("yyyy-MM", Locale.ROOT)
         val recordedMonths = mutableSetOf<String>()
-        expenses.forEach { recordedMonths.add(fmt.format(Date(it.timestamp))) }
+        allRealExpenses.forEach { recordedMonths.add(fmt.format(Date(it.timestamp))) }
         incomes.forEach { recordedMonths.add(fmt.format(Date(it.timestamp))) }
         recordedMonths.size.coerceAtLeast(1)
     }
@@ -238,27 +243,24 @@ fun AnalyticsScreen(
         }
     }
 
-    val daysInActivePeriod = remember(filterScope, selectedPeriodKey, selectedYearKey, periodExpenses) {
+    val daysInActivePeriod = remember(filterScope, selectedPeriodKey, selectedYearKey, periodRealExpenses) {
         val cal = Calendar.getInstance()
         when (filterScope) {
             "ALL" -> {
-                if (periodExpenses.isEmpty()) 1 else {
-                    val minTs = periodExpenses.minOf { it.timestamp }
-                    val maxTs = periodExpenses.maxOf { it.timestamp }
+                if (periodRealExpenses.isEmpty()) 1 else {
+                    val minTs = periodRealExpenses.minOf { it.timestamp }
+                    val maxTs = periodRealExpenses.maxOf { it.timestamp }
                     maxOf(1, ((maxTs - minTs) / (1000L * 60 * 60 * 24)).toInt() + 1)
                 }
             }
             "YEAR" -> {
-                val curYear = SimpleDateFormat("yyyy", Locale.getDefault()).format(cal.time)
+                val curYear = SimpleDateFormat("yyyy", Locale.ROOT).format(cal.time)
                 if (selectedYearKey == curYear) {
                     maxOf(1, cal.get(Calendar.DAY_OF_YEAR))
                 } else {
                     val y = selectedYearKey.toIntOrNull() ?: 2026
-                    try {
-                        if (java.time.Year.of(y).isLeap) 366 else 365
-                    } catch (_: Exception) {
-                        365
-                    }
+                    val isLeap = (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0)
+                    if (isLeap) 366 else 365
                 }
             }
             else -> {
@@ -266,7 +268,7 @@ fun AnalyticsScreen(
                     maxOf(1, cal.get(Calendar.DAY_OF_MONTH))
                 } else {
                     try {
-                        val date = SimpleDateFormat("yyyy-MM", Locale.US).parse(selectedPeriodKey) ?: Date()
+                        val date = SimpleDateFormat("yyyy-MM", Locale.ROOT).parse(selectedPeriodKey) ?: Date()
                         cal.time = date
                         cal.getActualMaximum(Calendar.DAY_OF_MONTH)
                     } catch (_: Exception) {
@@ -278,10 +280,10 @@ fun AnalyticsScreen(
     }
     val dailyAverageExpense = if (daysInActivePeriod > 0) totalSpend / daysInActivePeriod else 0.0
 
-    val peakSpendingDayInfo = remember(periodExpenses, lang) {
-        if (periodExpenses.isEmpty()) null else {
+    val peakSpendingDayInfo = remember(periodRealExpenses, lang) {
+        if (periodRealExpenses.isEmpty()) null else {
             val fmtKey = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-            val dayMap = periodExpenses.groupBy { fmtKey.format(Date(it.timestamp)) }
+            val dayMap = periodRealExpenses.groupBy { fmtKey.format(Date(it.timestamp)) }
             val peak = dayMap.maxByOrNull { entry -> entry.value.sumOf { it.amount } }
             peak?.let { entry ->
                 val daySum = entry.value.sumOf { it.amount }
@@ -322,12 +324,12 @@ fun AnalyticsScreen(
     }
 
     val (individualSpendMap, commonHouseholdSpend, directParentsSpend, kidsSpend, payerSpendMap, memberSpendMap) = remember(
-        periodExpenses, members, displayedMembers, splitMode, hasFamilyWithKids, parentsList
+        periodRealExpenses, members, displayedMembers, splitMode, hasFamilyWithKids, parentsList
     ) {
         val indSpendMap = members.associateWith { 0.0 }.toMutableMap()
         var commonSpend = 0.0
 
-        periodExpenses.forEach { exp ->
+        periodRealExpenses.forEach { exp ->
             val assigned = AnalyticsExpenseFilterHelper.resolveMembersForExpense(exp, members)
             if (assigned.isEmpty()) {
                 commonSpend += exp.amount
@@ -351,7 +353,7 @@ fun AnalyticsScreen(
         }
 
         val pSpendMap = members.associateWith { 0.0 }.toMutableMap()
-        periodExpenses.forEach { exp ->
+        periodRealExpenses.forEach { exp ->
             val shares = exp.getPayerShares(members)
             shares.forEach { share ->
                 val payer = members.find { it.id == share.memberId }
@@ -391,10 +393,10 @@ fun AnalyticsScreen(
 
     val parentsTotalSpend = directParentsSpend + commonHouseholdSpend
 
-    val categorySpendMap = remember(categories, periodExpenses) {
+    val categorySpendMap = remember(categories, periodRealExpenses) {
         categories.associateWith { cat ->
             val catNorm = GreekVoiceParser.normalizeGreek(cat.name.trim().lowercase())
-            periodExpenses.filter { exp ->
+            periodRealExpenses.filter { exp ->
                 exp.categoryId == cat.id ||
                     (exp.categoryName.isNotBlank() && GreekVoiceParser.normalizeGreek(exp.categoryName.trim().lowercase()) == catNorm)
             }.sumOf { it.amount }
@@ -410,32 +412,17 @@ fun AnalyticsScreen(
         }
     }
 
-    val hasPeriodGoalDeposits = remember(periodExpenses) {
-        periodExpenses.any { SavingsGoalExpenseLinkHelper.isGoalDepositExpense(it) }
+    val hasPeriodGoalDeposits = remember(periodRealExpenses) {
+        periodRealExpenses.any { SavingsGoalExpenseLinkHelper.isGoalDepositExpense(it) }
     }
 
-    val (exceededBudgetsCount, warningBudgetsCount, budgetedCategoriesCount) = remember(periodExpenses, categories) {
-        val nowCal = Calendar.getInstance()
-        val curYear = nowCal.get(Calendar.YEAR)
-        val curMonth = nowCal.get(Calendar.MONTH)
-        val expCal = Calendar.getInstance()
-        val currentMonthPeriodExpenses = periodExpenses.filter {
-            expCal.timeInMillis = it.timestamp
-            expCal.get(Calendar.YEAR) == curYear && expCal.get(Calendar.MONTH) == curMonth
-        }
-        val budgeted = categories.filter { it.monthlyBudget > 0.0 }
-        var exceeded = 0
-        var warning = 0
-        budgeted.forEach { cat ->
-            val spent = currentMonthPeriodExpenses.filter { it.categoryId == cat.id }.sumOf { it.amount }
-            val budget = cat.monthlyBudget
-            val pct = (spent / budget).toFloat()
-            val isExact = abs(spent - budget) < 0.05 || (pct >= 0.999f && pct <= 1.001f)
-            val isExceeded = spent > budget + 0.05
-            val isWarning = !isExact && !isExceeded && pct >= 0.80f
-            if (isExceeded) exceeded++ else if (isWarning) warning++
-        }
-        Triple(exceeded, warning, budgeted.size)
+    val (exceededBudgetsCount, warningBudgetsCount, budgetedCategoriesCount) = remember(periodRealExpenses, categories) {
+        val statuses = calculateCategoryBudgetStatuses(periodRealExpenses, categories)
+        Triple(
+            statuses.count { it.isExceeded },
+            statuses.count { it.isWarning },
+            statuses.size
+        )
     }
 
     val pendingSettleTransfersCount = remember(periodExpenses, members) {
@@ -541,7 +528,7 @@ fun AnalyticsScreen(
                         currentYearKey = currentYearKey,
                         availableMonths = availableMonths,
                         availableYears = availableYears,
-                        periodExpensesCount = periodExpenses.size,
+                        periodExpensesCount = periodRealExpenses.size,
                         periodIncomesCount = periodIncomes.size,
                         lang = lang,
                         getMonthLabel = ::getMonthLabel,
@@ -563,7 +550,7 @@ fun AnalyticsScreen(
                             netBalance = netBalance,
                             savingsRate = savingsRate,
                             periodIncomesCount = periodIncomes.size,
-                            periodExpensesCount = periodExpenses.size,
+                            periodExpensesCount = periodRealExpenses.size,
                             dailyAverageExpense = dailyAverageExpense,
                             peakSpendingDayInfo = peakSpendingDayInfo,
                             lang = lang,
@@ -574,7 +561,7 @@ fun AnalyticsScreen(
                     if (filterScope == "MONTH") {
                         item(key = "month_forecast", contentType = "month_forecast") {
                             AnalyticsMonthForecastCard(
-                                allExpenses = expenses,
+                                allExpenses = allRealExpenses,
                                 allIncomes = incomes,
                                 recurringExpenses = recurringExpenses,
                                 selectedYear = selectedMonthYearPair.first,
@@ -596,7 +583,7 @@ fun AnalyticsScreen(
                 AnalyticsSectionCategory.BUDGETS -> {
                     item(key = "budget_alerts", contentType = "budget_alerts") {
                         BudgetAlertsCard(
-                            expenses = periodExpenses,
+                            expenses = periodRealExpenses,
                             categories = categories,
                             appLanguage = appLanguage,
                             onManageBudgets = if (canManageStructure) onManageCategories else ({}),
@@ -628,7 +615,7 @@ fun AnalyticsScreen(
                         item(key = "savings_goals", contentType = "savings_goals") {
                             AnalyticsSavingsGoalsCard(
                                 savingsGoals = savingsGoals,
-                                periodExpenses = periodExpenses,
+                                periodExpenses = periodRealExpenses,
                                 categories = categories,
                                 activeDrillDownPeriodKey = activeDrillDownPeriodKey,
                                 lang = lang,

@@ -105,6 +105,17 @@ service cloud.firestore {
         (!('isPremium' in incoming()) || incoming().isPremium == existing().get('isPremium', false));
     }
 
+    function isValidHouseholdOwnerTransfer() {
+      return existing().ownerId == request.auth.uid &&
+        incoming().ownerId is string &&
+        incoming().ownerId != request.auth.uid &&
+        incoming().ownerId in existing().get('memberUids', []) &&
+        incoming().ownerId in incoming().get('memberUids', []) &&
+        !(request.auth.uid in incoming().get('memberUids', [])) &&
+        incoming().name == existing().name &&
+        incoming().get('isPremium', false) == existing().get('isPremium', false);
+    }
+
     function isSelfUpdatingOwnDefaultPayer() {
       return isHouseholdMemberData(existing()) &&
         incoming().diff(existing()).affectedKeys().hasOnly(['memberDefaultPayers', 'updatedAt']) &&
@@ -195,31 +206,72 @@ service cloud.firestore {
 
     function isValidExpenseOrIncomeWrite() {
       return incoming().title is string &&
+        incoming().title.size() <= 300 &&
         incoming().amount is number &&
-        incoming().amount >= 0;
+        incoming().amount >= 0 &&
+        incoming().amount <= 1000000000 &&
+        (!('note' in incoming()) || (incoming().note is string && incoming().note.size() <= 2000)) &&
+        (!('categoryName' in incoming()) || (incoming().categoryName is string && incoming().categoryName.size() <= 120));
+    }
+
+    function canModifyOrDeleteTransaction(householdId) {
+      return canManageHouseholdStructure(householdId) ||
+        existing().get('createdByUid', '') == request.auth.uid ||
+        existing().get('createdByUid', '') == '';
     }
 
     function isValidMemberWrite() {
-      return ('name' in incoming() && incoming().name is string && incoming().name.size() > 0) ||
+      return ('name' in incoming() && incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 120) ||
         (incoming().keys().hasOnly(['isDeleted']) && incoming().isDeleted is bool);
     }
 
     function isValidCategoryWrite() {
-      return ('name' in incoming() && incoming().name is string && incoming().name.size() > 0) ||
+      return ('name' in incoming() && incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 120) ||
         (incoming().keys().hasOnly(['isDeleted']) && incoming().isDeleted is bool);
     }
 
-    // 1. User Profile & Private Personal User Database
+    function isValidSavingsGoalWrite() {
+      return incoming().title is string &&
+        incoming().title.size() > 0 &&
+        incoming().title.size() <= 200 &&
+        incoming().targetAmount is number &&
+        incoming().targetAmount >= 0 &&
+        incoming().targetAmount <= 1000000000 &&
+        incoming().currentAmount is number &&
+        incoming().currentAmount >= 0 &&
+        incoming().currentAmount <= 1000000000;
+    }
+
+    function isValidRecurringWrite() {
+      return incoming().title is string &&
+        incoming().title.size() > 0 &&
+        incoming().title.size() <= 200 &&
+        incoming().amount is number &&
+        incoming().amount >= 0 &&
+        incoming().amount <= 1000000000;
+    }
+
+    function isValidPublicDirectoryFields() {
+      return incoming().keys().hasOnly([
+          'uid', 'email', 'displayName', 'firstName', 'lastName', 'photoUrl',
+          'emailVerifiedConfirmed', 'requiresEmailVerification', 'updatedAt'
+        ]) &&
+        (!('email' in incoming()) || (incoming().email is string && incoming().email.size() <= 160)) &&
+        (!('displayName' in incoming()) || (incoming().displayName is string && incoming().displayName.size() <= 120)) &&
+        (!('firstName' in incoming()) || (incoming().firstName is string && incoming().firstName.size() <= 80)) &&
+        (!('lastName' in incoming()) || (incoming().lastName is string && incoming().lastName.size() <= 80)) &&
+        (!('photoUrl' in incoming()) || (incoming().photoUrl is string && incoming().photoUrl.size() <= 500));
+    }
+
+    // 1. User Profile & Private Personal User Database (strictly owner-only)
     match /users/{userId} {
-      // Authenticated users can read a single profile by UID or exact lookup (limit <= 1) for household sharing
-      allow get: if isAuthenticated();
-      allow list: if isAuthenticated() && request.query.limit <= 1;
-      // Only the authenticated account owner can modify or delete their own profile
+      allow get: if isOwner(userId);
+      allow list: if false;
       allow create: if isValidUserCreate(userId);
       allow update: if isValidUserUpdate(userId);
       allow delete: if isOwner(userId);
 
-      // Owner-only private profile details (birthDate, phoneNumber, occupation, city)
+      // Owner-only private profile details (birthDate, phoneNumber, occupation, city, legal consent)
       match /private/{docId} {
         allow read: if isOwner(userId);
         allow create, update: if isOwner(userId) && isValidPrivateProfileWrite();
@@ -232,6 +284,30 @@ service cloud.firestore {
       }
     }
 
+    // 1b. Minimal Email Lookup Directory (exact get-only by lowercase email; no list/enumeration, no private/subscription metadata)
+    match /user_directory/{emailKey} {
+      allow get: if isAuthenticated();
+      allow list: if false;
+      allow create: if isAuthenticated() &&
+        incoming().uid == request.auth.uid &&
+        isValidPublicDirectoryFields();
+      allow update: if isAuthenticated() &&
+        existing().uid == request.auth.uid &&
+        incoming().uid == request.auth.uid &&
+        isValidPublicDirectoryFields();
+      allow delete: if isAuthenticated() && existing().uid == request.auth.uid;
+    }
+
+    // 1c. Minimal Public Profile Card by UID (for rendering shared household member names/avatars only)
+    match /user_public/{userId} {
+      allow get: if isAuthenticated();
+      allow list: if false;
+      allow create, update: if isOwner(userId) &&
+        (!('uid' in incoming()) || incoming().uid == userId) &&
+        isValidPublicDirectoryFields();
+      allow delete: if isOwner(userId);
+    }
+
     // 2. Shared Household Database (3-Tier RBAC: CREATOR, EDITOR, REGISTAR)
     match /households/{householdId} {
       allow create: if isValidHouseholdCreate();
@@ -241,6 +317,7 @@ service cloud.firestore {
       );
       allow update: if isAuthenticated() && (
         isValidHouseholdCreatorUpdate() ||
+        isValidHouseholdOwnerTransfer() ||
         isSelfUpdatingOwnDefaultPayer() ||
         isSelfLeavingHousehold() ||
         isJoiningViaValidInvite(householdId)
@@ -260,38 +337,54 @@ service cloud.firestore {
         allow delete: if canManageHouseholdStructure(householdId);
       }
 
-      // Expenses & Incomes: CREATOR, EDITOR, and REGISTAR can read, create, update, delete
+      // Expenses & Incomes: all members can read & create; CREATOR/EDITOR can edit/delete all, REGISTAR only own entries
       match /expenses/{expenseId} {
         allow read: if isHouseholdMember(householdId);
-        allow create, update: if isHouseholdMember(householdId) && isValidExpenseOrIncomeWrite();
-        allow delete: if isHouseholdMember(householdId);
+        allow create: if isHouseholdMember(householdId) &&
+          isValidExpenseOrIncomeWrite() &&
+          (!('createdByUid' in incoming()) || incoming().createdByUid == '' || incoming().createdByUid == request.auth.uid || canManageHouseholdStructure(householdId));
+        allow update: if isHouseholdMember(householdId) &&
+          isValidExpenseOrIncomeWrite() &&
+          canModifyOrDeleteTransaction(householdId);
+        allow delete: if isHouseholdMember(householdId) &&
+          canModifyOrDeleteTransaction(householdId);
       }
 
       match /incomes/{incomeId} {
         allow read: if isHouseholdMember(householdId);
-        allow create, update: if isHouseholdMember(householdId) && isValidExpenseOrIncomeWrite();
-        allow delete: if isHouseholdMember(householdId);
+        allow create: if isHouseholdMember(householdId) &&
+          isValidExpenseOrIncomeWrite() &&
+          (!('createdByUid' in incoming()) || incoming().createdByUid == '' || incoming().createdByUid == request.auth.uid || canManageHouseholdStructure(householdId));
+        allow update: if isHouseholdMember(householdId) &&
+          isValidExpenseOrIncomeWrite() &&
+          canModifyOrDeleteTransaction(householdId);
+        allow delete: if isHouseholdMember(householdId) &&
+          canModifyOrDeleteTransaction(householdId);
       }
 
       // Savings Goals & Recurring Expenses: members can read, only CREATOR & EDITOR can write
       match /savings_goals/{goalId} {
         allow read: if isHouseholdMember(householdId);
-        allow create, update, delete: if canManageHouseholdStructure(householdId);
+        allow create, update: if canManageHouseholdStructure(householdId) && isValidSavingsGoalWrite();
+        allow delete: if canManageHouseholdStructure(householdId);
       }
 
       match /savingsGoals/{goalId} {
         allow read: if isHouseholdMember(householdId);
-        allow create, update, delete: if canManageHouseholdStructure(householdId);
+        allow create, update: if canManageHouseholdStructure(householdId) && isValidSavingsGoalWrite();
+        allow delete: if canManageHouseholdStructure(householdId);
       }
 
       match /recurring_expenses/{recurringId} {
         allow read: if isHouseholdMember(householdId);
-        allow create, update, delete: if canManageHouseholdStructure(householdId);
+        allow create, update: if canManageHouseholdStructure(householdId) && isValidRecurringWrite();
+        allow delete: if canManageHouseholdStructure(householdId);
       }
 
       match /recurringExpenses/{recurringId} {
         allow read: if isHouseholdMember(householdId);
-        allow create, update, delete: if canManageHouseholdStructure(householdId);
+        allow create, update: if canManageHouseholdStructure(householdId) && isValidRecurringWrite();
+        allow delete: if canManageHouseholdStructure(householdId);
       }
 
       // Shared Household Activity Log: append-only per actorUid for household members
@@ -322,10 +415,10 @@ service cloud.firestore {
       }
     }
 
-    // 3. Household Invite Codes (Link / QR Join) - get-only by exact code (no list/enumeration)
+    // 3. Household Invite Codes (Link / QR Join) - exact get by code, or owner-only list for cleanup
     match /household_invites/{inviteCode} {
       allow get: if isAuthenticated();
-      allow list: if false;
+      allow list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
       allow create: if isAuthenticated() &&
         inviteCode.size() >= 10 &&
         inviteCode.size() <= 32 &&

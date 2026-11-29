@@ -161,9 +161,13 @@ internal class OikoNomosAuthDelegate(
 
     fun sendPasswordResetEmail(email: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
         val lang = Localization.Language.fromCode(vm._appLanguage.value)
-        val clean = email.trim()
+        val clean = email.trim().lowercase()
         if (clean.isBlank()) {
             onError(Localization.tr(lang, "Please enter your email", "Παρακαλώ εισάγετε το email σας"))
+            return
+        }
+        if (!Patterns.EMAIL_ADDRESS.matcher(clean).matches()) {
+            onError(Localization.tr(lang, "Invalid email address", "Μη έγκυρη μορφή email"))
             return
         }
         vm._isAuthLoading.value = true
@@ -183,10 +187,13 @@ internal class OikoNomosAuthDelegate(
             }
             .addOnFailureListener { exc ->
                 vm._isAuthLoading.value = false
+                val code = (exc as? FirebaseAuthException)?.errorCode.orEmpty()
                 val msg = when {
-                    exc.message?.contains("user-not-found") == true ->
+                    exc is FirebaseAuthInvalidUserException || code == "ERROR_USER_NOT_FOUND" ||
+                        exc.message?.contains("user-not-found", ignoreCase = true) == true ->
                         Localization.tr(lang, "No account found with this email", "Δεν βρέθηκε λογαριασμός με αυτό το email")
-                    exc.message?.contains("invalid-email") == true ->
+                    exc is FirebaseAuthInvalidCredentialsException || code == "ERROR_INVALID_EMAIL" ||
+                        exc.message?.contains("invalid-email", ignoreCase = true) == true ->
                         Localization.tr(lang, "Invalid email address", "Μη έγκυρη μορφή email")
                     else -> exc.localizedMessage ?: Localization.tr(lang, "Error sending reset email", "Σφάλμα αποστολής email")
                 }
@@ -195,7 +202,7 @@ internal class OikoNomosAuthDelegate(
     }
 
     fun signInWithEmail(email: String, pass: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
-        val cleanEmail = email.trim()
+        val cleanEmail = email.trim().lowercase()
         val lang = Localization.Language.fromCode(vm._appLanguage.value)
         if (cleanEmail.isBlank() || pass.isBlank()) {
             onError(Localization.tr(lang, "Please enter your email and password", "Παρακαλώ συμπληρώστε email και κωδικό πρόσβασης"))
@@ -240,24 +247,29 @@ internal class OikoNomosAuthDelegate(
                 if (exc is CancellationException) throw exc
                 vm._isAuthLoading.value = false
                 val code = (exc as? FirebaseAuthException)?.errorCode.orEmpty()
+                val rawMsg = exc.message.orEmpty()
                 val msg = when {
-                    code == "ERROR_USER_NOT_FOUND" || exc.message?.contains("user-not-found") == true ->
+                    code == "ERROR_USER_DISABLED" ->
+                        Localization.tr(lang, "This account has been disabled.", "Αυτός ο λογαριασμός έχει απενεργοποιηθεί.")
+                    exc is FirebaseAuthInvalidUserException || code == "ERROR_USER_NOT_FOUND" ||
+                        rawMsg.contains("user-not-found", ignoreCase = true) ->
                         Localization.tr(
                             lang,
                             "No registered account found with this email. Please Sign Up first.",
                             "Δεν βρέθηκε εγγεγραμμένος λογαριασμός με αυτό το email. Κάντε πρώτα Εγγραφή."
                         )
-                    code == "ERROR_WRONG_PASSWORD" || code == "ERROR_INVALID_CREDENTIAL" ||
-                        exc.message?.contains("wrong-password") == true || exc.message?.contains("invalid-credential") == true ->
+                    code == "ERROR_INVALID_EMAIL" || rawMsg.contains("invalid-email", ignoreCase = true) ->
+                        Localization.tr(lang, "Invalid email address format", "Μη έγκυρη μορφή email")
+                    exc is FirebaseAuthInvalidCredentialsException ||
+                        code == "ERROR_WRONG_PASSWORD" || code == "ERROR_INVALID_CREDENTIAL" ||
+                        rawMsg.contains("wrong-password", ignoreCase = true) ||
+                        rawMsg.contains("invalid-credential", ignoreCase = true) ||
+                        rawMsg.contains("credential is incorrect", ignoreCase = true) ->
                         Localization.tr(
                             lang,
                             "Incorrect email or password, or account is not registered.",
                             "Λανθασμένο email ή κωδικός πρόσβασης, ή ο λογαριασμός δεν είναι εγγεγραμμένος."
                         )
-                    code == "ERROR_INVALID_EMAIL" || exc.message?.contains("invalid-email") == true ->
-                        Localization.tr(lang, "Invalid email address format", "Μη έγκυρη μορφή email")
-                    code == "ERROR_USER_DISABLED" ->
-                        Localization.tr(lang, "This account has been disabled.", "Αυτός ο λογαριασμός έχει απενεργοποιηθεί.")
                     exc is FirebaseTooManyRequestsException || code == "ERROR_TOO_MANY_REQUESTS" ->
                         Localization.tr(
                             lang,
@@ -288,18 +300,17 @@ internal class OikoNomosAuthDelegate(
         onError: (String) -> Unit
     ) {
         val lang = Localization.Language.fromCode(vm._appLanguage.value)
-        val cleanEmail = email.trim()
+        val cleanEmail = email.trim().lowercase()
         if (firstName.isBlank() || lastName.isBlank()) {
             onError(Localization.tr(lang, "Please enter First Name and Last Name", "Παρακαλώ συμπληρώστε Όνομα και Επίθετο"))
             return
         }
-        if (birthDate.isBlank()) {
-            onError(Localization.tr(lang, "Please select your Date of Birth", "Παρακαλώ επιλέξτε την Ημερομηνία Γέννησής σας"))
-            return
-        }
-        if (phoneNumber.isBlank() || phoneNumber.length < 10) {
-            onError(Localization.tr(lang, "Please enter a valid mobile phone (at least 10 digits)", "Παρακαλώ εισάγετε έγκυρο κινητό τηλέφωνο (τουλάχιστον 10 ψηφία)"))
-            return
+        if (phoneNumber.isNotBlank()) {
+            val digitsCount = phoneNumber.count { it.isDigit() }
+            if (digitsCount < 10) {
+                onError(Localization.tr(lang, "Please enter a valid mobile phone (at least 10 digits)", "Παρακαλώ εισάγετε έγκυρο κινητό τηλέφωνο (τουλάχιστον 10 ψηφία)"))
+                return
+            }
         }
         if (cleanEmail.isBlank() || pass.isBlank()) {
             onError(Localization.tr(lang, "Please enter email and password", "Παρακαλώ συμπληρώστε email και κωδικό πρόσβασης"))
@@ -948,36 +959,17 @@ internal class OikoNomosAuthDelegate(
     }
 
     fun deleteCurrentUserAccount() {
-        vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
-            val lang = Localization.Language.fromCode(vm._appLanguage.value)
-            val user = vm.auth.currentUser ?: vm._currentUser.value
-            val uid = user?.uid
-            if (user == null || uid.isNullOrBlank()) {
-                vm.showSnackbar(Localization.tr(lang, "No active user session found", "Δεν βρέθηκε ενεργός συνδεδεμένος χρήστης"))
-                return@launch
-            }
-            try {
-                performPostReauthAccountDeletion(user, uid)
-            } catch (e: FirebaseAuthRecentLoginRequiredException) {
-                vm.showSnackbar(
-                    Localization.tr(
-                        lang,
-                        "For your security, please sign out, sign in again, and retry Account Deletion.",
-                        "Για λόγους ασφαλείας, παρακαλούμε αποσυνδεθείτε, συνδεθείτε ξανά και πατήστε πάλι Διαγραφή Λογαριασμού."
-                    )
-                )
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                vm.showSnackbar(
-                    Localization.trFormat(
-                        lang,
-                        "Deletion error: %1\$s",
-                        "Σφάλμα διαγραφής: %1\$s",
-                        e.localizedMessage ?: e.message.orEmpty()
-                    )
-                )
-            }
-        }
+        val lang = Localization.Language.fromCode(vm._appLanguage.value)
+        // Account deletion MUST go through deleteCurrentUserAccountWithPassword or
+        // deleteCurrentUserAccountWithGoogleToken so Firebase re-authentication succeeds
+        // BEFORE any cloud/local data is wiped.
+        vm.showSnackbar(
+            Localization.tr(
+                lang,
+                "For your security, please confirm your password or Google account to delete your account.",
+                "Για λόγους ασφαλείας, επιβεβαιώστε τον κωδικό σας ή τον λογαριασμό Google για τη διαγραφή."
+            )
+        )
     }
 
     fun updateUserDisplayName(newName: String) {
@@ -1159,8 +1151,8 @@ internal class OikoNomosAuthDelegate(
                 .putString("cached_user_display_name", profile.displayName)
                 .putString("cached_user_first_name", profile.firstName)
                 .putString("cached_user_last_name", profile.lastName)
-                .putString("cached_user_birth_date", profile.birthDate)
-                .putString("cached_user_phone", profile.phoneNumber)
+                .remove("cached_user_birth_date")
+                .remove("cached_user_phone")
                 .putString("cached_user_occupation", profile.occupation)
                 .putString("cached_user_city", profile.city)
                 .putString("cached_user_photo_url", profile.photoUrl)
@@ -1193,8 +1185,8 @@ internal class OikoNomosAuthDelegate(
                 displayName = vm.prefs.getString("cached_user_display_name", "").orEmpty(),
                 firstName = vm.prefs.getString("cached_user_first_name", "").orEmpty(),
                 lastName = vm.prefs.getString("cached_user_last_name", "").orEmpty(),
-                birthDate = vm.prefs.getString("cached_user_birth_date", "").orEmpty(),
-                phoneNumber = vm.prefs.getString("cached_user_phone", "").orEmpty(),
+                birthDate = "",
+                phoneNumber = "",
                 occupation = vm.prefs.getString("cached_user_occupation", "").orEmpty(),
                 city = vm.prefs.getString("cached_user_city", "").orEmpty(),
                 photoUrl = vm.prefs.getString("cached_user_photo_url", "").orEmpty(),

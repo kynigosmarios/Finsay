@@ -565,7 +565,7 @@ private fun HomeQuickActionCircleItem(
                     imageVector = icon,
                     contentDescription = label,
                     tint = accentColor,
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier.size(31.dp)
                 )
             }
         }

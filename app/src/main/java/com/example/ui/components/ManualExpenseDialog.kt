@@ -68,6 +68,7 @@ import com.example.data.entity.Expense
 import com.example.data.entity.ExpenseCategory
 import com.example.data.entity.FamilyMember
 import com.example.data.entity.getPayerShares
+import com.example.data.entity.isSettlement
 import com.example.data.entity.resolveReconciledBeneficiaries
 import com.example.data.entity.resolveReconciledPayers
 import com.example.ui.theme.TABULAR_NUMBERS_FEATURE
@@ -787,6 +788,11 @@ fun ManualExpenseDialog(
                                 reminderAnchorMonth
                             )
                         } else {
+                            val finalSplitType = if (expenseToEdit?.isSettlement == true) {
+                                com.example.data.entity.SPLIT_SETTLEMENT
+                            } else {
+                                resolved.splitType
+                            }
                             onSave(
                                 expenseToEdit?.id ?: 0L,
                                 title.trim(),
@@ -794,7 +800,7 @@ fun ManualExpenseDialog(
                                 catId,
                                 catName,
                                 finalTimestamp,
-                                resolved.splitType,
+                                finalSplitType,
                                 resolved.finalMemberIds,
                                 resolved.memberDisplay,
                                 note.trim(),
