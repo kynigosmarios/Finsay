@@ -9,14 +9,13 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -28,17 +27,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Euro
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -66,8 +63,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import com.example.data.entity.Expense
 import com.example.data.entity.ExpenseCategory
@@ -75,8 +70,9 @@ import com.example.data.entity.FamilyMember
 import com.example.data.entity.getPayerShares
 import com.example.data.entity.resolveReconciledBeneficiaries
 import com.example.data.entity.resolveReconciledPayers
-import com.example.ui.theme.Emerald100
-import com.example.ui.theme.Emerald700
+import com.example.ui.theme.TABULAR_NUMBERS_FEATURE
+import com.example.ui.theme.finsayColors
+import com.example.util.LocalCurrencySymbol
 import com.example.util.Localization
 import com.example.util.RecurringScheduleHelper
 import kotlinx.coroutines.CancellationException
@@ -85,6 +81,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ManualExpenseDialog(
     expenseToEdit: Expense?,
@@ -143,6 +140,8 @@ fun ManualExpenseDialog(
     ) -> Unit)? = null
 ) {
     val lang = Localization.Language.fromCode(appLanguage)
+    val currencySymbol = LocalCurrencySymbol.current
+    val colors = MaterialTheme.finsayColors
 
     val fallbackDefaultPayers = remember(members, defaultPayerMembers, defaultPayerMember) {
         val validConfigured = defaultPayerMembers
@@ -424,91 +423,50 @@ fun ManualExpenseDialog(
         )
     }
 
-    Dialog(
+    val dialogTitle = when {
+        isReminderMode && isEditingExistingReminder ->
+            Localization.tr(lang, "Edit Bill Reminder", "Επεξεργασία Υπενθύμισης")
+        isReminderMode ->
+            Localization.tr(lang, "New Bill Reminder", "Νέα Υπενθύμιση Εξόδου")
+        expenseToEdit == null -> Localization.recordExpenseTitle(lang)
+        else -> Localization.editExpenseTitle(lang)
+    }
+
+    FinsayBottomSheet(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        SmoothDialogContent {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth(0.95f)
-                    .fillMaxHeight(0.88f)
-                    .padding(vertical = 12.dp)
-                    .testTag("manual_expense_dialog"),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-            ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(20.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val dialogTitle = when {
-                        isReminderMode && isEditingExistingReminder ->
-                            Localization.tr(lang, "Edit Bill Reminder", "Επεξεργασία Υπενθύμισης")
-                        isReminderMode ->
-                            Localization.tr(lang, "New Bill Reminder", "Νέα Υπενθύμιση Εξόδου")
-                        expenseToEdit == null -> Localization.recordExpenseTitle(lang)
-                        else -> Localization.editExpenseTitle(lang)
-                    }
-                    Text(
-                        text = dialogTitle,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Emerald700
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Emerald100,
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clickable {
-                                    if (isPro) {
-                                        showCameraChooserDialog = true
-                                    } else {
-                                        onShowPremiumPaywall("ocr_receipt")
-                                    }
-                                }
-                                .testTag("receipt_scan_header_button")
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                if (isScanningReceipt) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(16.dp),
-                                        strokeWidth = 2.dp,
-                                        color = Emerald700
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Default.CameraAlt,
-                                        contentDescription = Localization.tr(lang, "Scan Receipt", "Σάρωση Απόδειξης"),
-                                        tint = Emerald700,
-                                        modifier = Modifier.size(17.dp)
-                                    )
-                                }
-                            }
+        title = dialogTitle,
+        closeContentDescription = Localization.close(lang),
+        headerTrailing = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = {
+                        if (isPro) {
+                            showCameraChooserDialog = true
+                        } else {
+                            onShowPremiumPaywall("ocr_receipt")
                         }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clickable { onDismiss() }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
+                    },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("receipt_scan_header_button")
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = colors.brandSoft,
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            if (isScanningReceipt) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = colors.brand
+                                )
+                            } else {
                                 Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = Localization.close(lang),
+                                    imageVector = Icons.Rounded.CameraAlt,
+                                    contentDescription = Localization.tr(lang, "Scan Receipt", "Σάρωση Απόδειξης"),
+                                    tint = colors.brand,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -516,305 +474,355 @@ fun ManualExpenseDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    if (isReminderMode) {
-                        ManualExpenseReminderScheduleSection(
-                            lang = lang,
-                            frequency = reminderFrequency,
-                            onFrequencyChange = { reminderFrequency = it },
-                            dayOfMonth = reminderDayOfMonth,
-                            onDayOfMonthChange = { reminderDayOfMonth = it },
-                            anchorMonth = reminderAnchorMonth,
-                            onAnchorMonthChange = { reminderAnchorMonth = it },
-                            reminderHour = reminderHour,
-                            reminderMinute = reminderMinute,
-                            onTimeChange = { h, m ->
-                                reminderHour = h
-                                reminderMinute = m
-                            }
-                        )
-                        Spacer(modifier = Modifier.height(14.dp))
-                    }
-
-                    OutlinedTextField(
-                        value = title,
-                        onValueChange = { rawInput ->
-                            title = if (title.isEmpty() && rawInput.isNotEmpty() && rawInput[0].isLowerCase()) {
-                                rawInput.replaceFirstChar { ch -> ch.titlecase(Locale.getDefault()) }
-                            } else {
-                                rawInput
-                            }
-                            titleError = null
-                            errorText = null
-                        },
-                        label = { Text(Localization.expenseDescLabel(lang)) },
-                        placeholder = { Text(Localization.expenseDescPlaceholder(lang)) },
-                        isError = titleError != null,
-                        supportingText = titleError?.let { msg ->
-                            { Text(text = msg, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("expense_title_input"),
-                        shape = RoundedCornerShape(14.dp),
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                        singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Emerald700)
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    OutlinedTextField(
-                        value = amountText,
-                        onValueChange = {
-                            amountText = it.replace(',', '.')
-                            amountError = null
-                            errorText = null
-                        },
-                        label = { Text(Localization.expenseAmountLabel(lang)) },
-                        leadingIcon = {
-                            Icon(Icons.Default.Euro, contentDescription = null, tint = Emerald700)
-                        },
-                        isError = amountError != null,
-                        supportingText = amountError?.let { msg ->
-                            { Text(text = msg, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("expense_amount_input"),
-                        shape = RoundedCornerShape(14.dp),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Emerald700)
-                    )
-
-                    if (!isReminderMode) {
-                        Spacer(modifier = Modifier.height(14.dp))
-                        ManualExpenseDateCard(
-                            lang = lang,
-                            isSelectedDateToday = isSelectedDateToday,
-                            formattedDate = displayDateFormat.format(Date(selectedTimestamp)).replaceFirstChar { it.uppercase() },
-                            onClick = { showDatePicker = true }
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    ManualExpenseCategorySection(
-                        lang = lang,
-                        categories = categories,
-                        selectedCategoryId = selectedCategoryId,
-                        autoSuggestedCategoryId = autoSuggestedCategoryId,
-                        onSelectCategory = { nextId ->
-                            userManuallyChangedCategory = true
-                            autoSuggestedCategoryId = null
-                            selectedCategoryId = nextId
-                            categoryError = null
-                            errorText = null
-                        },
-                        categoryError = categoryError
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    ManualExpensePayerAndSplitSection(
-                        lang = lang,
-                        members = members,
-                        selectedPayerIds = selectedPayerIds,
-                        isCustomPayerSplit = isCustomPayerSplit,
-                        onCustomPayerSplitChange = { isCustomPayerSplit = it },
-                        customPayerAmounts = customPayerAmounts,
-                        currentAmount = currentAmount,
-                        isAllFamily = isAllFamily,
-                        onIsAllFamilyChange = { isAllFamily = it },
-                        selectedMemberIds = selectedMemberIds,
-                        splitPerPerson = splitPerPerson,
-                        payerError = payerError,
-                        beneficiaryError = beneficiaryError,
-                        onPayerSelectionChanged = {
-                            payerError = null
-                            errorText = null
-                        },
-                        onBeneficiarySelectionChanged = {
-                            beneficiaryError = null
-                            errorText = null
-                        }
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    OutlinedTextField(
-                        value = note,
-                        onValueChange = { note = it },
-                        label = { Text(Localization.noteLabel(lang)) },
-                        placeholder = { Text(Localization.notePlaceholder(lang)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Emerald700)
-                    )
-
-                    if (errorText != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = errorText ?: "",
-                            color = MaterialTheme.colorScheme.error,
-                            fontSize = 12.sp
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                    modifier = Modifier.padding(vertical = 10.dp)
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        shape = RoundedCornerShape(14.dp)
+                    Surface(
+                        shape = CircleShape,
+                        color = colors.elevatedSurface,
+                        modifier = Modifier.size(32.dp)
                     ) {
-                        Text(Localization.cancel(lang))
-                    }
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Button(
-                        onClick = {
-                            val parsedAmount = amountText.toDoubleOrNull()
-                            val chosenCat = categories.find { it.id == selectedCategoryId }
-                            val hasValidPayer = selectedPayerIds.any { pid -> members.any { it.id == pid } }
-                            val hasValidBeneficiary = if (isAllFamily) {
-                                members.isNotEmpty()
-                            } else {
-                                selectedMemberIds.any { mid -> members.any { it.id == mid } }
-                            }
-
-                            val nextTitleError = if (title.isBlank()) Localization.fillDescriptionError(lang) else null
-                            val nextAmountError = if (parsedAmount == null || parsedAmount <= 0) Localization.fillAmountError(lang) else null
-                            val nextCategoryError = if (chosenCat == null) {
-                                Localization.tr(lang, "Please select a category", "Επιλέξτε κατηγορία εξόδου")
-                            } else null
-                            val nextPayerError = if (!hasValidPayer) {
-                                Localization.tr(lang, "Please select who paid", "Επιλέξτε ποιος πλήρωσε το έξοδο")
-                            } else null
-                            val nextBeneficiaryError = if (!hasValidBeneficiary) {
-                                Localization.tr(lang, "Please select who this expense is for", "Επιλέξτε σε ποιον αφορά το έξοδο")
-                            } else null
-
-                            titleError = nextTitleError
-                            amountError = nextAmountError
-                            categoryError = nextCategoryError
-                            payerError = nextPayerError
-                            beneficiaryError = nextBeneficiaryError
-
-                            val firstError = nextTitleError ?: nextAmountError ?: nextCategoryError ?: nextPayerError ?: nextBeneficiaryError
-                            if (firstError != null || parsedAmount == null || chosenCat == null) {
-                                errorText = firstError
-                                return@Button
-                            }
-                            errorText = null
-
-                            val catId = chosenCat.id
-                            val catName = chosenCat.name
-                            if (catId > 0L && catName.isNotBlank()) {
-                                onLearnCategory?.invoke(title.trim(), catId, catName, scannedMerchantAfm)
-                            }
-
-                            val resolved = ManualExpenseSaveResolver.resolveSplitAndPayers(
-                                parsedAmount = parsedAmount,
-                                isAllFamily = isAllFamily,
-                                selectedMemberIds = selectedMemberIds.toList(),
-                                selectedPayerIds = selectedPayerIds.toList(),
-                                fallbackDefaultPayer = fallbackDefaultPayer,
-                                isCustomPayerSplit = isCustomPayerSplit,
-                                customPayerAmounts = customPayerAmounts.toMap(),
-                                members = members,
-                                lang = lang
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = Localization.close(lang),
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(17.dp)
                             )
-
-                            val finalTimestamp = if (isSelectedDateToday && expenseToEdit == null) {
-                                System.currentTimeMillis()
-                            } else {
-                                selectedTimestamp
-                            }
-
-                            if (isReminderMode && onSaveReminder != null) {
-                                val resolvedDay = if (reminderFrequency == RecurringScheduleHelper.FREQ_WEEKLY ||
-                                    reminderFrequency == RecurringScheduleHelper.FREQ_BIWEEKLY
-                                ) {
-                                    reminderDayOfMonth.coerceIn(1, 7)
-                                } else {
-                                    reminderDayOfMonth.coerceIn(1, 31)
-                                }
-                                onSaveReminder(
-                                    expenseToEdit?.id ?: 0L,
-                                    title.trim(),
-                                    parsedAmount,
-                                    catId,
-                                    catName,
-                                    resolvedDay,
-                                    reminderHour,
-                                    reminderMinute,
-                                    resolved.splitType,
-                                    resolved.finalMemberIds,
-                                    resolved.memberDisplay,
-                                    note.trim(),
-                                    resolved.finalPayerId,
-                                    resolved.finalPayerName,
-                                    resolved.finalPayerMemberIdsCsv,
-                                    resolved.finalPayerAmountsCsv,
-                                    reminderFrequency,
-                                    reminderAnchorMonth
-                                )
-                            } else {
-                                onSave(
-                                    expenseToEdit?.id ?: 0L,
-                                    title.trim(),
-                                    parsedAmount,
-                                    catId,
-                                    catName,
-                                    finalTimestamp,
-                                    resolved.splitType,
-                                    resolved.finalMemberIds,
-                                    resolved.memberDisplay,
-                                    note.trim(),
-                                    resolved.finalPayerId,
-                                    resolved.finalPayerName,
-                                    resolved.finalPayerMemberIdsCsv,
-                                    resolved.finalPayerAmountsCsv
-                                )
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Emerald700, contentColor = Color.White),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.testTag("save_expense_button")
-                    ) {
-                        Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = Localization.save(lang),
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            maxLines = 1,
-                            softWrap = false
-                        )
+                        }
                     }
                 }
             }
         }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.90f)
+                .padding(horizontal = 20.dp)
+                .testTag("manual_expense_dialog")
+        ) {
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                if (isReminderMode) {
+                    ManualExpenseReminderScheduleSection(
+                        lang = lang,
+                        frequency = reminderFrequency,
+                        onFrequencyChange = { reminderFrequency = it },
+                        dayOfMonth = reminderDayOfMonth,
+                        onDayOfMonthChange = { reminderDayOfMonth = it },
+                        anchorMonth = reminderAnchorMonth,
+                        onAnchorMonthChange = { reminderAnchorMonth = it },
+                        reminderHour = reminderHour,
+                        reminderMinute = reminderMinute,
+                        onTimeChange = { h, m ->
+                            reminderHour = h
+                            reminderMinute = m
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                }
+
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { rawInput ->
+                        title = if (title.isEmpty() && rawInput.isNotEmpty() && rawInput[0].isLowerCase()) {
+                            rawInput.replaceFirstChar { ch -> ch.titlecase(Locale.getDefault()) }
+                        } else {
+                            rawInput
+                        }
+                        titleError = null
+                        errorText = null
+                    },
+                    label = { Text(Localization.expenseDescLabel(lang)) },
+                    placeholder = { Text(Localization.expenseDescPlaceholder(lang)) },
+                    isError = titleError != null,
+                    supportingText = titleError?.let { msg ->
+                        { Text(text = msg, color = colors.expense, fontSize = 12.sp) }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("expense_title_input"),
+                    shape = RoundedCornerShape(16.dp),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.brand,
+                        unfocusedBorderColor = colors.hairlineBorder
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                OutlinedTextField(
+                    value = amountText,
+                    onValueChange = {
+                        amountText = it.replace(',', '.')
+                        amountError = null
+                        errorText = null
+                    },
+                    label = { Text(Localization.expenseAmountLabel(lang)) },
+                    leadingIcon = {
+                        Text(
+                            text = currencySymbol,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.brand
+                        )
+                    },
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = TABULAR_NUMBERS_FEATURE
+                    ),
+                    isError = amountError != null,
+                    supportingText = amountError?.let { msg ->
+                        { Text(text = msg, color = colors.expense, fontSize = 12.sp) }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("expense_amount_input"),
+                    shape = RoundedCornerShape(16.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.brand,
+                        unfocusedBorderColor = colors.hairlineBorder
+                    )
+                )
+
+                if (!isReminderMode) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    ManualExpenseDateCard(
+                        lang = lang,
+                        isSelectedDateToday = isSelectedDateToday,
+                        formattedDate = displayDateFormat.format(Date(selectedTimestamp)).replaceFirstChar { it.uppercase() },
+                        onClick = { showDatePicker = true }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                ManualExpenseCategorySection(
+                    lang = lang,
+                    categories = categories,
+                    selectedCategoryId = selectedCategoryId,
+                    autoSuggestedCategoryId = autoSuggestedCategoryId,
+                    onSelectCategory = { nextId ->
+                        userManuallyChangedCategory = true
+                        autoSuggestedCategoryId = null
+                        selectedCategoryId = nextId
+                        categoryError = null
+                        errorText = null
+                    },
+                    categoryError = categoryError
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                ManualExpensePayerAndSplitSection(
+                    lang = lang,
+                    members = members,
+                    selectedPayerIds = selectedPayerIds,
+                    isCustomPayerSplit = isCustomPayerSplit,
+                    onCustomPayerSplitChange = { isCustomPayerSplit = it },
+                    customPayerAmounts = customPayerAmounts,
+                    currentAmount = currentAmount,
+                    isAllFamily = isAllFamily,
+                    onIsAllFamilyChange = { isAllFamily = it },
+                    selectedMemberIds = selectedMemberIds,
+                    splitPerPerson = splitPerPerson,
+                    payerError = payerError,
+                    beneficiaryError = beneficiaryError,
+                    onPayerSelectionChanged = {
+                        payerError = null
+                        errorText = null
+                    },
+                    onBeneficiarySelectionChanged = {
+                        beneficiaryError = null
+                        errorText = null
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text(Localization.noteLabel(lang)) },
+                    placeholder = { Text(Localization.notePlaceholder(lang)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.brand,
+                        unfocusedBorderColor = colors.hairlineBorder
+                    )
+                )
+
+                if (errorText != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = errorText ?: "",
+                        color = colors.expense,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            FinsayInsetDivider(modifier = Modifier.padding(bottom = 12.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, colors.hairlineBorder),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                ) {
+                    Text(Localization.cancel(lang), color = colors.textPrimary, fontWeight = FontWeight.SemiBold)
+                }
+
+                Button(
+                    onClick = {
+                        val parsedAmount = amountText.toDoubleOrNull()
+                        val chosenCat = categories.find { it.id == selectedCategoryId }
+                        val hasValidPayer = selectedPayerIds.any { pid -> members.any { it.id == pid } }
+                        val hasValidBeneficiary = if (isAllFamily) {
+                            members.isNotEmpty()
+                        } else {
+                            selectedMemberIds.any { mid -> members.any { it.id == mid } }
+                        }
+
+                        val nextTitleError = if (title.isBlank()) Localization.fillDescriptionError(lang) else null
+                        val nextAmountError = if (parsedAmount == null || parsedAmount <= 0) Localization.fillAmountError(lang) else null
+                        val nextCategoryError = if (chosenCat == null) {
+                            Localization.tr(lang, "Please select a category", "Επιλέξτε κατηγορία εξόδου")
+                        } else null
+                        val nextPayerError = if (!hasValidPayer) {
+                            Localization.tr(lang, "Please select who paid", "Επιλέξτε ποιος πλήρωσε το έξοδο")
+                        } else null
+                        val nextBeneficiaryError = if (!hasValidBeneficiary) {
+                            Localization.tr(lang, "Please select who this expense is for", "Επιλέξτε σε ποιον αφορά το έξοδο")
+                        } else null
+
+                        titleError = nextTitleError
+                        amountError = nextAmountError
+                        categoryError = nextCategoryError
+                        payerError = nextPayerError
+                        beneficiaryError = nextBeneficiaryError
+
+                        val firstError = nextTitleError ?: nextAmountError ?: nextCategoryError ?: nextPayerError ?: nextBeneficiaryError
+                        if (firstError != null || parsedAmount == null || chosenCat == null) {
+                            errorText = firstError
+                            return@Button
+                        }
+                        errorText = null
+
+                        val catId = chosenCat.id
+                        val catName = chosenCat.name
+                        if (catId > 0L && catName.isNotBlank()) {
+                            onLearnCategory?.invoke(title.trim(), catId, catName, scannedMerchantAfm)
+                        }
+
+                        val resolved = ManualExpenseSaveResolver.resolveSplitAndPayers(
+                            parsedAmount = parsedAmount,
+                            isAllFamily = isAllFamily,
+                            selectedMemberIds = selectedMemberIds.toList(),
+                            selectedPayerIds = selectedPayerIds.toList(),
+                            fallbackDefaultPayer = fallbackDefaultPayer,
+                            isCustomPayerSplit = isCustomPayerSplit,
+                            customPayerAmounts = customPayerAmounts.toMap(),
+                            members = members,
+                            lang = lang
+                        )
+
+                        val finalTimestamp = if (isSelectedDateToday && expenseToEdit == null) {
+                            System.currentTimeMillis()
+                        } else {
+                            selectedTimestamp
+                        }
+
+                        if (isReminderMode && onSaveReminder != null) {
+                            val resolvedDay = if (reminderFrequency == RecurringScheduleHelper.FREQ_WEEKLY ||
+                                reminderFrequency == RecurringScheduleHelper.FREQ_BIWEEKLY
+                            ) {
+                                reminderDayOfMonth.coerceIn(1, 7)
+                            } else {
+                                reminderDayOfMonth.coerceIn(1, 31)
+                            }
+                            onSaveReminder(
+                                expenseToEdit?.id ?: 0L,
+                                title.trim(),
+                                parsedAmount,
+                                catId,
+                                catName,
+                                resolvedDay,
+                                reminderHour,
+                                reminderMinute,
+                                resolved.splitType,
+                                resolved.finalMemberIds,
+                                resolved.memberDisplay,
+                                note.trim(),
+                                resolved.finalPayerId,
+                                resolved.finalPayerName,
+                                resolved.finalPayerMemberIdsCsv,
+                                resolved.finalPayerAmountsCsv,
+                                reminderFrequency,
+                                reminderAnchorMonth
+                            )
+                        } else {
+                            onSave(
+                                expenseToEdit?.id ?: 0L,
+                                title.trim(),
+                                parsedAmount,
+                                catId,
+                                catName,
+                                finalTimestamp,
+                                resolved.splitType,
+                                resolved.finalMemberIds,
+                                resolved.memberDisplay,
+                                note.trim(),
+                                resolved.finalPayerId,
+                                resolved.finalPayerName,
+                                resolved.finalPayerMemberIdsCsv,
+                                resolved.finalPayerAmountsCsv
+                            )
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.brand, contentColor = Color.White),
+                    shape = CircleShape,
+                    modifier = Modifier
+                        .weight(1.25f)
+                        .height(48.dp)
+                        .testTag("save_expense_button")
+                ) {
+                    Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = Localization.save(lang),
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
         }
     }
 }

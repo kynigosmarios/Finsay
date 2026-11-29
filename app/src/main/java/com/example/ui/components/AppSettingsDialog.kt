@@ -883,8 +883,8 @@ fun AppSettingsDialog(
                 Text(
                     text = Localization.tr(
                         lang,
-                        "This feature automatically detects purchase push notifications STRICTLY from supported banks & wallets:\n\n• Google Pay / Google Wallet\n• Eurobank\n• Alpha Bank\n• National Bank of Greece (NBG)\n• Piraeus Bank\n• Revolut\n• Payzy\n• Viber Pay\n• PayPal\n• Snappi\n\nIt NEVER triggers from emails or non-banking notifications. All processing is 100% private and on-device.",
-                        "Η λειτουργία αυτή αναγνωρίζει αυτόματα ειδοποιήσεις αγορών (Push Notifications) ΑΥΣΤΗΡΑ και μόνο από τις υποστηριζόμενες τράπεζες & πορτοφόλια:\n\n• Google Pay / Πορτοφόλι Google\n• Eurobank\n• Alpha Bank\n• Εθνική Τράπεζα (NBG)\n• Τράπεζα Πειραιώς\n• Revolut\n• Payzy\n• Viber Pay\n• PayPal\n• Snappi\n\nΔεν ενεργοποιείται ΠΟΤΕ από emails ή άλλες προσωπικές ειδοποιήσεις. Η επεξεργασία γίνεται 100% τοπικά στη συσκευή σας για απόλυτη ασφάλεια."
+                        "This feature automatically detects payment and deposit push notifications STRICTLY from recognized banking apps and digital wallets worldwide:\n\n• Digital Wallets: Google Pay / Google Wallet, Samsung Wallet, PayPal, Revolut, Wise, N26, Monzo, bunq, Curve, Venmo, Cash App, Nubank & more\n• Global & Local Banks: Major banks across Europe, UK, Americas & APAC (e.g. ING, Santander, BBVA, BNP Paribas, Deutsche Bank, Sparkasse, UniCredit, Intesa Sanpaolo, Barclays, HSBC, Chase, Bank of America, PKO, BCR, Millennium, Eurobank, Alpha Bank, NBG, Piraeus & more)\n\nIt NEVER triggers from emails, SMS, chats, or OTP codes. All processing is 100% private and on-device.",
+                        "Η λειτουργία αυτή αναγνωρίζει αυτόματα ειδοποιήσεις πληρωμών και καταθέσεων (Push Notifications) ΑΥΣΤΗΡΑ και μόνο από αναγνωρισμένες τραπεζικές εφαρμογές και ψηφιακά πορτοφόλια παγκοσμίως:\n\n• Ψηφιακά Πορτοφόλια: Google Pay / Google Wallet, Samsung Wallet, PayPal, Revolut, Wise, N26, Monzo, bunq, Curve, Venmo, Cash App, Nubank κ.ά.\n• Διεθνείς & Τοπικές Τράπεζες: Κύριες τράπεζες σε Ευρώπη, ΗΒ, Αμερική & Ασία (π.χ. ING, Santander, BBVA, BNP Paribas, Deutsche Bank, Sparkasse, UniCredit, Intesa Sanpaolo, Barclays, HSBC, Chase, Bank of America, PKO, BCR, Millennium, Eurobank, Alpha Bank, Εθνική, Πειραιώς κ.ά.)\n\nΔεν ενεργοποιείται ΠΟΤΕ από emails, SMS, συνομιλίες ή κωδικούς OTP. Η επεξεργασία γίνεται 100% τοπικά στη συσκευή σας για απόλυτη ασφάλεια."
                     ),
                     fontSize = 13.sp,
                     lineHeight = 19.sp,
@@ -931,14 +931,14 @@ fun AppSettingsDialog(
                 Text(
                     text = Localization.tr(
                         lang,
-                        "To automatically suggest expense entries from your card and wallet payments, Finsay requests Android Notification Access (NotificationListenerService).\n\n" +
-                            "• What is read: Strictly incoming payment push notifications from supported banking & wallet apps (Google Pay/Wallet, Eurobank, Alpha Bank, NBG, Piraeus Bank, Revolut, Payzy, Viber Pay, PayPal, Snappi) to extract only the transaction amount and merchant name.\n" +
-                            "• What is NEVER read: Personal messages, SMS, OTP codes, emails, or notifications from any other app are immediately ignored.\n" +
+                        "To automatically suggest expense and income entries from your card, bank, and wallet transactions, Finsay requests Android Notification Access (NotificationListenerService).\n\n" +
+                            "• What is read: Strictly incoming transaction push notifications from recognized banking apps and digital wallets worldwide (such as Google Wallet, Samsung Wallet, Revolut, Wise, N26, PayPal, and major international/local banks) to extract only the transaction amount and merchant/sender name.\n" +
+                            "• What is NEVER read: Personal messages, chats, SMS, OTP/2FA codes, emails, or notifications from any other app are immediately ignored.\n" +
                             "• Privacy: 100% of notification parsing runs locally on your device. Notification text is never uploaded, logged, or shared with third parties or advertisers.\n\n" +
                             "By tapping \"Accept & Continue\", you agree to enable this feature and proceed to Android Notification Access settings.",
-                        "Για να σας προτείνει αυτόματα καταχώρηση εξόδων από τις πληρωμές με κάρτα ή ψηφιακό πορτοφόλι, το Finsay ζητά άδεια Πρόσβασης Ειδοποιήσεων Android (NotificationListenerService).\n\n" +
-                            "• Τι διαβάζεται: Αποκλειστικά και μόνο εισερχόμενες τραπεζικές ειδοποιήσεις πληρωμών από υποστηριζόμενες εφαρμογές (Google Pay/Wallet, Eurobank, Alpha Bank, Εθνική Τράπεζα, Πειραιώς, Revolut, Payzy, Viber Pay, PayPal, Snappi) για εξαγωγή μόνο του ποσού και του καταστήματος.\n" +
-                            "• Τι ΔΕΝ διαβάζεται ποτέ: Προσωπικά μηνύματα, SMS, κωδικοί OTP, emails ή ειδοποιήσεις από άλλες εφαρμογές αγνοούνται άμεσα.\n" +
+                        "Για να σας προτείνει αυτόματα καταχωρήσεις εξόδων και εσόδων από τις συναλλαγές καρτών, τραπεζών και ψηφιακών πορτοφολιών, το Finsay ζητά άδεια Πρόσβασης Ειδοποιήσεων Android (NotificationListenerService).\n\n" +
+                            "• Τι διαβάζεται: Αποκλειστικά και μόνο εισερχόμενες ειδοποιήσεις συναλλαγών από αναγνωρισμένες τραπεζικές εφαρμογές και ψηφιακά πορτοφόλια παγκοσμίως (όπως Google Wallet, Samsung Wallet, Revolut, Wise, N26, PayPal και κύριες διεθνείς/τοπικές τράπεζες) για εξαγωγή μόνο του ποσού και του εμπόρου/αποστολέα.\n" +
+                            "• Τι ΔΕΝ διαβάζεται ποτέ: Προσωπικά μηνύματα, συνομιλίες, SMS, κωδικοί OTP/2FA, emails ή ειδοποιήσεις από άλλες εφαρμογές αγνοούνται άμεσα.\n" +
                             "• Ιδιωτικότητα: Η επεξεργασία γίνεται 100% τοπικά στη συσκευή σας. Το κείμενο των ειδοποιήσεων δεν αποστέλλεται και δεν κοινοποιείται ποτέ σε τρίτους ή διαφημιστές.\n\n" +
                             "Πατώντας «Αποδοχή & Συνέχεια», συναινείτε στην ενεργοποίηση και θα μεταφερθείτε στις ρυθμίσεις Πρόσβασης Ειδοποιήσεων του Android."
                     ),

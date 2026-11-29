@@ -89,6 +89,7 @@ internal object StringsRoUi {
         "Delete \"%1\$s\" (%2\$s)?" to "Ștergi \"%1\$s\" (%2\$s)?",
         "Income" to "Venit",
         "Expense" to "Cheltuială",
+        "Voice" to "Voce",
         "NET BALANCE" to "SOLD NET",
         "Within budget" to "În buget",
         "Over budget" to "Peste buget",

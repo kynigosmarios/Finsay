@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,16 +17,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.DropdownMenu
@@ -49,13 +48,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.data.entity.ExpenseCategory
-import com.example.data.entity.FamilyMember
+import com.example.ui.components.FinsayCustomIcons
 import com.example.ui.theme.Emerald700
 import com.example.util.AnalyticsSpecialFilter
 import com.example.util.LocalCurrencySymbol
@@ -77,12 +78,8 @@ internal fun ExpensesHeroDashboardCard(
     totalBudget: Double,
     budgetPercent: Int,
     animatedBudgetProgress: Float,
-    sharedExpenses: Double,
-    individualExpenses: Double,
     lang: Localization.Language,
     onMonthKeyChange: (String) -> Unit,
-    onAddManualExpense: () -> Unit,
-    onAddManualIncome: () -> Unit,
     onTypeFilterChange: (String) -> Unit
 ) {
     val currencySymbol = LocalCurrencySymbol.current
@@ -201,47 +198,6 @@ internal fun ExpensesHeroDashboardCard(
                                         }
                                     )
                                 }
-                            }
-                        }
-
-                        val isIncomeSelected = selectedTypeFilter == "INCOME"
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = Color(0xFF065F46),
-                            border = BorderStroke(1.dp, Color(0xFF34D399).copy(alpha = 0.5f)),
-                            modifier = Modifier
-                                .clickable {
-                                    if (isIncomeSelected) {
-                                        onAddManualIncome()
-                                    } else {
-                                        onAddManualExpense()
-                                    }
-                                }
-                                .testTag(if (isIncomeSelected) "hero_add_income_btn" else "hero_add_expense_btn")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Add,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = if (isIncomeSelected) {
-                                        Localization.tr(lang, "Income", "Έσοδο")
-                                    } else {
-                                        Localization.tr(lang, "Expense", "Έξοδο")
-                                    },
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
                             }
                         }
                     }
@@ -509,92 +465,122 @@ internal fun ExpensesHeroDashboardCard(
                         color = Color(0xFF34D399),
                         trackColor = Color(0xFF065F46).copy(alpha = 0.7f),
                     )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Surface(
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFF065F46).copy(alpha = 0.35f),
-                            border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.2f))
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Group,
-                                        contentDescription = null,
-                                        tint = Color(0xFFA7F3D0),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = Localization.tr(lang, "Shared", "Κοινά Σπιτιού"),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFFA7F3D0),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "${String.format(Locale.US, "%.2f", sharedExpenses)} $currencySymbol",
-                                    fontSize = 17.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                            }
-                        }
-
-                        Surface(
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFF065F46).copy(alpha = 0.35f),
-                            border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.2f))
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.TrendingUp,
-                                        contentDescription = null,
-                                        tint = Color(0xFFA7F3D0),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = Localization.tr(lang, "Personal", "Ατομικά"),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFFA7F3D0),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "${String.format(Locale.US, "%.2f", individualExpenses)} $currencySymbol",
-                                    fontSize = 17.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                            }
-                        }
-                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun HomeQuickActionCirclesRow(
+    lang: Localization.Language,
+    onAddExpense: () -> Unit,
+    onAddIncome: () -> Unit,
+    onScanReceipt: () -> Unit,
+    onVoiceEntry: () -> Unit
+) {
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 2.dp)
+            .testTag("home_quick_actions_row"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        HomeQuickActionCircleItem(
+            label = Localization.tr(lang, "Expense", "Έξοδο"),
+            icon = FinsayCustomIcons.QuickExpense,
+            accentColor = if (isDark) Color(0xFFF87171) else Color(0xFFDC2626),
+            isDark = isDark,
+            testTag = "home_quick_expense_btn",
+            onClick = onAddExpense,
+            modifier = Modifier.weight(1f)
+        )
+        HomeQuickActionCircleItem(
+            label = Localization.tr(lang, "Income", "Έσοδο"),
+            icon = FinsayCustomIcons.QuickIncome,
+            accentColor = if (isDark) Color(0xFF34D399) else Color(0xFF059669),
+            isDark = isDark,
+            testTag = "home_quick_income_btn",
+            onClick = onAddIncome,
+            modifier = Modifier.weight(1f)
+        )
+        HomeQuickActionCircleItem(
+            label = Localization.tr(lang, "Receipt", "Απόδειξη"),
+            icon = FinsayCustomIcons.QuickReceipt,
+            accentColor = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706),
+            isDark = isDark,
+            testTag = "home_quick_receipt_btn",
+            onClick = onScanReceipt,
+            modifier = Modifier.weight(1f)
+        )
+        HomeQuickActionCircleItem(
+            label = Localization.tr(lang, "Voice", "Φωνή"),
+            icon = FinsayCustomIcons.QuickVoice,
+            accentColor = if (isDark) Color(0xFF38BDF8) else Color(0xFF0284C7),
+            isDark = isDark,
+            testTag = "home_quick_voice_btn",
+            onClick = onVoiceEntry,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun HomeQuickActionCircleItem(
+    label: String,
+    icon: ImageVector,
+    accentColor: Color,
+    isDark: Boolean,
+    testTag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(
+                width = 1.2.dp,
+                color = accentColor.copy(alpha = if (isDark) 0.38f else 0.30f)
+            ),
+            shadowElevation = 2.dp,
+            modifier = Modifier
+                .size(64.dp)
+                .testTag(testTag)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(accentColor.copy(alpha = if (isDark) 0.16f else 0.10f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = accentColor,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -697,202 +683,6 @@ internal fun ExpensesSearchBar(
                             )
                         }
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun ExpensesFilterDropdowns(
-    members: List<FamilyMember>,
-    categories: List<ExpenseCategory>,
-    selectedMemberFilter: Long?,
-    selectedCategoryFilter: Long?,
-    lang: Localization.Language,
-    onMemberFilterChange: (Long?) -> Unit,
-    onCategoryFilterChange: (Long?) -> Unit
-) {
-    var showMemberDropdown by remember { mutableStateOf(false) }
-    var showCategoryDropdown by remember { mutableStateOf(false) }
-
-    val selectedMemberName = remember(selectedMemberFilter, members, lang) {
-        if (selectedMemberFilter == null) {
-            Localization.allFilter(lang)
-        } else {
-            members.find { it.id == selectedMemberFilter }?.name ?: Localization.allFilter(lang)
-        }
-    }
-
-    val selectedCategoryName = remember(selectedCategoryFilter, categories, lang) {
-        if (selectedCategoryFilter == null) {
-            Localization.allCategoriesFilter(lang)
-        } else {
-            categories.find { it.id == selectedCategoryFilter }?.let { Localization.translateCategory(it.name, lang) }
-                ?: Localization.allCategoriesFilter(lang)
-        }
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Box(modifier = Modifier.weight(1f)) {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showMemberDropdown = true }
-                    .testTag("member_filter_dropdown")
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.weight(1f, fill = false)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = selectedMemberName,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-
-            DropdownMenu(
-                expanded = showMemberDropdown,
-                onDismissRequest = { showMemberDropdown = false }
-            ) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = Localization.allFilter(lang),
-                            fontWeight = if (selectedMemberFilter == null) FontWeight.Bold else FontWeight.Normal,
-                            color = if (selectedMemberFilter == null) Emerald700 else MaterialTheme.colorScheme.onSurface
-                        )
-                    },
-                    onClick = {
-                        onMemberFilterChange(null)
-                        showMemberDropdown = false
-                    }
-                )
-                members.forEach { m ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = m.name,
-                                fontWeight = if (selectedMemberFilter == m.id) FontWeight.Bold else FontWeight.Normal,
-                                color = if (selectedMemberFilter == m.id) Emerald700 else MaterialTheme.colorScheme.onSurface
-                            )
-                        },
-                        onClick = {
-                            onMemberFilterChange(m.id)
-                            showMemberDropdown = false
-                        }
-                    )
-                }
-            }
-        }
-
-        Box(modifier = Modifier.weight(1f)) {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showCategoryDropdown = true }
-                    .testTag("category_filter_dropdown")
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.weight(1f, fill = false)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Category,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = selectedCategoryName,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-
-            DropdownMenu(
-                expanded = showCategoryDropdown,
-                onDismissRequest = { showCategoryDropdown = false }
-            ) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = Localization.allCategoriesFilter(lang),
-                            fontWeight = if (selectedCategoryFilter == null) FontWeight.Bold else FontWeight.Normal,
-                            color = if (selectedCategoryFilter == null) Emerald700 else MaterialTheme.colorScheme.onSurface
-                        )
-                    },
-                    onClick = {
-                        onCategoryFilterChange(null)
-                        showCategoryDropdown = false
-                    }
-                )
-                categories.forEach { cat ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = Localization.translateCategory(cat.name, lang),
-                                fontWeight = if (selectedCategoryFilter == cat.id) FontWeight.Bold else FontWeight.Normal,
-                                color = if (selectedCategoryFilter == cat.id) Emerald700 else MaterialTheme.colorScheme.onSurface
-                            )
-                        },
-                        onClick = {
-                            onCategoryFilterChange(cat.id)
-                            showCategoryDropdown = false
-                        }
-                    )
                 }
             }
         }

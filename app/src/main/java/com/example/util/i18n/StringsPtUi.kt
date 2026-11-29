@@ -89,6 +89,7 @@ internal object StringsPtUi {
         "Delete \"%1\$s\" (%2\$s)?" to "Eliminar \"%1\$s\" (%2\$s)?",
         "Income" to "Receita",
         "Expense" to "Despesa",
+        "Voice" to "Voz",
         "NET BALANCE" to "SALDO LÍQUIDO",
         "Within budget" to "No orçamento",
         "Over budget" to "Acima do limite",

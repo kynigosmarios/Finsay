@@ -1,10 +1,13 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -15,6 +18,9 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntSize
 
 /**
@@ -38,6 +46,11 @@ object FinsayMotion {
     fun <T> contentSizeSpring() = spring<T>(
         dampingRatio = Spring.DampingRatioNoBouncy,
         stiffness = Spring.StiffnessMediumLow
+    )
+
+    val PressSpring = spring<Float>(
+        dampingRatio = Spring.DampingRatioMediumBouncy,
+        stiffness = Spring.StiffnessMedium
     )
 
     val ExpandEnter: EnterTransition =
@@ -82,6 +95,30 @@ object FinsayMotion {
         dampingRatio = Spring.DampingRatioNoBouncy,
         stiffness = Spring.StiffnessMediumLow
     )
+
+    fun amountTransition(): ContentTransform =
+        (fadeIn(tween(180, easing = FastOutSlowInEasing)) +
+            slideInVertically(tween(180, easing = FastOutSlowInEasing)) { it / 6 }) togetherWith
+            (fadeOut(tween(120)) + slideOutVertically(tween(120)) { -it / 6 })
+}
+
+/**
+ * Tactile spring scale feedback when pressing fintech pills, quick action circles, or cards.
+ */
+fun Modifier.finsayPressScale(
+    interactionSource: MutableInteractionSource,
+    pressedScale: Float = 0.96f
+): Modifier = composed {
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) pressedScale else 1f,
+        animationSpec = FinsayMotion.PressSpring,
+        label = "finsay_press_scale"
+    )
+    graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
 }
 
 /**
@@ -127,5 +164,24 @@ fun SmoothDialogContent(
         )
     ) {
         content()
+    }
+}
+
+/**
+ * Subtle animated swap for tabular balance values when switching month or filter scope.
+ */
+@Composable
+fun <T> FinsayAnimatedValue(
+    targetState: T,
+    modifier: Modifier = Modifier,
+    content: @Composable (T) -> Unit
+) {
+    AnimatedContent(
+        targetState = targetState,
+        transitionSpec = { FinsayMotion.amountTransition() },
+        label = "finsay_animated_value",
+        modifier = modifier
+    ) { value ->
+        content(value)
     }
 }

@@ -3,12 +3,35 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-val LogoGreen = Color(0xFF059669) // Exact vibrant primary green from Finsay logo
+// Core Finsay Minimalist Palette (3-color system: Neutral Canvas, Clean Surface, Finsay Green Accent)
+val LogoGreen = Color(0xFF059669) // Exact primary green from Finsay logo
+val FinsayGreen = LogoGreen
+val FinsayGreenDark = Color(0xFF10B981)
+val FinsayGreenSoftLight = Color(0xFFE6F5EF)
+val FinsayGreenSoftDark = Color(0xFF0F2D22)
+
+// Light Neutrals
+val AppBackgroundLight = Color(0xFFF7F8FA)
+val AppSurfaceLight = Color(0xFFFFFFFF)
+val AppSurfaceSubtleLight = Color(0xFFF0F2F5)
+val AppInkPrimaryLight = Color(0xFF111827)
+val AppInkSecondaryLight = Color(0xFF6B7280)
+val AppDividerLight = Color(0xFFE5E7EB)
+
+// Dark Neutrals
+val AppBackgroundDark = Color(0xFF0E1116)
+val AppSurfaceDark = Color(0xFF171B22)
+val AppSurfaceSubtleDark = Color(0xFF21262E)
+val AppInkPrimaryDark = Color(0xFFF3F4F6)
+val AppInkSecondaryDark = Color(0xFF9CA3AF)
+val AppDividerDark = Color(0xFF262C36)
+
+// Brand Emerald Scale (kept for compatibility across secondary screens)
 val Emerald950 = Color(0xFF022C22)
 val Emerald900 = Color(0xFF064E3B)
 val Emerald850 = Color(0xFF065440)
 val Emerald800 = Color(0xFF065F46)
-val Emerald700 = LogoGreen // Color(0xFF059669) - exact brand logo green
+val Emerald700 = LogoGreen
 val Emerald600 = Color(0xFF059669)
 val Emerald500 = Color(0xFF10B981)
 val Emerald400 = Color(0xFF34D399)
@@ -43,37 +66,40 @@ val FintechPurpleLight = Color(0xFFF5F3FF)
 val FintechLime = Color(0xFF84CC16)
 val FintechLimeLight = Color(0xFFF7FEE7)
 
-val Slate950 = Color(0xFF020617)
-val Slate900 = Color(0xFF0F172A)
-val Slate850 = Color(0xFF172033)
-val Slate800 = Color(0xFF1E293B)
-val Slate700 = Color(0xFF334155)
-val Slate600 = Color(0xFF475569)
-val Slate500 = Color(0xFF64748B)
-val Slate400 = Color(0xFF94A3B8)
-val Slate300 = Color(0xFFCBD5E1)
-val Slate200 = Color(0xFFE2E8F0)
-val Slate100 = Color(0xFFF1F5F9)
-val Slate50 = Color(0xFFF8FAFC)
+val Slate950 = Color(0xFF0E1116)
+val Slate900 = Color(0xFF111827)
+val Slate850 = Color(0xFF171B22)
+val Slate800 = Color(0xFF1F2937)
+val Slate700 = Color(0xFF374151)
+val Slate600 = Color(0xFF4B5563)
+val Slate500 = Color(0xFF6B7280)
+val Slate400 = Color(0xFF9CA3AF)
+val Slate300 = Color(0xFFD1D5DB)
+val Slate200 = Color(0xFFE5E7EB)
+val Slate100 = Color(0xFFF0F2F5)
+val Slate50 = Color(0xFFF7F8FA)
 
-val SurfaceBorderLight = Color(0xFFE2E8F0)
-val SurfaceBorderDark = Color(0xFF1E2A3F)
-val CardBackgroundLight = Color(0xFFFFFFFF)
-val CardBackgroundDark = Color(0xFF1E293B)
-val CrimsonError = Color(0xFFEF4444)
+val SurfaceBorderLight = AppDividerLight
+val SurfaceBorderDark = AppDividerDark
+val CardBackgroundLight = AppSurfaceLight
+val CardBackgroundDark = AppSurfaceDark
+val CrimsonError = Color(0xFFDC2626)
+val CrimsonErrorDark = Color(0xFFF87171)
 val CrimsonContainer = Color(0xFFFEE2E2)
-val WarningOrange = Color(0xFFF97316)
-val WarningContainer = Color(0xFFFFEDD5)
-val SuccessGreen = Color(0xFF10B981)
+val CrimsonContainerDark = Color(0xFF3B1518)
+val WarningOrange = Color(0xFFD97706)
+val WarningContainer = Color(0xFFFEF3C7)
+val SuccessGreen = FinsayGreen
 
-val FintechNavyHero = Brush.verticalGradient(listOf(Color(0xFF0F172A), Color(0xFF1E293B)))
-val FintechCardMint = Brush.linearGradient(listOf(Color(0xFF10B981), Color(0xFF059669)))
+// Legacy brushes retained for untouched screens
+val FintechNavyHero = Brush.verticalGradient(listOf(AppSurfaceDark, AppBackgroundDark))
+val FintechCardMint = Brush.linearGradient(listOf(Emerald600, Emerald600))
 val FintechCardIndigo = Brush.linearGradient(listOf(Color(0xFF6366F1), Color(0xFF4F46E5)))
 val FintechCardSky = Brush.linearGradient(listOf(Color(0xFF0EA5E9), Color(0xFF0284C7)))
-val HeroEmeraldGradient = Brush.verticalGradient(listOf(Emerald900, Slate900))
-val GlowPillGradient = Brush.horizontalGradient(listOf(Emerald500, Teal500))
-val PrimaryEmeraldGradient = Brush.horizontalGradient(listOf(Emerald600, Emerald500))
+val HeroEmeraldGradient = Brush.verticalGradient(listOf(Emerald900, AppBackgroundDark))
+val GlowPillGradient = Brush.horizontalGradient(listOf(Emerald600, Emerald500))
+val PrimaryEmeraldGradient = Brush.horizontalGradient(listOf(Emerald600, Emerald600))
 val SoftMintGradient = Brush.verticalGradient(listOf(Emerald50, Color.White))
 val GlassBorderBrush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.6f), Color.White.copy(alpha = 0.1f)))
-val SubtleCardBorderLight = Color(0xFFE2E8F0)
-val SubtleCardBorderDark = Color(0xFF334155)
+val SubtleCardBorderLight = AppDividerLight
+val SubtleCardBorderDark = AppDividerDark

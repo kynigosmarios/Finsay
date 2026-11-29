@@ -56,7 +56,7 @@ internal object GuideContentData {
         return listOf(
             QuickStartStep(
                 number = 1,
-                title = t("Add Household Members", "Προσθέστε τα Μέλη σας"),
+                title = t("Add Members", "Προσθήκη Μελών"),
                 whereLabel = t("Members Tab", "Καρτέλα «Μέλη»"),
                 description = t(
                     "Add family members or roommates with their role (Parent, Child, Roommate), color, and voice keywords. Link each member to their user account so they are automatically pre-selected as the default payer.",
@@ -68,7 +68,7 @@ internal object GuideContentData {
             ),
             QuickStartStep(
                 number = 2,
-                title = t("Set Up Categories & Budgets", "Ρυθμίστε Κατηγορίες & Μηνιαία Όρια"),
+                title = t("Categories & Budgets", "Κατηγορίες & Όρια"),
                 whereLabel = t("Categories Tab", "Καρτέλα «Κατηγορίες»"),
                 description = t(
                     "Add the standard categories in 1 tap or create your own with custom icons, colors, voice keywords, and monthly budget limits to get automatic overspending alerts.",
@@ -80,33 +80,33 @@ internal object GuideContentData {
             ),
             QuickStartStep(
                 number = 3,
-                title = t("Name or Share Your Expense Book", "Οργανώστε ή Μοιραστείτε το Εξοδολόγιο"),
-                whereLabel = t("Top Bar → Manage Books", "Επάνω Μπάρα / Διαχείριση Εξοδολογίων"),
+                title = t("Manage & Share Books", "Εξοδολόγια & Κοινοποίηση"),
+                whereLabel = t("Top Bar → Manage Books", "Επάνω Μπάρα / Διαχείριση"),
                 description = t(
-                    "Rename your active expense book, create separate books (e.g. Home, Personal, Vacation), or share with verified users by assigning roles (Creator, Editor, Registrar).",
-                    "Μετονομάστε το εξοδολόγιό σας, δημιουργήστε ξεχωριστά βιβλία (π.χ. Σπίτι, Προσωπικό, Ταξίδι) ή κοινοποιήστε το σε άλλους χρήστες με ρόλους (Δημιουργός, Συντάκτης, Καταχωρητής)."
+                    "Rename your active expense book, create separate books (e.g. Home, Personal, Vacation) with any currency, or share with verified users by assigning roles (Creator, Editor, Registrar).",
+                    "Μετονομάστε το εξοδολόγιό σας, δημιουργήστε ξεχωριστά βιβλία (π.χ. Σπίτι, Προσωπικό, Ταξίδι) με το νόμισμα που θέλετε ή κοινοποιήστε το σε άλλους χρήστες με ρόλους (Δημιουργός, Συντάκτης, Καταχωρητής)."
                 ),
                 icon = Icons.Default.Book,
                 accentColor = Color(0xFF0D9488)
             ),
             QuickStartStep(
                 number = 4,
-                title = t("Record Your First Expense or Income", "Καταχωρήστε το πρώτο Έξοδο ή Έσοδο"),
-                whereLabel = t("Home Tab & Floating Mic", "Καρτέλα «Αρχική» & Μικρόφωνο"),
+                title = t("First Entry", "Πρώτη Καταχώρηση"),
+                whereLabel = t("Home Tab", "Καρτέλα «Αρχική»"),
                 description = t(
-                    "Tap + Expense or + Income, press the floating microphone button to speak naturally, or scan a paper receipt using your camera or AADE QR code.",
-                    "Πατήστε + Έξοδο ή + Έσοδο, χρησιμοποιήστε το πλωτό μικρόφωνο για φωνητική καταγραφή στα Ελληνικά, ή σαρώστε απόδειξη με την κάμερα ή QR code ΑΑΔΕ."
+                    "Use the 4 quick buttons on Home to add an Expense or Income, speak naturally with Voice entry in your language, or scan a paper receipt with your camera or supported QR code.",
+                    "Χρησιμοποιήστε τα 4 γρήγορα κουμπιά στην Αρχική για να προσθέσετε Έξοδο ή Έσοδο, να καταχωρήσετε με Φωνή στη γλώσσα σας, ή να σαρώσετε απόδειξη με την κάμερα ή κωδικό QR."
                 ),
                 icon = Icons.Default.Mic,
                 accentColor = Color(0xFF7C3AED)
             ),
             QuickStartStep(
                 number = 5,
-                title = t("Turn On Reminders, Goals & Bank Auto-Catch", "Ενεργοποιήστε Υπενθυμίσεις, Στόχους & Τράπεζες"),
+                title = t("Alerts, Goals & Banks", "Υπενθυμίσεις & Τράπεζες"),
                 whereLabel = t("Side Menu & Settings", "Πλευρικό Μενού & Ρυθμίσεις"),
                 description = t(
-                    "Schedule recurring bill reminders (rent, utilities, subscriptions), create savings goals that link directly to your expenses, and optionally enable automatic bank/Google Pay notification capture in Settings.",
-                    "Ορίστε υπενθυμίσεις πάγιων λογαριασμών, φτιάξτε στόχους αποταμίευσης που συνδέονται άμεσα με τα έξοδα και ενεργοποιήστε (προαιρετικά) τον αυτόματο εντοπισμό τραπεζικών ειδοποιήσεων στις Ρυθμίσεις."
+                    "Schedule recurring bill reminders (rent, utilities, subscriptions), create savings goals that link directly to your expenses, and optionally enable automatic bank & digital wallet notification capture in Settings.",
+                    "Ορίστε υπενθυμίσεις πάγιων λογαριασμών, φτιάξτε στόχους αποταμίευσης που συνδέονται άμεσα με τα έξοδα και ενεργοποιήστε (προαιρετικά) τον αυτόματο εντοπισμό ειδοποιήσεων τραπεζών και ψηφιακών πορτοφολιών στις Ρυθμίσεις."
                 ),
                 icon = Icons.Default.NotificationsActive,
                 accentColor = Color(0xFFD97706)
@@ -119,7 +119,7 @@ internal object GuideContentData {
         return listOf(
             TabGuideSection(
                 id = "home",
-                title = t("Home (Expenses & Income)", "Αρχική (Έξοδα & Έσοδα)"),
+                title = t("Home", "Αρχική"),
                 subtitle = t("Daily ledger, fast entry & filters", "Καθημερινές κινήσεις, γρήγορη καταχώρηση & φίλτρα"),
                 locationBadge = t("Bottom Tab 1", "1η Καρτέλα"),
                 icon = Icons.Default.Receipt,
@@ -138,12 +138,12 @@ internal object GuideContentData {
                         "Προσθέστε έσοδα (μισθός, επίδομα, ελεύθερο επάγγελμα κ.ά.) ανά μέλος."
                     ),
                     t(
-                        "Log expenses by voice using the floating microphone button, or scan receipts via Camera OCR & AADE QR.",
-                        "Καταγράψτε έξοδα με τη φωνή σας στα Ελληνικά (πλωτό μικρόφωνο) ή σκανάρετε αποδείξεις με Κάμερα OCR & QR ΑΑΔΕ."
+                        "Log expenses by voice in your selected language using the Home Voice button, or scan receipts via Camera OCR & supported QR codes.",
+                        "Καταγράψτε έξοδα με τη φωνή σας στη γλώσσα της εφαρμογής από το κουμπί Φωνής στην Αρχική ή σκανάρετε αποδείξεις με Κάμερα OCR & QR."
                     ),
                     t(
-                        "Confirm or dismiss detected bank/Google Pay payment notifications and due bill reminders right from the top banners.",
-                        "Επιβεβαιώστε ή απορρίψτε αυτόματα εντοπισμένες τραπεζικές πληρωμές και ειδοποιήσεις πάγιων λογαριασμών από το επάνω μέρος."
+                        "Confirm or dismiss detected bank and digital wallet payment notifications and due bill reminders right from the top banners.",
+                        "Επιβεβαιώστε ή απορρίψτε αυτόματα εντοπισμένες ειδοποιήσεις τραπεζών/πορτοφολιών και πάγιων λογαριασμών από το επάνω μέρος."
                     ),
                     t(
                         "Filter transactions by month, type (Expenses / Income / All), member, category, or free-text search.",
@@ -206,7 +206,7 @@ internal object GuideContentData {
                         "Προσθέστε, επεξεργαστείτε, χρωματίστε και αλλάξτε τη σειρά των μελών (Γονέας, Παιδί, Συγκάτοικος κ.ά.)."
                     ),
                     t(
-                        "Set custom voice keywords per member for accurate Greek voice recognition.",
+                        "Set custom voice keywords per member for accurate multilingual voice recognition.",
                         "Ορίστε λέξεις-κλειδιά φωνής για κάθε μέλος ώστε να αναγνωρίζεται άμεσα στη φωνητική καταγραφή."
                     ),
                     t(
@@ -221,7 +221,7 @@ internal object GuideContentData {
             ),
             TabGuideSection(
                 id = "categories",
-                title = t("Categories (Expenses & Income)", "Κατηγορίες (Εξόδων & Εσόδων)"),
+                title = t("Categories", "Κατηγορίες"),
                 subtitle = t("Custom icons, colors, income categories & budgets", "Εικονίδια, χρώματα, κατηγορίες εσόδων & budget"),
                 locationBadge = t("Bottom Tab 4", "4η Καρτέλα"),
                 icon = Icons.Default.Category,
@@ -251,7 +251,7 @@ internal object GuideContentData {
             ),
             TabGuideSection(
                 id = "households",
-                title = t("Expense Books & Top Bar", "Εξοδολόγια & Επάνω Μπάρα"),
+                title = t("Expense Books", "Εξοδολόγια"),
                 subtitle = t("Multiple books, cloud sync, sharing & history", "Πολλαπλά βιβλία, cloud συγχρονισμός & κοινοποίηση"),
                 locationBadge = t("Top Bar & Menu", "Επάνω Μπάρα & Μενού"),
                 icon = Icons.Default.Book,
@@ -277,7 +277,7 @@ internal object GuideContentData {
             ),
             TabGuideSection(
                 id = "reminders",
-                title = t("Reminders (Recurring Bills)", "Υπενθυμίσεις (Πάγια Έξοδα)"),
+                title = t("Bill Reminders", "Υπενθυμίσεις"),
                 subtitle = t("Scheduled alerts for rent, utilities & subscriptions", "Προγραμματισμένοι λογαριασμοί & συνδρομές"),
                 locationBadge = t("Side Menu", "Πλευρικό Μενού"),
                 icon = Icons.Default.NotificationsActive,
@@ -329,8 +329,8 @@ internal object GuideContentData {
             ),
             TabGuideSection(
                 id = "profile_settings",
-                title = t("Profile, Settings & Legal", "Προφίλ, Ρυθμίσεις & Νομικά"),
-                subtitle = t("Account, theme, language, notifications & privacy", "Λογαριασμός, θέμα, γλώσσα, ειδοποιήσεις & GDPR"),
+                title = t("Profile & Settings", "Προφίλ & Ρυθμίσεις"),
+                subtitle = t("Account, theme, language, notifications & privacy", "Λογαριασμός, θέμα, γλώσσα, ειδοποιήσεις & απόρρητο"),
                 locationBadge = t("Side Menu & Avatar", "Πλευρικό Μενού & Άβαταρ"),
                 icon = Icons.Default.Settings,
                 accentColor = Color(0xFF475569),
@@ -340,22 +340,22 @@ internal object GuideContentData {
                         "Προφίλ: Ενημερώστε τα προσωπικά στοιχεία και τη φωτογραφία σας, δείτε στατιστικά, διαχειριστείτε την έκδοση Pro, αποσυνδεθείτε ή διαγράψτε τον λογαριασμό."
                     ),
                     t(
-                        "Settings: Switch Light / Dark / System theme, change language (Greek / English), enable optional App Lock (Biometrics / 4-digit PIN), and toggle Quick Launch Chooser.",
-                        "Ρυθμίσεις: Επιλέξτε Θέμα (Ανοιχτό / Σκούρο / Συστήματος), Γλώσσα (Ελληνικά / English), προαιρετικό Κλείδωμα Εφαρμογής (Βιομετρικά / 4-ψήφιο PIN) και γρήγορο μενού εκκίνησης."
+                        "Settings: Switch Light / Dark / System theme, choose from 10 supported languages, enable optional App Lock (Biometrics / 4-digit PIN), and toggle Quick Launch Chooser.",
+                        "Ρυθμίσεις: Επιλέξτε Θέμα (Ανοιχτό / Σκούρο / Συστήματος), επιλέξτε ανάμεσα σε 10 υποστηριζόμενες γλώσσες, προαιρετικό Κλείδωμα Εφαρμογής (Βιομετρικά / 4-ψήφιο PIN) και γρήγορο μενού εκκίνησης."
                     ),
                     t(
-                        "Notifications: Configure Evening Daily Reminder time and enable Bank/Google Pay Auto-Catcher (which remembers your category corrections per merchant).",
+                        "Notifications: Configure Evening Daily Reminder time and enable Bank & Wallet Push Auto-Catcher (which remembers your category corrections per merchant).",
                         "Ειδοποιήσεις: Ορίστε ώρα βραδινής υπενθύμισης και ενεργοποιήστε τον Αυτόματο Εντοπισμό Τραπεζικών Συναλλαγών (με έξυπνη μνήμη κατηγορίας ανά έμπορο)."
                     ),
                     t(
-                        "Widgets & Legal: Pin a Quick-Add Home Screen shortcut/tile and review Terms of Service & Privacy Policy (GDPR).",
+                        "Widgets & Legal: Pin a Quick-Add Home Screen shortcut/tile and review Terms of Service & Privacy Policy.",
                         "Συντομεύσεις & Όροι: Προσθέστε γρήγορο πλακίδιο (Widget) στην αρχική οθόνη και διαβάστε τους Όρους Χρήσης & την Πολιτική Απορρήτου."
                     )
                 )
             ),
             TabGuideSection(
                 id = "finsay_pro",
-                title = t("Finsay Pro (Pricing & Benefits)", "Finsay Pro (Κόστος & Προνόμια)"),
+                title = t("Finsay Pro", "Finsay Pro"),
                 subtitle = t("Full power, automation & unlimited tools", "Όλες οι έξυπνες λειτουργίες χωρίς περιορισμούς"),
                 locationBadge = t("Subscription / Lifetime", "Συνδρομή / Εφάπαξ"),
                 icon = Icons.Default.Star,
@@ -378,12 +378,12 @@ internal object GuideContentData {
                         "Απεριόριστη Φωνητική Καταχώρηση (η δωρεάν έκδοση περιλαμβάνει 15 φωνητικές καταχωρήσεις τον μήνα)."
                     ),
                     t(
-                        "Receipt Scanner with Camera & Gallery OCR and AADE QR recognition.",
-                        "Σάρωση Αποδείξεων με Κάμερα, Συλλογή (OCR) & QR ΑΑΔΕ."
+                        "Receipt Scanner with Camera & Gallery OCR and supported fiscal QR recognition.",
+                        "Σάρωση Αποδείξεων με Κάμερα, Συλλογή (OCR) & αναγνώριση φορολογικών QR."
                     ),
                     t(
                         "Automatic Bank & Wallet Notification Catcher for expenses and incomes worldwide.",
-                        "Αυτόματος Αναγνώστης Τραπεζικών Ειδοποιήσεων (παγκόσμιες τράπεζες & Google Pay) για έξοδα και έσοδα."
+                        "Αυτόματος Αναγνώστης Τραπεζικών Ειδοποιήσεων (παγκόσμιες τράπεζες & ψηφιακά πορτοφόλια) για έξοδα και έσοδα."
                     ),
                     t(
                         "Multiple independent Expense Books (Households) with custom currencies and sharing.",
@@ -407,15 +407,15 @@ internal object GuideContentData {
         return listOf(
             SmartFeatureItem(
                 id = "voice",
-                title = t("Natural Greek Voice Entry", "Φωνητική Καταγραφή στα Ελληνικά"),
+                title = t("Voice Entry", "Φωνητική Καταχώρηση"),
                 summary = t(
-                    "Speak naturally to log an expense in seconds — amount, category, payer, and split members are parsed automatically before you confirm.",
-                    "Πείτε το έξοδο με φυσικό λόγο και η εφαρμογή αναγνωρίζει αυτόματα ποσό, κατηγορία, πληρωτή και μέλη σε λίγα δευτερόλεπτα."
+                    "Speak naturally in your app language to log an expense in seconds — amount, category, payer, and split members are parsed automatically before you confirm.",
+                    "Πείτε το έξοδο με φυσικό λόγο στη γλώσσα σας και η εφαρμογή αναγνωρίζει αυτόματα ποσό, κατηγορία, πληρωτή και μέλη σε λίγα δευτερόλεπτα."
                 ),
                 highlights = listOf(
                     t(
-                        "Recognizes Greek & decimal amounts, categories, payer prefixes, and beneficiary members.",
-                        "Αναγνωρίζει ποσά με δεκαδικά, λέξεις-κλειδιά κατηγοριών, ποιος πλήρωσε και για ποιον."
+                        "Recognizes amounts with decimals, categories, payer prefixes, and beneficiary members across supported languages.",
+                        "Αναγνωρίζει ποσά με δεκαδικά, λέξεις-κλειδιά κατηγοριών, ποιος πλήρωσε και για ποιον σε όλες τις υποστηριζόμενες γλώσσες."
                     ),
                     t(
                         "Always shows an editable confirmation card before saving.",
@@ -423,27 +423,27 @@ internal object GuideContentData {
                     )
                 ),
                 tipText = t(
-                    "Try saying: \"24.50 euros supermarket paid by Marios\" or \"12 euros coffee for Anna\"",
-                    "Παράδειγμα: «24,50 ευρώ σούπερ μάρκετ πλήρωσε ο Μάριος» ή «12 ευρώ καφές για τη Μαρία»"
+                    "Try saying: \"24.50 euros supermarket paid by Alex\" or \"12 euros coffee for Anna\"",
+                    "Παράδειγμα: «24,50 ευρώ σούπερ μάρκετ πλήρωσε ο Αλέξης» ή «12 ευρώ καφές για τη Μαρία»"
                 ),
                 icon = Icons.Default.Mic,
                 accentColor = Color(0xFF7C3AED)
             ),
             SmartFeatureItem(
                 id = "receipt",
-                title = t("Receipt Scanner (OCR & AADE QR)", "Σάρωση Απόδειξης (Κάμερα OCR & QR ΑΑΔΕ)"),
+                title = t("Receipt & QR Scanner", "Σάρωση Αποδείξεων & QR"),
                 summary = t(
-                    "Point your camera at a printed receipt or AADE QR code to auto-fill total amount, merchant name, and date.",
-                    "Σαρώστε έντυπες αποδείξεις με την κάμερα ή τον κωδικό QR ΑΑΔΕ για άμεση συμπλήρωση καταστήματος, ποσού και ημερομηνίας."
+                    "Point your camera at a printed receipt or supported fiscal QR code to auto-fill total amount, merchant name, and date.",
+                    "Σαρώστε έντυπες αποδείξεις με την κάμερα ή υποστηριζόμενο κωδικό QR για άμεση συμπλήρωση καταστήματος, ποσού και ημερομηνίας."
                 ),
                 highlights = listOf(
                     t(
-                        "Supports both AADE QR scanning and printed receipt text OCR.",
-                        "Υποστηρίζει ανάγνωση QR ΑΑΔΕ αλλά και οπτική αναγνώριση κειμένου (OCR)."
+                        "Supports printed receipt text OCR and supported fiscal/e-invoicing QR codes.",
+                        "Υποστηρίζει οπτική αναγνώριση κειμένου (OCR) και υποστηριζόμενους φορολογικούς κωδικούς QR."
                     ),
                     t(
-                        "Smart merchant learning remembers your preferred category per store / VAT ID.",
-                        "Έξυπνη εκμάθηση: θυμάται την κατηγορία που επιλέγετε για κάθε κατάστημα ή ΑΦΜ."
+                        "Smart merchant learning remembers your preferred category per store or tax ID.",
+                        "Έξυπνη εκμάθηση: θυμάται την κατηγορία που επιλέγετε για κάθε κατάστημα ή φορολογικό αναγνωριστικό."
                     )
                 ),
                 tipText = null,
@@ -452,10 +452,10 @@ internal object GuideContentData {
             ),
             SmartFeatureItem(
                 id = "bank_auto",
-                title = t("Bank & Google Pay Auto-Catcher", "Αυτόματος Εντοπισμός Τραπεζικών Συναλλαγών"),
+                title = t("Bank Push Reader", "Τραπεζικές Ειδοποιήσεις"),
                 summary = t(
-                    "Optionally reads payment and deposit notifications from Greek and international banks/wallets (Google Pay, Revolut, Wise, PayPal, etc.) to prepare expenses and incomes automatically.",
-                    "Εντοπίζει ειδοποιήσεις πληρωμών και καταθέσεων από ελληνικές και διεθνείς τράπεζες ή ψηφιακά πορτοφόλια (Google Pay, Revolut, Wise, PayPal κ.ά.) και τις ετοιμάζει για καταχώρηση με 1 πάτημα."
+                    "Optionally reads payment and deposit notifications from major banks and digital wallets worldwide (Google Wallet, Samsung Wallet, Revolut, Wise, N26, PayPal, local & international banks) to prepare expenses and incomes automatically.",
+                    "Εντοπίζει ειδοποιήσεις πληρωμών και καταθέσεων από τράπεζες και ψηφιακά πορτοφόλια παγκοσμίως (Google Wallet, Samsung Wallet, Revolut, Wise, N26, PayPal, τοπικές και διεθνείς τράπεζες) και τις ετοιμάζει για καταχώρηση με 1 πάτημα."
                 ),
                 highlights = listOf(
                     t(
@@ -476,7 +476,7 @@ internal object GuideContentData {
             ),
             SmartFeatureItem(
                 id = "goals_sync",
-                title = t("Goals Connected to Expenses & Statistics", "Στόχοι Συνδεδεμένοι με Έξοδα & Στατιστικά"),
+                title = t("Goals & Cashflow Sync", "Στόχοι & Συγχρονισμός"),
                 summary = t(
                     "Money put aside for your goals is part of your real cashflow — never isolated from your budget.",
                     "Τα χρήματα που αποταμιεύετε στους στόχους αποτυπώνονται άμεσα στις κινήσεις και στα οικονομικά σας στατιστικά."
@@ -500,7 +500,7 @@ internal object GuideContentData {
             ),
             SmartFeatureItem(
                 id = "roles_settle",
-                title = t("Shared Books, Roles & Settle-Up", "Κοινά Εξοδολόγια, Ρόλοι & Εκκαθάριση (Settle-Up)"),
+                title = t("Shared Books & Settle-Up", "Κοινά Βιβλία & Εκκαθάριση"),
                 summary = t(
                     "Collaborate in real time with family, partners, or roommates with role-based permissions and fair debt settlement.",
                     "Συνεργαστείτε σε πραγματικό χρόνο με οικογένεια ή συγκατοίκους, με σαφή δικαιώματα και αυτόματο υπολογισμό οφειλών."
@@ -521,7 +521,7 @@ internal object GuideContentData {
             ),
             SmartFeatureItem(
                 id = "export_cloud",
-                title = t("Cloud Sync, Activity Log, Undo & Reports", "Συγχρονισμός Cloud, Ιστορικό, Αναίρεση & Αναφορές"),
+                title = t("Cloud Sync & Reports", "Cloud & Αναφορές"),
                 summary = t(
                     "Your books stay backed up in the cloud across devices with full accountability and safe editing.",
                     "Τα δεδομένα σας συγχρονίζονται με ασφάλεια στο cloud με πλήρη έλεγχο αλλαγών και εύκολη εξαγωγή."

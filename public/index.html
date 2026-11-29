@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Finsay — Smart Expense &amp; Household Budget Tracker</title>
-    <meta name="description" content="Finsay: Track personal and family expenses in 2 seconds with voice input, receipt & QR scanning, shared budgets, and bill reminders.">
+    <meta name="description" content="Finsay: Track personal and shared household expenses in 2 seconds with multilingual voice input, receipt &amp; QR scanning, shared budgets, and bill reminders.">
     <style>
         * { box-sizing: border-box; }
         body {
@@ -68,25 +68,21 @@
             font-weight: 600;
         }
         nav a:hover { text-decoration: underline; }
-        .lang-switch {
-            display: inline-flex;
+        .lang-select {
+            appearance: auto;
             background: #ffffff;
             border: 1px solid #cbd5e1;
             border-radius: 9999px;
-            overflow: hidden;
-        }
-        .lang-btn {
-            border: none;
-            background: transparent;
-            padding: 5px 12px;
-            font-size: 12.5px;
-            font-weight: 700;
+            padding: 6px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #065f46;
             cursor: pointer;
-            color: #475569;
+            outline: none;
         }
-        .lang-btn.active {
-            background: #047857;
-            color: #ffffff;
+        .lang-select:focus {
+            border-color: #047857;
+            box-shadow: 0 0 0 2px rgba(4, 120, 87, 0.18);
         }
         .hero {
             background: #ffffff;
@@ -181,109 +177,410 @@
             margin: 0 8px;
         }
         footer a:hover { text-decoration: underline; }
-        [data-lang="en"] { display: none; }
-        body.en [data-lang="el"] { display: none; }
-        body.en [data-lang="en"] { display: block; }
-        body.en span[data-lang="en"], body.en a[data-lang="en"] { display: inline; }
-        span[data-lang="el"], a[data-lang="el"] { display: inline; }
     </style>
 </head>
 <body>
     <div class="wrapper">
         <header>
-            <a class="brand" href="/">
+            <a class="brand" href="/" data-internal-link="/">
                 <span class="logo-badge">F</span>
                 <span>Finsay</span>
             </a>
             <div class="header-right">
                 <nav>
-                    <a href="/privacy-policy.html"><span data-lang="el">Πολιτική Απορρήτου</span><span data-lang="en">Privacy Policy</span></a>
-                    <a href="/terms-of-service.html"><span data-lang="el">Όροι Χρήσης</span><span data-lang="en">Terms of Service</span></a>
-                    <a href="/delete-account.html"><span data-lang="el">Διαγραφή Λογαριασμού</span><span data-lang="en">Delete Account</span></a>
-                    <a href="mailto:support@finsayapp.com"><span data-lang="el">Επικοινωνία</span><span data-lang="en">Contact</span></a>
+                    <a href="/privacy-policy.html" data-internal-link="/privacy-policy.html" id="navPrivacy">Privacy Policy</a>
+                    <a href="/terms-of-service.html" data-internal-link="/terms-of-service.html" id="navTerms">Terms of Service</a>
+                    <a href="/delete-account.html" data-internal-link="/delete-account.html" id="navDelete">Delete Account</a>
+                    <a href="mailto:support@finsayapp.com" id="navContact">Contact</a>
                 </nav>
-                <div class="lang-switch" aria-label="Language switch">
-                    <button type="button" class="lang-btn active" id="btn-el" onclick="setLang('el')">ΕΛ</button>
-                    <button type="button" class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
-                </div>
+                <select id="langSelect" class="lang-select" aria-label="Language">
+                    <option value="en">English</option>
+                    <option value="el">Ελληνικά</option>
+                    <option value="es">Español</option>
+                    <option value="fr">Français</option>
+                    <option value="de">Deutsch</option>
+                    <option value="it">Italiano</option>
+                    <option value="pt">Português</option>
+                    <option value="nl">Nederlands</option>
+                    <option value="pl">Polski</option>
+                    <option value="ro">Română</option>
+                </select>
             </div>
         </header>
 
         <section class="hero">
-            <span class="pill" data-lang="el">Android App • Google Play</span>
-            <span class="pill" data-lang="en">Android App • Google Play</span>
-            <h1 data-lang="el">Πες το. Καταγράφηκε.</h1>
-            <h1 data-lang="en">Say it. Tracked.</h1>
-            <p data-lang="el">Το <strong>Finsay</strong> είναι η έξυπνη εφαρμογή διαχείρισης προσωπικών και οικογενειακών εξόδων. Καταχώρησε έξοδα με τη φωνή σου σε 2 δευτερόλεπτα, σκάναρε αποδείξεις QR, μοιράσου λογαριασμούς με την οικογένεια ή την παρέα και μην ξεχνάς κανέναν πάγιο λογαριασμό.</p>
-            <p data-lang="en"><strong>Finsay</strong> is a smart personal and shared household expense tracker for Android. Log expenses in 2 seconds using voice commands, scan receipts and QR codes, split shared budgets in real time, and stay on top of recurring bills.</p>
+            <span class="pill" id="heroPill">Android App • Google Play • 10 Languages</span>
+            <h1 id="heroTitle">Say it. Tracked.</h1>
+            <p id="heroDesc">Finsay is a smart personal and shared household expense tracker for Android. Log expenses in 2 seconds using voice commands, scan receipts and QR codes, split shared budgets in real time, and stay on top of recurring bills.</p>
             <div class="cta-row">
-                <a class="btn-primary" href="mailto:support@finsayapp.com?subject=Finsay%20Support">
-                    <span data-lang="el">Επικοινωνία: support@finsayapp.com</span>
-                    <span data-lang="en">Support: support@finsayapp.com</span>
-                </a>
-                <a class="btn-secondary" href="/privacy-policy.html">
-                    <span data-lang="el">Πολιτική Απορρήτου (GDPR)</span>
-                    <span data-lang="en">Privacy Policy (GDPR)</span>
-                </a>
+                <a class="btn-primary" href="mailto:support@finsayapp.com?subject=Finsay%20Support" id="ctaSupport">Support: support@finsayapp.com</a>
+                <a class="btn-secondary" href="/privacy-policy.html" data-internal-link="/privacy-policy.html" id="ctaPrivacy">Privacy Policy (GDPR)</a>
             </div>
         </section>
 
         <section class="grid">
             <div class="card">
-                <h3 data-lang="el">🎙️ Φωνητική Καταγραφή στα Ελληνικά</h3>
-                <h3 data-lang="en">🎙️ Voice Expense Logging</h3>
-                <p data-lang="el">Απλά πες «15 ευρώ σούπερ μάρκετ» ή «καφές 3,50 με κάρτα» και το Finsay συμπληρώνει αυτόματα ποσό, κατηγορία και τρόπο πληρωμής.</p>
-                <p data-lang="en">Simply speak your expense naturally and Finsay automatically fills in the amount, category, and payment method.</p>
+                <h3 id="c1Title">🎙️ Multilingual Voice Logging</h3>
+                <p id="c1Desc">Simply speak your expense naturally in any of our 10 supported languages and Finsay automatically fills in the amount, category, and payment method.</p>
             </div>
             <div class="card">
-                <h3 data-lang="el">🧾 Σάρωση Αποδείξεων (QR &amp; Κάμερα)</h3>
-                <h3 data-lang="en">🧾 Receipt &amp; QR Scanner</h3>
-                <p data-lang="el">Διάβασε αυτόματα τα στοιχεία από αποδείξεις QR ή φωτογράφισε οποιαδήποτε απόδειξη για άμεση καταχώρηση.</p>
-                <p data-lang="en">Scan receipt QR codes or snap a photo of any paper receipt for fast, accurate expense capture.</p>
+                <h3 id="c2Title">🧾 Receipt &amp; QR Scanner</h3>
+                <p id="c2Desc">Scan receipt QR codes or snap a photo of any paper receipt for fast, on-device OCR expense capture.</p>
             </div>
             <div class="card">
-                <h3 data-lang="el">👨‍👩‍👧‍👦 Κοινά Εξοδολόγια &amp; Επιμερισμός</h3>
-                <h3 data-lang="en">👨‍👩‍👧‍👦 Shared Households &amp; Split</h3>
-                <p data-lang="el">Συγχρονισμός σε πραγματικό χρόνο για ζευγάρια, οικογένειες ή συγκατοίκους με αυτόματο υπολογισμό «ποιος χρωστάει σε ποιον».</p>
-                <p data-lang="en">Real-time sync for couples, families, or roommates with automatic balance &amp; settle-up calculations.</p>
+                <h3 id="c3Title">👨‍👩‍👧‍👦 Shared Households &amp; Split</h3>
+                <p id="c3Desc">Real-time sync for couples, families, or roommates with automatic balance &amp; settle-up calculations.</p>
             </div>
             <div class="card">
-                <h3 data-lang="el">🔔 Υπενθυμίσεις Πάγιων Λογαριασμών</h3>
-                <h3 data-lang="en">🔔 Recurring Bill Reminders</h3>
-                <p data-lang="el">Όρισε επαναλαμβανόμενες υπενθυμίσεις για ενοίκιο, ρεύμα, τηλέφωνο ή συνδρομές και κατέγραψέ τες με ένα πάτημα.</p>
-                <p data-lang="en">Schedule recurring alerts for rent, utilities, or subscriptions and record them with a single tap.</p>
+                <h3 id="c4Title">🔔 Recurring Bill Reminders</h3>
+                <p id="c4Desc">Schedule recurring alerts for rent, utilities, or subscriptions and record them with a single tap.</p>
             </div>
             <div class="card">
-                <h3 data-lang="el">📊 Προϋπολογισμός &amp; Εξαγωγή Excel/PDF</h3>
-                <h3 data-lang="en">📊 Category Budgets &amp; PDF/CSV Export</h3>
-                <p data-lang="el">Μηνιαία όρια ανά κατηγορία με έγχρωμη πρόοδο, διαγράμματα στατιστικών και εξαγωγή αναφορών για το αρχείο ή τον λογιστή σου.</p>
-                <p data-lang="en">Track monthly category limits with visual progress bars, charts, and clean Excel/CSV or PDF exports.</p>
+                <h3 id="c5Title">📊 Category Budgets &amp; PDF/CSV Export</h3>
+                <p id="c5Desc">Track monthly category limits with visual progress bars, charts, and clean Excel/CSV or PDF exports.</p>
             </div>
             <div class="card">
-                <h3 data-lang="el">🔒 Ιδιωτικότητα &amp; Ασφάλεια</h3>
-                <h3 data-lang="en">🔒 Privacy &amp; Security</h3>
-                <p data-lang="el">Ασφαλής αποθήκευση στο Google Cloud / Firebase χωρίς διαφημίσεις και χωρίς πώληση ή κοινοποίηση δεδομένων σε τρίτους.</p>
-                <p data-lang="en">Zero ads, zero data brokerage. Protected by Firebase Authentication and Zero-Trust Firestore security rules.</p>
+                <h3 id="c6Title">🔒 Privacy &amp; Security</h3>
+                <p id="c6Desc">Zero ads, zero data brokerage. Protected by Firebase Authentication and Zero-Trust Firestore security rules.</p>
             </div>
         </section>
 
         <footer>
             <p>
-                <a href="/privacy-policy.html"><span data-lang="el">Πολιτική Απορρήτου</span><span data-lang="en">Privacy Policy</span></a> •
-                <a href="/terms-of-service.html"><span data-lang="el">Όροι Χρήσης</span><span data-lang="en">Terms of Service</span></a> •
-                <a href="/delete-account.html"><span data-lang="el">Διαγραφή Λογαριασμού</span><span data-lang="en">Delete Account</span></a> •
+                <a href="/privacy-policy.html" data-internal-link="/privacy-policy.html" id="footPrivacy">Privacy Policy</a> •
+                <a href="/terms-of-service.html" data-internal-link="/terms-of-service.html" id="footTerms">Terms of Service</a> •
+                <a href="/delete-account.html" data-internal-link="/delete-account.html" id="footDelete">Delete Account</a> •
                 <a href="mailto:support@finsayapp.com">support@finsayapp.com</a>
             </p>
-            <p>&copy; 2026 Finsay (finsayapp.com). All rights reserved.</p>
+            <p id="footRights">&copy; 2026 Finsay (finsayapp.com). All rights reserved.</p>
         </footer>
     </div>
     <script>
-        function setLang(l) {
-            document.body.classList.toggle('en', l === 'en');
-            document.getElementById('btn-el').classList.toggle('active', l === 'el');
-            document.getElementById('btn-en').classList.toggle('active', l === 'en');
-            document.documentElement.lang = l;
-        }
+        (function () {
+            var SUPPORTED = ['en','el','es','fr','de','it','pt','nl','pl','ro'];
+            var I18N = {
+                en: {
+                    pageTitle: 'Finsay — Smart Expense & Household Budget Tracker',
+                    navPrivacy: 'Privacy Policy',
+                    navTerms: 'Terms of Service',
+                    navDelete: 'Delete Account',
+                    navContact: 'Contact',
+                    heroPill: 'Android App • Google Play • 10 Languages',
+                    heroTitle: 'Say it. Tracked.',
+                    heroDesc: 'Finsay is a smart personal and shared household expense tracker for Android. Log expenses in 2 seconds using voice commands, scan receipts and QR codes, split shared budgets in real time, and stay on top of recurring bills.',
+                    ctaSupport: 'Support: support@finsayapp.com',
+                    ctaPrivacy: 'Privacy Policy (GDPR)',
+                    c1Title: '🎙️ Multilingual Voice Logging',
+                    c1Desc: 'Simply speak your expense naturally in any of our 10 supported languages and Finsay automatically fills in the amount, category, and payment method.',
+                    c2Title: '🧾 Receipt & QR Scanner',
+                    c2Desc: 'Scan receipt QR codes or snap a photo of any paper receipt for fast, on-device OCR expense capture.',
+                    c3Title: '👨‍👩‍👧‍👦 Shared Households & Split',
+                    c3Desc: 'Real-time sync for couples, families, or roommates with automatic balance & settle-up calculations.',
+                    c4Title: '🔔 Recurring Bill Reminders',
+                    c4Desc: 'Schedule recurring alerts for rent, utilities, or subscriptions and record them with a single tap.',
+                    c5Title: '📊 Category Budgets & PDF/CSV Export',
+                    c5Desc: 'Track monthly category limits with visual progress bars, charts, and clean Excel/CSV or PDF exports.',
+                    c6Title: '🔒 Privacy & Security',
+                    c6Desc: 'Zero ads, zero data brokerage. Protected by Firebase Authentication and Zero-Trust Firestore security rules.',
+                    footRights: '© 2026 Finsay (finsayapp.com). All rights reserved.'
+                },
+                el: {
+                    pageTitle: 'Finsay — Έξυπνη Διαχείριση Προσωπικών & Οικογενειακών Εξόδων',
+                    navPrivacy: 'Πολιτική Απορρήτου',
+                    navTerms: 'Όροι Χρήσης',
+                    navDelete: 'Διαγραφή Λογαριασμού',
+                    navContact: 'Επικοινωνία',
+                    heroPill: 'Εφαρμογή Android • Google Play • 10 Γλώσσες',
+                    heroTitle: 'Πες το. Καταγράφηκε.',
+                    heroDesc: 'Το Finsay είναι η έξυπνη εφαρμογή διαχείρισης προσωπικών και κοινών οικογενειακών εξόδων για Android. Καταχώρησε έξοδα με τη φωνή σου σε 2 δευτερόλεπτα, σκάναρε αποδείξεις και QR, μοιράσου προϋπολογισμούς σε πραγματικό χρόνο και μην ξεχνάς κανέναν πάγιο λογαριασμό.',
+                    ctaSupport: 'Επικοινωνία: support@finsayapp.com',
+                    ctaPrivacy: 'Πολιτική Απορρήτου (GDPR)',
+                    c1Title: '🎙️ Πολύγλωσση Φωνητική Καταγραφή',
+                    c1Desc: 'Απλά πες το έξοδό σου φυσικά σε οποιαδήποτε από τις 10 υποστηριζόμενες γλώσσες και το Finsay συμπληρώνει αυτόματα ποσό, κατηγορία και τρόπο πληρωμής.',
+                    c2Title: '🧾 Σάρωση Αποδείξεων (QR & Κάμερα)',
+                    c2Desc: 'Διάβασε αυτόματα στοιχεία από αποδείξεις QR ή φωτογράφισε οποιαδήποτε απόδειξη με τοπικό OCR στη συσκευή σου.',
+                    c3Title: '👨‍👩‍👧‍👦 Κοινά Εξοδολόγια & Επιμερισμός',
+                    c3Desc: 'Συγχρονισμός σε πραγματικό χρόνο για ζευγάρια, οικογένειες ή συγκατοίκους με αυτόματο υπολογισμό «ποιος χρωστάει σε ποιον».',
+                    c4Title: '🔔 Υπενθυμίσεις Πάγιων Λογαριασμών',
+                    c4Desc: 'Όρισε επαναλαμβανόμενες υπενθυμίσεις για ενοίκιο, ρεύμα, τηλέφωνο ή συνδρομές και κατέγραψέ τες με ένα πάτημα.',
+                    c5Title: '📊 Προϋπολογισμός & Εξαγωγή Excel/PDF',
+                    c5Desc: 'Μηνιαία όρια ανά κατηγορία με έγχρωμη πρόοδο, διαγράμματα στατιστικών και καθαρή εξαγωγή Excel/CSV ή PDF.',
+                    c6Title: '🔒 Ιδιωτικότητα & Ασφάλεια',
+                    c6Desc: 'Μηδενικές διαφημίσεις, καμία πώληση δεδομένων. Προστασία με Firebase Authentication και κανόνες Zero-Trust Firestore.',
+                    footRights: '© 2026 Finsay (finsayapp.com). Με επιφύλαξη παντός δικαιώματος.'
+                },
+                es: {
+                    pageTitle: 'Finsay — Control Inteligente de Gastos y Presupuesto Familiar',
+                    navPrivacy: 'Privacidad',
+                    navTerms: 'Términos de Uso',
+                    navDelete: 'Eliminar Cuenta',
+                    navContact: 'Contacto',
+                    heroPill: 'App Android • Google Play • 10 Idiomas',
+                    heroTitle: 'Dilo. Registrado.',
+                    heroDesc: 'Finsay es el gestor inteligente de gastos personales y compartidos para Android. Registra gastos en 2 segundos con tu voz, escanea recibos y códigos QR, divide presupuestos en tiempo real y controla tus facturas recurrentes.',
+                    ctaSupport: 'Soporte: support@finsayapp.com',
+                    ctaPrivacy: 'Política de Privacidad (RGPD)',
+                    c1Title: '🎙️ Registro por Voz Multilingüe',
+                    c1Desc: 'Dicta tu gasto de forma natural en cualquiera de nuestros 10 idiomas y Finsay rellena automáticamente importe, categoría y método de pago.',
+                    c2Title: '🧾 Escáner de Recibos y QR',
+                    c2Desc: 'Escanea códigos QR o fotografía cualquier ticket para una captura rápida mediante OCR local en tu dispositivo.',
+                    c3Title: '👨‍👩‍👧‍👦 Hogares Compartidos y Reparto',
+                    c3Desc: 'Sincronización en tiempo real para parejas, familias o compañeros de piso con cálculo automático de saldos y liquidaciones.',
+                    c4Title: '🔔 Recordatorios de Facturas',
+                    c4Desc: 'Programa alertas recurrentes para alquiler, suministros o suscripciones y regístralas con un solo toque.',
+                    c5Title: '📊 Presupuestos y Exportación PDF/CSV',
+                    c5Desc: 'Controla límites mensuales por categoría con barras visuales, gráficos y exportaciones limpias en Excel/CSV o PDF.',
+                    c6Title: '🔒 Privacidad y Seguridad',
+                    c6Desc: 'Cero anuncios y sin venta de datos. Protegido con Firebase Authentication y reglas de seguridad Zero-Trust en Firestore.',
+                    footRights: '© 2026 Finsay (finsayapp.com). Todos los derechos reservados.'
+                },
+                fr: {
+                    pageTitle: 'Finsay — Gestion Intelligente des Dépenses et du Budget Familial',
+                    navPrivacy: 'Confidentialité',
+                    navTerms: 'Conditions d’utilisation',
+                    navDelete: 'Supprimer le compte',
+                    navContact: 'Contact',
+                    heroPill: 'Application Android • Google Play • 10 Langues',
+                    heroTitle: 'Dites-le. C’est noté.',
+                    heroDesc: 'Finsay est votre application intelligente de suivi des dépenses personnelles et partagées sur Android. Enregistrez une dépense en 2 secondes à la voix, scannez reçus et QR codes, partagez vos budgets en temps réel et suivez vos factures récurrentes.',
+                    ctaSupport: 'Support : support@finsayapp.com',
+                    ctaPrivacy: 'Politique de confidentialité (RGPD)',
+                    c1Title: '🎙️ Saisie Vocale Multilingue',
+                    c1Desc: 'Dictez naturellement votre dépense dans l’une de nos 10 langues : Finsay remplit automatiquement montant, catégorie et mode de paiement.',
+                    c2Title: '🧾 Scanner de Reçus & QR',
+                    c2Desc: 'Scannez les QR codes ou prenez en photo n’importe quel ticket pour une lecture OCR rapide et locale sur votre appareil.',
+                    c3Title: '👨‍👩‍👧‍👦 Budgets Partagés & Répartition',
+                    c3Desc: 'Synchronisation en temps réel pour couples, familles ou colocataires avec calcul automatique des soldes et remboursements.',
+                    c4Title: '🔔 Rappels de Factures Récurrentes',
+                    c4Desc: 'Planifiez des rappels pour le loyer, l’énergie ou vos abonnements et enregistrez-les en un seul geste.',
+                    c5Title: '📊 Budgets & Export PDF/CSV',
+                    c5Desc: 'Suivez vos plafonds mensuels par catégorie avec barres de progression, graphiques et exports propres en Excel/CSV ou PDF.',
+                    c6Title: '🔒 Confidentialité & Sécurité',
+                    c6Desc: 'Zéro publicité, zéro revente de données. Protégé par Firebase Authentication et des règles Zero-Trust Firestore.',
+                    footRights: '© 2026 Finsay (finsayapp.com). Tous droits réservés.'
+                },
+                de: {
+                    pageTitle: 'Finsay — Smarter Ausgaben- & Haushaltsbuch-Tracker',
+                    navPrivacy: 'Datenschutz',
+                    navTerms: 'Nutzungsbedingungen',
+                    navDelete: 'Konto löschen',
+                    navContact: 'Kontakt',
+                    heroPill: 'Android-App • Google Play • 10 Sprachen',
+                    heroTitle: 'Sag es. Erfasst.',
+                    heroDesc: 'Finsay ist dein smarter Begleiter für persönliche und gemeinsame Haushaltsausgaben auf Android. Erfasse Ausgaben in 2 Sekunden per Sprache, scanne Belege und QR-Codes, teile Budgets in Echtzeit und verpasse keine wiederkehrenden Rechnungen.',
+                    ctaSupport: 'Support: support@finsayapp.com',
+                    ctaPrivacy: 'Datenschutzerklärung (DSGVO)',
+                    c1Title: '🎙️ Mehrsprachige Spracheingabe',
+                    c1Desc: 'Sprich deine Ausgabe einfach in einer von 10 unterstützten Sprachen aus — Finsay füllt Betrag, Kategorie und Zahlungsart automatisch aus.',
+                    c2Title: '🧾 Beleg- & QR-Scanner',
+                    c2Desc: 'Scanne QR-Codes oder fotografiere jeden Kassenbon für schnelle, lokale OCR-Erkennung direkt auf dem Gerät.',
+                    c3Title: '👨‍👩‍👧‍👦 Geteilte Haushalte & Aufteilung',
+                    c3Desc: 'Echtzeit-Synchronisation für Paare, Familien oder WGs mit automatischer Berechnung, wer wem wie viel schuldet.',
+                    c4Title: '🔔 Wiederkehrende Rechnungen',
+                    c4Desc: 'Plane Erinnerungen für Miete, Strom oder Abos und buche sie mit einem einzigen Tippen.',
+                    c5Title: '📊 Kategorie-Budgets & PDF/CSV-Export',
+                    c5Desc: 'Behalte monatliche Limits mit Fortschrittsbalken, Diagrammen und klaren Excel/CSV- oder PDF-Exporten im Blick.',
+                    c6Title: '🔒 Datenschutz & Sicherheit',
+                    c6Desc: 'Keine Werbung, kein Datenverkauf. Geschützt durch Firebase Authentication und Zero-Trust-Firestore-Regeln.',
+                    footRights: '© 2026 Finsay (finsayapp.com). Alle Rechte vorbehalten.'
+                },
+                it: {
+                    pageTitle: 'Finsay — Gestione Intelligente di Spese e Budget Familiare',
+                    navPrivacy: 'Privacy',
+                    navTerms: 'Termini di Servizio',
+                    navDelete: 'Elimina Account',
+                    navContact: 'Contatti',
+                    heroPill: 'App Android • Google Play • 10 Lingue',
+                    heroTitle: 'Dillo. Registrato.',
+                    heroDesc: 'Finsay è l’app intelligente per gestire spese personali e domestiche su Android. Registra le spese in 2 secondi con la voce, scansiona scontrini e QR code, condividi budget in tempo reale e tieni sotto controllo le bollette ricorrenti.',
+                    ctaSupport: 'Supporto: support@finsayapp.com',
+                    ctaPrivacy: 'Informativa sulla Privacy (GDPR)',
+                    c1Title: '🎙️ Inserimento Vocale Multilingue',
+                    c1Desc: 'Pronuncia la tua spesa in modo naturale in una delle 10 lingue supportate e Finsay compila automaticamente importo, categoria e pagamento.',
+                    c2Title: '🧾 Scanner Scontrini e QR',
+                    c2Desc: 'Scansiona codici QR o fotografa qualsiasi scontrino cartaceo per un’acquisizione OCR rapida e locale sul dispositivo.',
+                    c3Title: '👨‍👩‍👧‍👦 Registri Condivisi e Ripartizione',
+                    c3Desc: 'Sincronizzazione in tempo reale per coppie, famiglie o coinquilini con calcolo automatico dei saldi e dei conguagli.',
+                    c4Title: '🔔 Promemoria Bollette Ricorrenti',
+                    c4Desc: 'Imposta avvisi ricorrenti per affitto, utenze o abbonamenti e registrali con un solo tocco.',
+                    c5Title: '📊 Budget per Categoria ed Export PDF/CSV',
+                    c5Desc: 'Monitora i limiti mensili con barre di avanzamento, grafici ed esportazioni pulite in Excel/CSV o PDF.',
+                    c6Title: '🔒 Privacy e Sicurezza',
+                    c6Desc: 'Zero pubblicità, nessuna vendita di dati. Protetto da Firebase Authentication e regole di sicurezza Zero-Trust Firestore.',
+                    footRights: '© 2026 Finsay (finsayapp.com). Tutti i diritti riservati.'
+                },
+                pt: {
+                    pageTitle: 'Finsay — Controlo Inteligente de Despesas e Orçamento Familiar',
+                    navPrivacy: 'Privacidade',
+                    navTerms: 'Termos de Serviço',
+                    navDelete: 'Eliminar Conta',
+                    navContact: 'Contacto',
+                    heroPill: 'App Android • Google Play • 10 Idiomas',
+                    heroTitle: 'Diga. Registado.',
+                    heroDesc: 'O Finsay é a aplicação inteligente para despesas pessoais e familiares em Android. Registe despesas em 2 segundos por voz, digitalize recibos e códigos QR, partilhe orçamentos em tempo real e nunca esqueça contas recorrentes.',
+                    ctaSupport: 'Suporte: support@finsayapp.com',
+                    ctaPrivacy: 'Política de Privacidade (RGPD/LGPD)',
+                    c1Title: '🎙️ Registo por Voz Multilingue',
+                    c1Desc: 'Fale naturalmente a sua despesa em qualquer um dos 10 idiomas suportados e o Finsay preenche automaticamente valor, categoria e pagamento.',
+                    c2Title: '🧾 Scanner de Recibos e QR',
+                    c2Desc: 'Leia códigos QR ou fotografe qualquer recibo em papel para captura rápida por OCR local no dispositivo.',
+                    c3Title: '👨‍👩‍👧‍👦 Livros Partilhados e Divisão',
+                    c3Desc: 'Sincronização em tempo real para casais, famílias ou colegas de casa com cálculo automático de saldos e acertos.',
+                    c4Title: '🔔 Lembretes de Contas Recorrentes',
+                    c4Desc: 'Agende alertas para renda, serviços ou subscrições e registe-as com apenas um toque.',
+                    c5Title: '📊 Orçamentos e Exportação PDF/CSV',
+                    c5Desc: 'Acompanhe limites mensais por categoria com barras de progresso, gráficos e exportações limpas em Excel/CSV ou PDF.',
+                    c6Title: '🔒 Privacidade e Segurança',
+                    c6Desc: 'Zero anúncios, sem venda de dados. Protegido por Firebase Authentication e regras de segurança Zero-Trust Firestore.',
+                    footRights: '© 2026 Finsay (finsayapp.com). Todos os direitos reservados.'
+                },
+                nl: {
+                    pageTitle: 'Finsay — Slimme Uitgaven- & Huishoudbudget-tracker',
+                    navPrivacy: 'Privacybeleid',
+                    navTerms: 'Gebruiksvoorwaarden',
+                    navDelete: 'Account verwijderen',
+                    navContact: 'Contact',
+                    heroPill: 'Android-app • Google Play • 10 Talen',
+                    heroTitle: 'Zeg het. Vastgelegd.',
+                    heroDesc: 'Finsay is een slimme app voor persoonlijke en gedeelde huishouduitgaven op Android. Leg uitgaven in 2 seconden vast met spraak, scan bonnen en QR-codes, deel budgetten in realtime en houd grip op terugkerende rekeningen.',
+                    ctaSupport: 'Support: support@finsayapp.com',
+                    ctaPrivacy: 'Privacybeleid (AVG)',
+                    c1Title: '🎙️ Meertalige Spraakinvoer',
+                    c1Desc: 'Spreek je uitgave natuurlijk in een van onze 10 ondersteunde talen uit en Finsay vult bedrag, categorie en betaalmethode automatisch in.',
+                    c2Title: '🧾 Bon- & QR-scanner',
+                    c2Desc: 'Scan QR-codes of maak een foto van een papieren bon voor snelle, lokale OCR-herkenning op je toestel.',
+                    c3Title: '👨‍👩‍👧‍👦 Gedeelde Huishoudens & Verdeling',
+                    c3Desc: 'Realtime synchronisatie voor koppels, gezinnen of huisgenoten met automatische berekening van saldi en verrekeningen.',
+                    c4Title: '🔔 Herinneringen voor Vaste Lasten',
+                    c4Desc: 'Plan terugkerende meldingen voor huur, energie of abonnementen en boek ze met één tik.',
+                    c5Title: '📊 Categoriebudgetten & PDF/CSV-export',
+                    c5Desc: 'Volg maandelijkse limieten per categorie met voortgangsbalken, grafieken en nette Excel/CSV- of PDF-exports.',
+                    c6Title: '🔒 Privacy & Beveiliging',
+                    c6Desc: 'Geen advertenties, geen dataverkoop. Beveiligd met Firebase Authentication en Zero-Trust Firestore-regels.',
+                    footRights: '© 2026 Finsay (finsayapp.com). Alle rechten voorbehouden.'
+                },
+                pl: {
+                    pageTitle: 'Finsay — Inteligentny Budżet Domowy i Śledzenie Wydatków',
+                    navPrivacy: 'Prywatność',
+                    navTerms: 'Regulamin',
+                    navDelete: 'Usuń konto',
+                    navContact: 'Kontakt',
+                    heroPill: 'Aplikacja Android • Google Play • 10 Języków',
+                    heroTitle: 'Powiedz. Zapisane.',
+                    heroDesc: 'Finsay to inteligentna aplikacja do zarządzania wydatkami osobistymi i wspólnym budżetem domowym na Androida. Dodawaj wydatki głosem w 2 sekundy, skanuj paragony i kody QR, współdziel budżety w czasie rzeczywistym i pamiętaj o stałych rachunkach.',
+                    ctaSupport: 'Pomoc: support@finsayapp.com',
+                    ctaPrivacy: 'Polityka prywatności (RODO)',
+                    c1Title: '🎙️ Wielojęzyczne Wpisy Głosowe',
+                    c1Desc: 'Wypowiedz wydatek naturalnie w jednym z 10 obsługiwanych języków, a Finsay automatycznie uzupełni kwotę, kategorię i metodę płatności.',
+                    c2Title: '🧾 Skaner Paragonów i QR',
+                    c2Desc: 'Skanuj kody QR lub zrób zdjęcie papierowego paragonu, aby szybko odczytać dane lokalnie za pomocą OCR.',
+                    c3Title: '👨‍👩‍👧‍👦 Wspólne Budżety i Rozliczenia',
+                    c3Desc: 'Synchronizacja w czasie rzeczywistym dla par, rodzin i współlokatorów z automatycznym wyliczaniem sald i rozliczeń.',
+                    c4Title: '🔔 Przypomnienia o Rachunkach',
+                    c4Desc: 'Ustaw cykliczne przypomnienia o czynszu, mediach lub subskrypcjach i zapisuj je jednym dotknięciem.',
+                    c5Title: '📊 Limity Kategorii i Eksport PDF/CSV',
+                    c5Desc: 'Kontroluj miesięczne limity dzięki paskom postępu, wykresom oraz przejrzystym eksportom Excel/CSV i PDF.',
+                    c6Title: '🔒 Prywatność i Bezpieczeństwo',
+                    c6Desc: 'Zero reklam, zero handlu danymi. Ochrona dzięki Firebase Authentication i regułom bezpieczeństwa Zero-Trust Firestore.',
+                    footRights: '© 2026 Finsay (finsayapp.com). Wszelkie prawa zastrzeżone.'
+                },
+                ro: {
+                    pageTitle: 'Finsay — Evidență Inteligentă a Cheltuielilor și Bugetului Familiei',
+                    navPrivacy: 'Confidențialitate',
+                    navTerms: 'Termeni de Utilizare',
+                    navDelete: 'Ștergere Cont',
+                    navContact: 'Contact',
+                    heroPill: 'Aplicație Android • Google Play • 10 Limbi',
+                    heroTitle: 'Spune-o. Înregistrat.',
+                    heroDesc: 'Finsay este aplicația inteligentă pentru gestionarea cheltuielilor personale și de familie pe Android. Adaugă cheltuieli în 2 secunde prin voce, scanează bonuri și coduri QR, împarte bugete în timp real și urmărește facturile recurente.',
+                    ctaSupport: 'Suport: support@finsayapp.com',
+                    ctaPrivacy: 'Politică de Confidențialitate (RGPD)',
+                    c1Title: '🎙️ Introducere Vocală Multilingvă',
+                    c1Desc: 'Rostește natural cheltuiala în oricare dintre cele 10 limbi acceptate, iar Finsay completează automat suma, categoria și metoda de plată.',
+                    c2Title: '🧾 Scaner de Bonuri și Coduri QR',
+                    c2Desc: 'Scanează coduri QR sau fotografiază orice bon pe hârtie pentru recunoaștere OCR rapidă, direct pe dispozitiv.',
+                    c3Title: '👨‍👩‍👧‍👦 Bugete Partajate și Decontare',
+                    c3Desc: 'Sincronizare în timp real pentru cupluri, familii sau colegi de apartament cu calcul automat al soldurilor.',
+                    c4Title: '🔔 Mementouri pentru Facturi Recurente',
+                    c4Desc: 'Programează alerte recurente pentru chirie, utilități sau abonamente și înregistrează-le dintr-o singură atingere.',
+                    c5Title: '📊 Bugete pe Categorii și Export PDF/CSV',
+                    c5Desc: 'Urmărește limitele lunare pe categorii cu bare vizuale, grafice și exporturi curate în Excel/CSV sau PDF.',
+                    c6Title: '🔒 Confidențialitate și Securitate',
+                    c6Desc: 'Zero reclame, zero vânzare de date. Protejat prin Firebase Authentication și reguli de securitate Zero-Trust Firestore.',
+                    footRights: '© 2026 Finsay (finsayapp.com). Toate drepturile rezervate.'
+                }
+            };
+
+            function detectLang() {
+                var params = new URLSearchParams(window.location.search);
+                var q = (params.get('lang') || '').toLowerCase().slice(0, 2);
+                if (SUPPORTED.indexOf(q) !== -1) return q;
+                try {
+                    var saved = (localStorage.getItem('finsay_lang') || '').toLowerCase().slice(0, 2);
+                    if (SUPPORTED.indexOf(saved) !== -1) return saved;
+                } catch (e) {}
+                var navLangs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || 'en'];
+                for (var i = 0; i < navLangs.length; i++) {
+                    var code = String(navLangs[i] || '').toLowerCase().slice(0, 2);
+                    if (SUPPORTED.indexOf(code) !== -1) return code;
+                }
+                return 'en';
+            }
+
+            function updateInternalLinks(lang) {
+                var links = document.querySelectorAll('a[data-internal-link]');
+                for (var i = 0; i < links.length; i++) {
+                    var base = links[i].getAttribute('data-internal-link');
+                    links[i].setAttribute('href', base + '?lang=' + encodeURIComponent(lang));
+                }
+            }
+
+            function applyLang(lang, pushUrl) {
+                if (SUPPORTED.indexOf(lang) === -1) lang = 'en';
+                var t = I18N[lang];
+                document.documentElement.lang = lang;
+                document.title = t.pageTitle;
+                document.getElementById('langSelect').value = lang;
+                document.getElementById('navPrivacy').textContent = t.navPrivacy;
+                document.getElementById('navTerms').textContent = t.navTerms;
+                document.getElementById('navDelete').textContent = t.navDelete;
+                document.getElementById('navContact').textContent = t.navContact;
+                document.getElementById('heroPill').textContent = t.heroPill;
+                document.getElementById('heroTitle').textContent = t.heroTitle;
+                document.getElementById('heroDesc').textContent = t.heroDesc;
+                document.getElementById('ctaSupport').textContent = t.ctaSupport;
+                document.getElementById('ctaPrivacy').textContent = t.ctaPrivacy;
+                document.getElementById('c1Title').textContent = t.c1Title;
+                document.getElementById('c1Desc').textContent = t.c1Desc;
+                document.getElementById('c2Title').textContent = t.c2Title;
+                document.getElementById('c2Desc').textContent = t.c2Desc;
+                document.getElementById('c3Title').textContent = t.c3Title;
+                document.getElementById('c3Desc').textContent = t.c3Desc;
+                document.getElementById('c4Title').textContent = t.c4Title;
+                document.getElementById('c4Desc').textContent = t.c4Desc;
+                document.getElementById('c5Title').textContent = t.c5Title;
+                document.getElementById('c5Desc').textContent = t.c5Desc;
+                document.getElementById('c6Title').textContent = t.c6Title;
+                document.getElementById('c6Desc').textContent = t.c6Desc;
+                document.getElementById('footPrivacy').textContent = t.navPrivacy;
+                document.getElementById('footTerms').textContent = t.navTerms;
+                document.getElementById('footDelete').textContent = t.navDelete;
+                document.getElementById('footRights').textContent = t.footRights;
+                updateInternalLinks(lang);
+                try { localStorage.setItem('finsay_lang', lang); } catch (e) {}
+                if (pushUrl && window.history && window.history.replaceState) {
+                    var url = new URL(window.location.href);
+                    url.searchParams.set('lang', lang);
+                    window.history.replaceState({}, '', url.toString());
+                }
+            }
+
+            var select = document.getElementById('langSelect');
+            select.addEventListener('change', function () {
+                applyLang(select.value, true);
+            });
+            applyLang(detectLang(), false);
+        })();
     </script>
 </body>
 </html>

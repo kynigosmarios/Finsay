@@ -386,7 +386,7 @@ fun UserProfileDialog(
                                         },
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Medium,
-                                        color = if (isPro) Amber700 else Emerald700
+                                        color = if (isPro) MaterialTheme.colorScheme.onSurfaceVariant else Emerald700
                                     )
                                 }
                             }
@@ -934,13 +934,13 @@ fun UserProfileDialog(
                         }
                     }
 
-                    // 3. Plan / Subscription Card
+                    // 3. Plan / Subscription Card (highlighted only for non-Pro users)
                     Surface(
                         shape = RoundedCornerShape(18.dp),
-                        color = if (isPro) Amber700.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                        color = if (isPro) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f) else Amber700.copy(alpha = 0.12f),
                         border = BorderStroke(
                             width = 1.dp,
-                            color = if (isPro) Amber700.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                            color = if (isPro) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f) else Amber700.copy(alpha = 0.5f)
                         ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -953,14 +953,14 @@ fun UserProfileDialog(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Surface(
                                         shape = CircleShape,
-                                        color = (if (isPro) Amber700 else MaterialTheme.colorScheme.outline).copy(alpha = 0.15f),
+                                        color = (if (isPro) MaterialTheme.colorScheme.outline else Amber700).copy(alpha = 0.15f),
                                         modifier = Modifier.size(38.dp)
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
                                                 imageVector = Icons.Default.Star,
                                                 contentDescription = null,
-                                                tint = if (isPro) Amber700 else MaterialTheme.colorScheme.outline,
+                                                tint = if (isPro) MaterialTheme.colorScheme.onSurfaceVariant else Amber700,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                         }
@@ -987,13 +987,13 @@ fun UserProfileDialog(
                                 if (isPro) {
                                     Surface(
                                         shape = RoundedCornerShape(6.dp),
-                                        color = Amber700.copy(alpha = 0.15f)
+                                        color = MaterialTheme.colorScheme.surfaceVariant
                                     ) {
                                         Text(
                                             text = Localization.tr(lang, "ACTIVE", "ΕΝΕΡΓΟ"),
-                                            color = Amber700,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             fontSize = 10.sp,
-                                            fontWeight = FontWeight.ExtraBold,
+                                            fontWeight = FontWeight.SemiBold,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                         )
                                     }

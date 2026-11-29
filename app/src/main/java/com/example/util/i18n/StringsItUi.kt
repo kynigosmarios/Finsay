@@ -89,6 +89,7 @@ internal object StringsItUi {
         "Delete \"%1\$s\" (%2\$s)?" to "Eliminare \"%1\$s\" (%2\$s)?",
         "Income" to "Entrata",
         "Expense" to "Spesa",
+        "Voice" to "Voce",
         "NET BALANCE" to "SALDO NETTO",
         "Within budget" to "Nel budget",
         "Over budget" to "Fuori budget",

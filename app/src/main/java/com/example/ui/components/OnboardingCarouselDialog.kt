@@ -537,10 +537,10 @@ private fun QuickStartStepCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = step.title,
-                        fontSize = 14.5.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
@@ -711,7 +711,7 @@ private fun TabGuideAccordionCard(
                     ) {
                         Text(
                             text = section.title,
-                            fontSize = 14.5.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -854,10 +854,10 @@ private fun SmartFeatureGuideCard(
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = feature.title,
-                    fontSize = 14.5.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )

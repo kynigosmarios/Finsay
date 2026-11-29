@@ -7,10 +7,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,17 +22,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -44,17 +41,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.example.data.entity.Expense
 import com.example.data.entity.FamilyMember
 import com.example.data.entity.Income
-import com.example.ui.theme.Emerald700
+import com.example.ui.theme.FinsayTextStyles
+import com.example.ui.theme.finsayColors
 import com.example.util.ExpenseReportExporter
 import com.example.util.LocalCurrencySymbol
 import com.example.util.Localization
@@ -62,6 +62,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExportReportDialog(
     expenses: List<Expense>,
@@ -75,6 +76,7 @@ fun ExportReportDialog(
     val lang = Localization.Language.fromCode(appLanguage)
     val currencySymbol = LocalCurrencySymbol.current
     val context = LocalContext.current
+    val colors = MaterialTheme.finsayColors
 
     // 0: Current Month, 1: Specific Single Day, 2: Custom Date Range, 3: All Time
     var selectedFilterIndex by remember { mutableIntStateOf(0) }
@@ -220,398 +222,398 @@ fun ExportReportDialog(
         ).show()
     }
 
-    Dialog(onDismissRequest = onDismiss) {
-        SmoothDialogContent {
-        Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+    FinsayBottomSheet(
+        onDismissRequest = onDismiss,
+        title = Localization.tr(lang, "Export Report", "Εξαγωγή Αναφοράς"),
+        subtitle = periodTitle,
+        closeContentDescription = Localization.close(lang)
+    ) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(8.dp)
-                .testTag("export_report_dialog")
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .testTag("export_report_dialog"),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp)
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally
+            // Period Selection: Clean 2x2 Pill Grid
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterPill(
+                        title = Localization.tr(lang, "This Month", "Τρέχων Μήνας"),
+                        isSelected = selectedFilterIndex == 0,
+                        modifier = Modifier.weight(1f),
+                        onClick = { selectedFilterIndex = 0 }
+                    )
+                    FilterPill(
+                        title = Localization.tr(lang, "Single Day", "Συγκεκριμένη Ημέρα"),
+                        isSelected = selectedFilterIndex == 1,
+                        modifier = Modifier.weight(1f),
+                        onClick = { selectedFilterIndex = 1 }
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterPill(
+                        title = Localization.tr(lang, "Date Range", "Χρονικό Διάστημα"),
+                        isSelected = selectedFilterIndex == 2,
+                        modifier = Modifier.weight(1f),
+                        onClick = { selectedFilterIndex = 2 }
+                    )
+                    FilterPill(
+                        title = Localization.tr(lang, "All Time", "Όλα τα Έξοδα"),
+                        isSelected = selectedFilterIndex == 3,
+                        modifier = Modifier.weight(1f),
+                        onClick = { selectedFilterIndex = 3 }
+                    )
+                }
+            }
+
+            // Sub-selectors for Single Day or Date Range
+            AnimatedVisibility(
+                visible = selectedFilterIndex == 1,
+                enter = FinsayMotion.ExpandEnter,
+                exit = FinsayMotion.ShrinkExit
             ) {
-                // Header
+                Column {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = colors.elevatedSurface,
+                        border = BorderStroke(1.dp, colors.hairlineBorder),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { showSingleDatePicker() }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CalendarMonth,
+                                    contentDescription = null,
+                                    tint = colors.brand,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = Localization.tr(lang, "Select day:", "Επιλογή ημέρας:"),
+                                    fontSize = 12.5.sp,
+                                    color = colors.textSecondary
+                                )
+                            }
+                            Text(
+                                text = dateSdf.format(selectedSingleDayTimestamp),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.brand
+                            )
+                        }
+                    }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = selectedFilterIndex == 2,
+                enter = FinsayMotion.ExpandEnter,
+                exit = FinsayMotion.ShrinkExit
+            ) {
+                Column {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = colors.elevatedSurface,
+                            border = BorderStroke(1.dp, colors.hairlineBorder),
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 52.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable { showRangeStartDatePicker() }
+                        ) {
+                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                                Text(
+                                    text = Localization.tr(lang, "From", "Από"),
+                                    fontSize = 11.sp,
+                                    color = colors.textSecondary
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = dateSdf.format(rangeStartTimestamp),
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.brand
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = colors.elevatedSurface,
+                            border = BorderStroke(1.dp, colors.hairlineBorder),
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 52.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable { showRangeEndDatePicker() }
+                        ) {
+                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                                Text(
+                                    text = Localization.tr(lang, "To", "Έως"),
+                                    fontSize = 11.sp,
+                                    color = colors.textSecondary
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = dateSdf.format(rangeEndTimestamp),
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.brand
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Stats Preview Card
+            FinsayCard(
+                shape = RoundedCornerShape(18.dp),
+                containerColor = colors.subtleSurface,
+                contentPadding = PaddingValues(14.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Emerald700.copy(alpha = 0.15f),
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.TableChart,
-                                    contentDescription = null,
-                                    tint = Emerald700,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = Localization.tr(lang, "Export Report", "Εξαγωγή Αναφοράς"),
-                            fontSize = 17.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = Localization.close(lang))
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Period Selection: Grid of 4 options
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        // Option 0: Current Month
-                        FilterPill(
-                            title = Localization.tr(lang, "This Month", "Τρέχων Μήνας"),
-                            isSelected = selectedFilterIndex == 0,
-                            modifier = Modifier.weight(1f),
-                            onClick = { selectedFilterIndex = 0 }
-                        )
-
-                        // Option 1: Single Day
-                        FilterPill(
-                            title = Localization.tr(lang, "Single Day", "Συγκεκριμένη Ημέρα"),
-                            isSelected = selectedFilterIndex == 1,
-                            modifier = Modifier.weight(1f),
-                            onClick = { selectedFilterIndex = 1 }
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        // Option 2: Custom Range
-                        FilterPill(
-                            title = Localization.tr(lang, "Date Range", "Χρονικό Διάστημα"),
-                            isSelected = selectedFilterIndex == 2,
-                            modifier = Modifier.weight(1f),
-                            onClick = { selectedFilterIndex = 2 }
-                        )
-
-                        // Option 3: All
-                        FilterPill(
-                            title = Localization.tr(lang, "All Time", "Όλα τα Έξοδα"),
-                            isSelected = selectedFilterIndex == 3,
-                            modifier = Modifier.weight(1f),
-                            onClick = { selectedFilterIndex = 3 }
-                        )
-                    }
-                }
-
-                // Sub-selectors for Single Day or Date Range
-                AnimatedVisibility(
-                    visible = selectedFilterIndex == 1,
-                    enter = FinsayMotion.ExpandEnter,
-                    exit = FinsayMotion.ShrinkExit
-                ) {
-                    Column {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { showSingleDatePicker() }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = Emerald700, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = Localization.tr(lang, "Select day:", "Επιλογή ημέρας:"),
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Text(
-                                    text = dateSdf.format(selectedSingleDayTimestamp),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Emerald700
-                                )
-                            }
-                        }
-                    }
-                }
-                AnimatedVisibility(
-                    visible = selectedFilterIndex == 2,
-                    enter = FinsayMotion.ExpandEnter,
-                    exit = FinsayMotion.ShrinkExit
-                ) {
-                    Column {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            // From
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable { showRangeStartDatePicker() }
-                            ) {
-                                Column(modifier = Modifier.padding(10.dp)) {
-                                    Text(
-                                        text = Localization.tr(lang, "From", "Από"),
-                                        fontSize = 10.5.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = dateSdf.format(rangeStartTimestamp),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Emerald700
-                                    )
-                                }
-                            }
-
-                            // To
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable { showRangeEndDatePicker() }
-                            ) {
-                                Column(modifier = Modifier.padding(10.dp)) {
-                                    Text(
-                                        text = Localization.tr(lang, "To", "Έως"),
-                                        fontSize = 10.5.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = dateSdf.format(rangeEndTimestamp),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Emerald700
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Stats Preview Card
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(text = Localization.tr(lang, "Period:", "Περίοδος:"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(text = periodTitle, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(text = Localization.trFormat(lang, "Expenses (%1\$d):", "Έξοδα (%1\$d):", targetExpenses.size), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(
-                                text = "${String.format(Locale.US, "%.2f", totalAmount)} $currencySymbol",
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFFDC2626)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(5.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(text = Localization.trFormat(lang, "Incomes (%1\$d):", "Έσοδα (%1\$d):", targetIncomes.size), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(
-                                text = "+${String.format(Locale.US, "%.2f", totalIncomeAmount)} $currencySymbol",
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Emerald700
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        val netColor = if (netBalance >= 0.0) Emerald700 else Color(0xFFDC2626)
-                        val netSign = if (netBalance > 0.0) "+" else ""
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(text = Localization.tr(lang, "Net Balance:", "Καθαρό Υπόλοιπο:"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = netColor)
-                            Text(
-                                text = "$netSign${String.format(Locale.US, "%.2f", netBalance)} $currencySymbol",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Black,
-                                color = netColor
-                            )
-                        }
-                        if (members.size > 1 && targetExpenses.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = Localization.tr(lang, "Includes member Settle-Up breakdown & transfers", "Περιλαμβάνει εκκαθάριση μελών & προτεινόμενες μεταφορές"),
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                val exportStartMs = when (selectedFilterIndex) {
-                    1 -> selectedSingleDayTimestamp
-                    2 -> rangeStartTimestamp
-                    else -> null
-                }
-                val exportEndMs = when (selectedFilterIndex) {
-                    1 -> selectedSingleDayTimestamp
-                    2 -> rangeEndTimestamp
-                    else -> null
-                }
-
-                // Action Button 1: Full Excel Export
-                Button(
-                    onClick = {
-                        ExpenseReportExporter.exportExcel(
-                            context = context,
-                            expenses = targetExpenses,
-                            periodTitle = periodTitle,
-                            startDateMillis = exportStartMs,
-                            endDateMillis = exportEndMs,
-                            incomes = targetIncomes,
-                            members = members,
-                            currencySymbol = currencySymbol,
-                            householdName = Localization.translateHouseholdName(householdName, lang),
-                            lang = lang
-                        )
-                        onDismiss()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Emerald700, contentColor = Color.White),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("export_excel_action_button")
-                ) {
-                    Icon(Icons.Default.TableChart, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = Localization.tr(lang, "Export to Excel (.xls)", "Εξαγωγή σε Excel (.xls)"),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        color = Color.White
+                        text = Localization.tr(lang, "Period:", "Περίοδος:"),
+                        fontSize = 12.5.sp,
+                        color = colors.textSecondary
+                    )
+                    Text(
+                        text = periodTitle,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = Localization.trFormat(lang, "Expenses (%1\$d):", "Έξοδα (%1\$d):", targetExpenses.size),
+                        fontSize = 12.5.sp,
+                        color = colors.textSecondary
+                    )
+                    FinsayAmountText(
+                        amount = totalAmount,
+                        currencySymbol = currencySymbol,
+                        style = FinsayTextStyles.rowAmount.copy(fontSize = 13.5.sp),
+                        color = colors.expense
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = Localization.trFormat(lang, "Incomes (%1\$d):", "Έσοδα (%1\$d):", targetIncomes.size),
+                        fontSize = 12.5.sp,
+                        color = colors.textSecondary
+                    )
+                    FinsayAmountText(
+                        amount = totalIncomeAmount,
+                        currencySymbol = currencySymbol,
+                        prefix = "+",
+                        style = FinsayTextStyles.rowAmount.copy(fontSize = 13.5.sp),
+                        color = colors.income
                     )
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
-
-                // Action Button 2: Full PDF Export
-                Button(
-                    onClick = {
-                        ExpenseReportExporter.exportPdf(
-                            context = context,
-                            expenses = targetExpenses,
-                            periodTitle = periodTitle,
-                            startDateMillis = exportStartMs,
-                            endDateMillis = exportEndMs,
-                            incomes = targetIncomes,
-                            members = members,
-                            currencySymbol = currencySymbol,
-                            householdName = Localization.translateHouseholdName(householdName, lang),
-                            lang = lang
-                        )
-                        onDismiss()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626), contentColor = Color.White),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("export_pdf_action_button")
-                ) {
-                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = Localization.tr(lang, "Export to PDF (.pdf)", "Εξαγωγή σε PDF (.pdf)"),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        color = Color.White
-                    )
-                }
-
+                FinsayInsetDivider()
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Action Button 3: Full CSV Export
-                OutlinedButton(
-                    onClick = {
-                        ExpenseReportExporter.exportCsv(
-                            context = context,
-                            expenses = targetExpenses,
-                            periodTitle = periodTitle,
-                            startDateMillis = exportStartMs,
-                            endDateMillis = exportEndMs,
-                            incomes = targetIncomes,
-                            members = members,
-                            currencySymbol = currencySymbol,
-                            householdName = Localization.translateHouseholdName(householdName, lang),
-                            lang = lang
-                        )
-                        onDismiss()
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Emerald700.copy(alpha = 0.5f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(46.dp)
-                        .testTag("export_csv_action_button")
+                val netColor = if (netBalance >= 0.0) colors.income else colors.expense
+                val netPrefix = if (netBalance > 0.0) "+" else ""
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.TableChart, contentDescription = null, tint = Emerald700, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = Localization.tr(lang, "Export to CSV (.csv)", "Εξαγωγή σε CSV (.csv)"),
-                        fontWeight = FontWeight.Bold,
+                        text = Localization.tr(lang, "Net Balance:", "Καθαρό Υπόλοιπο:"),
                         fontSize = 13.5.sp,
-                        color = Emerald700
+                        fontWeight = FontWeight.Bold,
+                        color = colors.textPrimary
+                    )
+                    FinsayAmountText(
+                        amount = netBalance,
+                        currencySymbol = currencySymbol,
+                        prefix = netPrefix,
+                        style = FinsayTextStyles.kpiAmount.copy(fontSize = 16.sp),
+                        color = netColor
+                    )
+                }
+
+                if (members.size > 1 && targetExpenses.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = Localization.tr(lang, "Includes member Settle-Up breakdown & transfers", "Περιλαμβάνει εκκαθάριση μελών & προτεινόμενες μεταφορές"),
+                        fontSize = 11.sp,
+                        color = colors.textSecondary
                     )
                 }
             }
-        }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            val exportStartMs = when (selectedFilterIndex) {
+                1 -> selectedSingleDayTimestamp
+                2 -> rangeStartTimestamp
+                else -> null
+            }
+            val exportEndMs = when (selectedFilterIndex) {
+                1 -> selectedSingleDayTimestamp
+                2 -> rangeEndTimestamp
+                else -> null
+            }
+
+            // Action Button 1: Full Excel Export
+            Button(
+                onClick = {
+                    ExpenseReportExporter.exportExcel(
+                        context = context,
+                        expenses = targetExpenses,
+                        periodTitle = periodTitle,
+                        startDateMillis = exportStartMs,
+                        endDateMillis = exportEndMs,
+                        incomes = targetIncomes,
+                        members = members,
+                        currencySymbol = currencySymbol,
+                        householdName = Localization.translateHouseholdName(householdName, lang),
+                        lang = lang
+                    )
+                    onDismiss()
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = colors.brand, contentColor = Color.White),
+                shape = CircleShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .testTag("export_excel_action_button")
+            ) {
+                Icon(Icons.Rounded.TableChart, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = Localization.tr(lang, "Export to Excel (.xls)", "Εξαγωγή σε Excel (.xls)"),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = Color.White
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Action Button 2: Full PDF Export
+            Button(
+                onClick = {
+                    ExpenseReportExporter.exportPdf(
+                        context = context,
+                        expenses = targetExpenses,
+                        periodTitle = periodTitle,
+                        startDateMillis = exportStartMs,
+                        endDateMillis = exportEndMs,
+                        incomes = targetIncomes,
+                        members = members,
+                        currencySymbol = currencySymbol,
+                        householdName = Localization.translateHouseholdName(householdName, lang),
+                        lang = lang
+                    )
+                    onDismiss()
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = colors.expense, contentColor = Color.White),
+                shape = CircleShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .testTag("export_pdf_action_button")
+            ) {
+                Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = Localization.tr(lang, "Export to PDF (.pdf)", "Εξαγωγή σε PDF (.pdf)"),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = Color.White
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Action Button 3: Full CSV Export
+            OutlinedButton(
+                onClick = {
+                    ExpenseReportExporter.exportCsv(
+                        context = context,
+                        expenses = targetExpenses,
+                        periodTitle = periodTitle,
+                        startDateMillis = exportStartMs,
+                        endDateMillis = exportEndMs,
+                        incomes = targetIncomes,
+                        members = members,
+                        currencySymbol = currencySymbol,
+                        householdName = Localization.translateHouseholdName(householdName, lang),
+                        lang = lang
+                    )
+                    onDismiss()
+                },
+                shape = CircleShape,
+                border = BorderStroke(1.dp, colors.brand.copy(alpha = 0.45f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("export_csv_action_button")
+            ) {
+                Icon(Icons.Rounded.TableChart, contentDescription = null, tint = colors.brand, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = Localization.tr(lang, "Export to CSV (.csv)", "Εξαγωγή σε CSV (.csv)"),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.5.sp,
+                    color = colors.brand
+                )
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
         }
     }
 }
@@ -623,37 +625,41 @@ private fun FilterPill(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.finsayColors
     val containerColor by animateColorAsState(
-        targetValue = if (isSelected) Emerald700 else MaterialTheme.colorScheme.surfaceVariant,
-        animationSpec = tween(200),
+        targetValue = if (isSelected) colors.brand else colors.elevatedSurface,
+        animationSpec = tween(180),
         label = "export_pill_bg"
     )
     val borderColor by animateColorAsState(
-        targetValue = if (isSelected) Emerald700 else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-        animationSpec = tween(200),
+        targetValue = if (isSelected) colors.brand else colors.hairlineBorder,
+        animationSpec = tween(180),
         label = "export_pill_border"
     )
     val textColor by animateColorAsState(
-        targetValue = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface,
-        animationSpec = tween(200),
+        targetValue = if (isSelected) Color.White else colors.textPrimary,
+        animationSpec = tween(180),
         label = "export_pill_text"
     )
 
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = CircleShape,
         color = containerColor,
         border = BorderStroke(1.dp, borderColor),
-        modifier = modifier.clickable { onClick() }
+        modifier = modifier
+            .defaultMinSize(minHeight = 42.dp)
+            .clip(CircleShape)
+            .clickable { onClick() }
     ) {
         Text(
             text = title,
-            fontSize = 11.5.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            fontSize = 12.sp,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
             color = textColor,
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.padding(vertical = 10.dp, horizontal = 10.dp),
+            textAlign = TextAlign.Center,
             maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

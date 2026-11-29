@@ -89,6 +89,7 @@ internal object StringsNlUi {
         "Delete \"%1\$s\" (%2\$s)?" to "\"%1\$s\" (%2\$s) verwijderen?",
         "Income" to "Inkomst",
         "Expense" to "Uitgave",
+        "Voice" to "Spraak",
         "NET BALANCE" to "NETTOSALDO",
         "Within budget" to "Binnen budget",
         "Over budget" to "Over budget",

@@ -89,6 +89,7 @@ internal object StringsDeUi {
         "Delete \"%1\$s\" (%2\$s)?" to "\"%1\$s\" (%2\$s) löschen?",
         "Income" to "Einnahme",
         "Expense" to "Ausgabe",
+        "Voice" to "Sprache",
         "NET BALANCE" to "NETTOSALDO",
         "Within budget" to "Im Budget",
         "Over budget" to "Über Budget",

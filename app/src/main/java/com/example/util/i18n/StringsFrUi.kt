@@ -89,6 +89,7 @@ internal object StringsFrUi {
         "Delete \"%1\$s\" (%2\$s)?" to "Supprimer \"%1\$s\" (%2\$s) ?",
         "Income" to "Revenu",
         "Expense" to "Dépense",
+        "Voice" to "Voix",
         "NET BALANCE" to "SOLDE NET",
         "Within budget" to "Dans le budget",
         "Over budget" to "Hors budget",

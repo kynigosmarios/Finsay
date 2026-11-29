@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -149,10 +150,10 @@ import com.example.ui.components.SavingsGoalDialog
 import com.example.ui.components.SavingsGoalsManagerDialog
 import com.example.ui.components.TileSettingsDialog
 import com.example.ui.components.UserProfileDialog
+import com.example.ui.components.FinsayCustomIcons
 import com.example.ui.components.VoiceConfirmationDialog
 import com.example.ui.components.VoiceInputDialog
 import com.example.ui.components.VoiceListeningOverlay
-import com.example.ui.components.VoiceMicButton
 import com.example.ui.components.WelcomeOnboardingCarouselDialog
 import com.example.ui.theme.Amber700
 import com.example.ui.theme.Emerald100
@@ -631,130 +632,100 @@ fun MainScreen(
                     }
                 )
 
-                val navItemColors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = if (isDarkTheme) Color(0xFF10B981) else Color(0xFF065F46),
-                    selectedTextColor = if (isDarkTheme) Color(0xFF34D399) else Color(0xFF065F46),
-                    indicatorColor = if (isDarkTheme) Color(0xFF064E3B).copy(alpha = 0.6f) else Color(0xFFD1FAE5),
-                    unselectedIconColor = if (isDarkTheme) Color(0xFF94A3B8) else Color(0xFF475569),
-                    unselectedTextColor = if (isDarkTheme) Color(0xFF94A3B8) else Color(0xFF64748B)
-                )
+                val navSelectedIconColor = if (isDarkTheme) Color(0xFF10B981) else Color(0xFF065F46)
+                val navSelectedTextColor = if (isDarkTheme) Color(0xFF34D399) else Color(0xFF065F46)
+                val navIndicatorColor = if (isDarkTheme) Color(0xFF064E3B).copy(alpha = 0.65f) else Color(0xFFD1FAE5)
+                val navUnselectedIconColor = if (isDarkTheme) Color(0xFF94A3B8) else Color(0xFF475569)
+                val navUnselectedTextColor = if (isDarkTheme) Color(0xFF94A3B8) else Color(0xFF64748B)
+                val navContainerColor = if (isDarkTheme) Color(0xFF0F172A) else Color(0xFFF1F5F2)
 
-                // Navigation Bar
-                NavigationBar(
-                    containerColor = if (isDarkTheme) Color(0xFF0F172A) else Color(0xFFF1F5F2),
+                // Modern Bottom Navigation Bar sized cleanly for 25dp thin-line designer icons
+                Surface(
+                    color = navContainerColor,
                     tonalElevation = 4.dp,
-                    modifier = Modifier.border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
-                    )
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+                        )
                 ) {
-                    NavigationBarItem(
-                        selected = activeSubPage == null && currentTab == 0,
-                        onClick = {
-                            if (activeSubPage == InAppSubPage.HOUSEHOLDS) viewModel.clearVerifiedUserLookupState()
-                            viewModel.dismissAllSubPages()
-                            currentTab = 0
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = if (activeSubPage == null && currentTab == 0) Icons.Default.Receipt else Icons.Outlined.Receipt,
-                                contentDescription = com.example.util.Localization.tabExpenses(lang)
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = com.example.util.Localization.tabExpenses(lang),
-                                fontSize = 10.5.sp,
-                                fontWeight = if (activeSubPage == null && currentTab == 0) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                            )
-                        },
-                        colors = navItemColors,
-                        modifier = Modifier.testTag("tab_expenses")
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 6.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val navItems = listOf(
+                            Triple(
+                                0,
+                                com.example.util.Localization.tabExpenses(lang),
+                                Pair(FinsayCustomIcons.NavHomeSelected, FinsayCustomIcons.NavHomeUnselected)
+                            ) to "tab_expenses",
+                            Triple(
+                                1,
+                                com.example.util.Localization.tabAnalytics(lang),
+                                Pair(FinsayCustomIcons.NavStatsSelected, FinsayCustomIcons.NavStatsUnselected)
+                            ) to "tab_analytics",
+                            Triple(
+                                2,
+                                com.example.util.Localization.tabMembers(lang),
+                                Pair(FinsayCustomIcons.NavMembersSelected, FinsayCustomIcons.NavMembersUnselected)
+                            ) to "tab_members",
+                            Triple(
+                                3,
+                                com.example.util.Localization.tabCategories(lang),
+                                Pair(FinsayCustomIcons.NavCategoriesSelected, FinsayCustomIcons.NavCategoriesUnselected)
+                            ) to "tab_categories"
+                        )
 
-                    NavigationBarItem(
-                        selected = activeSubPage == null && currentTab == 1,
-                        onClick = {
-                            if (activeSubPage == InAppSubPage.HOUSEHOLDS) viewModel.clearVerifiedUserLookupState()
-                            viewModel.dismissAllSubPages()
-                            currentTab = 1
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = if (activeSubPage == null && currentTab == 1) Icons.Default.PieChart else Icons.Outlined.PieChart,
-                                contentDescription = com.example.util.Localization.tabAnalytics(lang)
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = com.example.util.Localization.tabAnalytics(lang),
-                                fontSize = 10.5.sp,
-                                fontWeight = if (activeSubPage == null && currentTab == 1) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                            )
-                        },
-                        colors = navItemColors,
-                        modifier = Modifier.testTag("tab_analytics")
-                    )
+                        navItems.forEach { (item, tag) ->
+                            val (tabIdx, labelText, iconPair) = item
+                            val isSelected = activeSubPage == null && currentTab == tabIdx
 
-                    NavigationBarItem(
-                        selected = activeSubPage == null && currentTab == 2,
-                        onClick = {
-                            if (activeSubPage == InAppSubPage.HOUSEHOLDS) viewModel.clearVerifiedUserLookupState()
-                            viewModel.dismissAllSubPages()
-                            currentTab = 2
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = if (activeSubPage == null && currentTab == 2) Icons.Default.Group else Icons.Outlined.Group,
-                                contentDescription = com.example.util.Localization.tabMembers(lang)
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = com.example.util.Localization.tabMembers(lang),
-                                fontSize = 10.5.sp,
-                                fontWeight = if (activeSubPage == null && currentTab == 2) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                            )
-                        },
-                        colors = navItemColors,
-                        modifier = Modifier.testTag("tab_members")
-                    )
-
-                    NavigationBarItem(
-                        selected = activeSubPage == null && currentTab == 3,
-                        onClick = {
-                            if (activeSubPage == InAppSubPage.HOUSEHOLDS) viewModel.clearVerifiedUserLookupState()
-                            viewModel.dismissAllSubPages()
-                            currentTab = 3
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = if (activeSubPage == null && currentTab == 3) Icons.Default.Category else Icons.Outlined.Category,
-                                contentDescription = com.example.util.Localization.tabCategories(lang)
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = com.example.util.Localization.tabCategories(lang),
-                                fontSize = 10.5.sp,
-                                fontWeight = if (activeSubPage == null && currentTab == 3) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                            )
-                        },
-                        colors = navItemColors,
-                        modifier = Modifier.testTag("tab_categories")
-                    )
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable {
+                                        if (activeSubPage == InAppSubPage.HOUSEHOLDS) viewModel.clearVerifiedUserLookupState()
+                                        viewModel.dismissAllSubPages()
+                                        currentTab = tabIdx
+                                    }
+                                    .padding(vertical = 2.dp)
+                                    .testTag(tag),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(width = 56.dp, height = 32.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isSelected) navIndicatorColor else Color.Transparent),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = if (isSelected) iconPair.first else iconPair.second,
+                                        contentDescription = labelText,
+                                        tint = if (isSelected) navSelectedIconColor else navUnselectedIconColor,
+                                        modifier = Modifier.size(25.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(3.dp))
+                                Text(
+                                    text = labelText,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) navSelectedTextColor else navUnselectedTextColor,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -907,6 +878,7 @@ fun MainScreen(
                         onClearSpecialFilter = { viewModel.clearSpecialDrillDownFilter() },
                         onAddManualExpense = { viewModel.openManualExpenseDialog() },
                         onAddManualIncome = { viewModel.openManualIncomeDialog() },
+                        onScanReceipt = { viewModel.openReceiptScanDialog() },
                         onVoiceExpense = { viewModel.openVoiceInputDialog() },
                         onEditExpense = { viewModel.openManualExpenseDialog(it) },
                         onDeleteExpense = { viewModel.deleteExpense(it) },
@@ -1191,7 +1163,7 @@ fun MainScreen(
             }
             }
 
-            // 5-second Undo deletion floating banner (placed left of VoiceMicButton to prevent overlap)
+            // 5-second Undo deletion floating banner
             UndoDeletionBanner(
                 pendingUndo = pendingUndoDeletion,
                 currencySymbol = currencySymbol,
@@ -1200,30 +1172,9 @@ fun MainScreen(
                 onDismiss = { viewModel.dismissUndoDeletion() },
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 12.dp, end = 84.dp, bottom = 16.dp)
+                    .padding(start = 12.dp, end = 12.dp, bottom = 16.dp)
                     .zIndex(5f)
             )
-
-            // Floating Voice Mic Button positioned identically to Scaffold's FAB, underneath BurgerMenuDrawer
-            AnimatedVisibility(
-                visible = activeSubPage == null,
-                enter = scaleIn(
-                    initialScale = 0.82f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMedium
-                    )
-                ) + fadeIn(tween(160)),
-                exit = scaleOut(targetScale = 0.82f, animationSpec = tween(120)) + fadeOut(tween(120)),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 16.dp)
-            ) {
-                VoiceMicButton(
-                    isListening = isListening,
-                    onMicClick = { viewModel.openVoiceInputDialog() }
-                )
-            }
 
             // Burger Menu Drawer: slides right-to-left over ALL height between TopBar and BottomBar (covering HouseholdActiveBar & Mic)
             BurgerMenuDrawer(

@@ -1,17 +1,27 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -23,16 +33,19 @@ import com.example.data.entity.RecurringExpense
 import com.example.data.entity.SavingsGoal
 import com.example.data.entity.getPayerShares
 import com.example.ui.components.BudgetAlertsCard
+import com.example.ui.theme.finsayColors
 import com.example.util.AnalyticsExpenseFilterHelper
 import com.example.util.AnalyticsSpecialFilter
 import com.example.util.GreekVoiceParser
 import com.example.util.HomeDrillDownRequest
 import com.example.util.Localization
 import com.example.util.SavingsGoalExpenseLinkHelper
+import com.example.util.SettleUpCalculator
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 
 private data class SpendCalculationResult(
     val individualSpendMap: Map<FamilyMember, Double>,
@@ -401,204 +414,345 @@ fun AnalyticsScreen(
         periodExpenses.any { SavingsGoalExpenseLinkHelper.isGoalDepositExpense(it) }
     }
 
-    LazyColumn(
+    val (exceededBudgetsCount, warningBudgetsCount, budgetedCategoriesCount) = remember(periodExpenses, categories) {
+        val nowCal = Calendar.getInstance()
+        val curYear = nowCal.get(Calendar.YEAR)
+        val curMonth = nowCal.get(Calendar.MONTH)
+        val expCal = Calendar.getInstance()
+        val currentMonthPeriodExpenses = periodExpenses.filter {
+            expCal.timeInMillis = it.timestamp
+            expCal.get(Calendar.YEAR) == curYear && expCal.get(Calendar.MONTH) == curMonth
+        }
+        val budgeted = categories.filter { it.monthlyBudget > 0.0 }
+        var exceeded = 0
+        var warning = 0
+        budgeted.forEach { cat ->
+            val spent = currentMonthPeriodExpenses.filter { it.categoryId == cat.id }.sumOf { it.amount }
+            val budget = cat.monthlyBudget
+            val pct = (spent / budget).toFloat()
+            val isExact = abs(spent - budget) < 0.05 || (pct >= 0.999f && pct <= 1.001f)
+            val isExceeded = spent > budget + 0.05
+            val isWarning = !isExact && !isExceeded && pct >= 0.80f
+            if (isExceeded) exceeded++ else if (isWarning) warning++
+        }
+        Triple(exceeded, warning, budgeted.size)
+    }
+
+    val pendingSettleTransfersCount = remember(periodExpenses, members) {
+        if (members.size >= 2) {
+            SettleUpCalculator.calculate(periodExpenses, members).transfers.size
+        } else {
+            0
+        }
+    }
+
+    val activeSpendCategoriesCount = remember(categorySpendMap) {
+        categorySpendMap.count { it.value > 0.0 }
+    }
+
+    val hubSummary = remember(
+        totalIncome,
+        totalSpend,
+        periodIncomes.size,
+        activeSpendCategoriesCount,
+        budgetedCategoriesCount,
+        exceededBudgetsCount,
+        warningBudgetsCount,
+        savingsGoals.size,
+        members.size,
+        membersWithDeficit.size,
+        pendingSettleTransfersCount,
+        isPro
+    ) {
+        AnalyticsHubSummary(
+            totalIncome = totalIncome,
+            totalSpend = totalSpend,
+            periodIncomesCount = periodIncomes.size,
+            activeSpendCategoriesCount = activeSpendCategoriesCount,
+            budgetedCategoriesCount = budgetedCategoriesCount,
+            exceededBudgetsCount = exceededBudgetsCount,
+            warningBudgetsCount = warningBudgetsCount,
+            savingsGoalsCount = savingsGoals.size,
+            membersCount = members.size,
+            memberDeficitCount = membersWithDeficit.size,
+            pendingSettleTransfersCount = pendingSettleTransfersCount,
+            isPro = isPro
+        )
+    }
+
+    var selectedCategoryName by rememberSaveable { mutableStateOf(AnalyticsSectionCategory.OVERVIEW.name) }
+    val selectedCategory = remember(selectedCategoryName) {
+        AnalyticsSectionCategory.entries.find { it.name == selectedCategoryName }
+            ?: AnalyticsSectionCategory.OVERVIEW
+    }
+    val listState = rememberLazyListState()
+    val contentAlpha = remember { Animatable(1f) }
+    val colors = MaterialTheme.finsayColors
+
+    LaunchedEffect(selectedCategory) {
+        if (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0) {
+            listState.scrollToItem(0)
+        }
+        contentAlpha.snapTo(0.86f)
+        contentAlpha.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing)
+        )
+    }
+
+    fun selectCategory(target: AnalyticsSectionCategory) {
+        if (target.name == selectedCategoryName) return
+        selectedCategoryName = target.name
+    }
+
+    BackHandler(enabled = selectedCategory != AnalyticsSectionCategory.OVERVIEW) {
+        selectCategory(AnalyticsSectionCategory.OVERVIEW)
+    }
+
+    Column(
         modifier = modifier
             .fillMaxSize()
-            .testTag("analytics_screen"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .background(colors.canvas)
+            .testTag("analytics_screen")
     ) {
-        item(key = "period_selector", contentType = "period_selector") {
-            AnalyticsPeriodSelectorCard(
-                filterScope = filterScope,
-                selectedPeriodKey = selectedPeriodKey,
-                selectedYearKey = selectedYearKey,
-                currentMonthKey = currentMonthKey,
-                currentMonthLabel = currentMonthLabel,
-                currentYearKey = currentYearKey,
-                availableMonths = availableMonths,
-                availableYears = availableYears,
-                periodExpensesCount = periodExpenses.size,
-                periodIncomesCount = periodIncomes.size,
-                lang = lang,
-                getMonthLabel = ::getMonthLabel,
-                onFilterScopeChange = { filterScope = it },
-                onSelectedPeriodKeyChange = { selectedPeriodKey = it },
-                onSelectedYearKeyChange = { selectedYearKey = it }
-            )
-        }
+        AnalyticsCategoryTabBar(
+            selectedCategory = selectedCategory,
+            lang = lang,
+            onSelectCategory = ::selectCategory
+        )
 
-        item(key = "budget_alerts", contentType = "budget_alerts") {
-            BudgetAlertsCard(
-                expenses = periodExpenses,
-                categories = categories,
-                appLanguage = appLanguage,
-                onManageBudgets = if (canManageStructure) onManageCategories else ({}),
-                onCategoryClick = { cat ->
-                    onDrillDownToHome(
-                        HomeDrillDownRequest(
-                            periodKey = currentMonthKey,
-                            typeFilter = "EXPENSE",
-                            categoryId = cat.id
-                        )
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .weight(1f)
+                .graphicsLayer { alpha = contentAlpha.value },
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 120.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            if (selectedCategory != AnalyticsSectionCategory.EXPORT) {
+                item(key = "period_selector", contentType = "period_selector") {
+                    AnalyticsPeriodSelectorCard(
+                        filterScope = filterScope,
+                        selectedPeriodKey = selectedPeriodKey,
+                        selectedYearKey = selectedYearKey,
+                        currentMonthKey = currentMonthKey,
+                        currentMonthLabel = currentMonthLabel,
+                        currentYearKey = currentYearKey,
+                        availableMonths = availableMonths,
+                        availableYears = availableYears,
+                        periodExpensesCount = periodExpenses.size,
+                        periodIncomesCount = periodIncomes.size,
+                        lang = lang,
+                        getMonthLabel = ::getMonthLabel,
+                        onFilterScopeChange = { filterScope = it },
+                        onSelectedPeriodKeyChange = { selectedPeriodKey = it },
+                        onSelectedYearKeyChange = { selectedYearKey = it }
                     )
                 }
-            )
-        }
-
-        item(key = "summary_kpi", contentType = "summary_kpi") {
-            AnalyticsSummaryKpiCard(
-                activePeriodDisplay = activePeriodDisplay,
-                activeDrillDownPeriodKey = activeDrillDownPeriodKey,
-                totalIncome = totalIncome,
-                totalSpend = totalSpend,
-                netBalance = netBalance,
-                savingsRate = savingsRate,
-                periodIncomesCount = periodIncomes.size,
-                periodExpensesCount = periodExpenses.size,
-                dailyAverageExpense = dailyAverageExpense,
-                peakSpendingDayInfo = peakSpendingDayInfo,
-                lang = lang,
-                onDrillDownToHome = onDrillDownToHome
-            )
-        }
-
-        if (filterScope == "MONTH") {
-            item(key = "month_forecast", contentType = "month_forecast") {
-                AnalyticsMonthForecastCard(
-                    allExpenses = expenses,
-                    allIncomes = incomes,
-                    recurringExpenses = recurringExpenses,
-                    selectedYear = selectedMonthYearPair.first,
-                    selectedMonthZeroIndexed = selectedMonthYearPair.second,
-                    lang = lang
-                )
-            }
-        }
-
-        item(key = "family_income", contentType = "family_income") {
-            AnalyticsFamilyIncomeCard(
-                periodIncomes = periodIncomes,
-                members = members,
-                memberIncomeMap = memberIncomeMap,
-                unassignedMemberIncomes = unassignedMemberIncomes,
-                categoryIncomeMap = categoryIncomeMap,
-                totalIncome = totalIncome,
-                chartTypeIncome = chartTypeIncome,
-                activeDrillDownPeriodKey = activeDrillDownPeriodKey,
-                appLanguage = appLanguage,
-                lang = lang,
-                onSelectChartTypeIncome = { chartTypeIncome = it },
-                onDrillDownToHome = onDrillDownToHome
-            )
-        }
-
-        if (membersWithDeficit.isNotEmpty()) {
-            item(key = "member_deficit_alert", contentType = "member_deficit_alert") {
-                AnalyticsMemberDeficitAlertCard(
-                    membersWithDeficit = membersWithDeficit,
-                    lang = lang
-                )
-            }
-        }
-
-        if (hasFamilyWithKids) {
-            item(key = "family_vs_kids", contentType = "family_vs_kids") {
-                AnalyticsFamilyVsKidsCard(
-                    parentsTotalSpend = parentsTotalSpend,
-                    kidsSpend = kidsSpend,
-                    totalSpend = totalSpend,
-                    chartTypeFamily = chartTypeFamily,
-                    activeDrillDownPeriodKey = activeDrillDownPeriodKey,
-                    appLanguage = appLanguage,
-                    lang = lang,
-                    onSelectChartTypeFamily = { chartTypeFamily = it },
-                    onDrillDownToHome = onDrillDownToHome
-                )
             }
 
-            item(key = "parents_for_kids", contentType = "parents_for_kids") {
-                AnalyticsParentsForKidsCard(
-                    kidsMembers = kidsMembers,
-                    individualSpendMap = individualSpendMap,
-                    kidsSpend = kidsSpend,
-                    activeDrillDownPeriodKey = activeDrillDownPeriodKey,
-                    lang = lang,
-                    onDrillDownToHome = onDrillDownToHome
-                )
+            when (selectedCategory) {
+                AnalyticsSectionCategory.OVERVIEW -> {
+                    item(key = "summary_kpi", contentType = "summary_kpi") {
+                        AnalyticsSummaryKpiCard(
+                            activePeriodDisplay = activePeriodDisplay,
+                            activeDrillDownPeriodKey = activeDrillDownPeriodKey,
+                            totalIncome = totalIncome,
+                            totalSpend = totalSpend,
+                            netBalance = netBalance,
+                            savingsRate = savingsRate,
+                            periodIncomesCount = periodIncomes.size,
+                            periodExpensesCount = periodExpenses.size,
+                            dailyAverageExpense = dailyAverageExpense,
+                            peakSpendingDayInfo = peakSpendingDayInfo,
+                            lang = lang,
+                            onDrillDownToHome = onDrillDownToHome
+                        )
+                    }
+
+                    if (filterScope == "MONTH") {
+                        item(key = "month_forecast", contentType = "month_forecast") {
+                            AnalyticsMonthForecastCard(
+                                allExpenses = expenses,
+                                allIncomes = incomes,
+                                recurringExpenses = recurringExpenses,
+                                selectedYear = selectedMonthYearPair.first,
+                                selectedMonthZeroIndexed = selectedMonthYearPair.second,
+                                lang = lang
+                            )
+                        }
+                    }
+
+                    item(key = "category_bento_hub", contentType = "category_bento_hub") {
+                        AnalyticsCategoryBentoHub(
+                            summary = hubSummary,
+                            lang = lang,
+                            onSelectCategory = ::selectCategory
+                        )
+                    }
+                }
+
+                AnalyticsSectionCategory.BUDGETS -> {
+                    item(key = "budget_alerts", contentType = "budget_alerts") {
+                        BudgetAlertsCard(
+                            expenses = periodExpenses,
+                            categories = categories,
+                            appLanguage = appLanguage,
+                            onManageBudgets = if (canManageStructure) onManageCategories else ({}),
+                            onCategoryClick = { cat ->
+                                onDrillDownToHome(
+                                    HomeDrillDownRequest(
+                                        periodKey = currentMonthKey,
+                                        typeFilter = "EXPENSE",
+                                        categoryId = cat.id
+                                    )
+                                )
+                            }
+                        )
+                    }
+
+                    item(key = "category_budgets", contentType = "category_budgets") {
+                        AnalyticsCategoryBudgetsCard(
+                            categories = categories,
+                            categorySpendMap = categorySpendMap,
+                            budgetMultiplier = budgetMultiplier,
+                            filterScope = filterScope,
+                            activeDrillDownPeriodKey = activeDrillDownPeriodKey,
+                            lang = lang,
+                            onDrillDownToHome = onDrillDownToHome
+                        )
+                    }
+
+                    if (savingsGoals.isNotEmpty() || hasPeriodGoalDeposits) {
+                        item(key = "savings_goals", contentType = "savings_goals") {
+                            AnalyticsSavingsGoalsCard(
+                                savingsGoals = savingsGoals,
+                                periodExpenses = periodExpenses,
+                                categories = categories,
+                                activeDrillDownPeriodKey = activeDrillDownPeriodKey,
+                                lang = lang,
+                                onOpenSavingsGoals = onOpenSavingsGoals,
+                                onDrillDownToHome = onDrillDownToHome
+                            )
+                        }
+                    }
+                }
+
+                AnalyticsSectionCategory.INCOME -> {
+                    item(key = "family_income", contentType = "family_income") {
+                        AnalyticsFamilyIncomeCard(
+                            periodIncomes = periodIncomes,
+                            members = members,
+                            memberIncomeMap = memberIncomeMap,
+                            unassignedMemberIncomes = unassignedMemberIncomes,
+                            categoryIncomeMap = categoryIncomeMap,
+                            totalIncome = totalIncome,
+                            chartTypeIncome = chartTypeIncome,
+                            activeDrillDownPeriodKey = activeDrillDownPeriodKey,
+                            appLanguage = appLanguage,
+                            lang = lang,
+                            onSelectChartTypeIncome = { chartTypeIncome = it },
+                            onDrillDownToHome = onDrillDownToHome
+                        )
+                    }
+
+                    if (membersWithDeficit.isNotEmpty()) {
+                        item(key = "member_deficit_alert_income", contentType = "member_deficit_alert") {
+                            AnalyticsMemberDeficitAlertCard(
+                                membersWithDeficit = membersWithDeficit,
+                                lang = lang
+                            )
+                        }
+                    }
+                }
+
+                AnalyticsSectionCategory.MEMBERS -> {
+                    if (membersWithDeficit.isNotEmpty()) {
+                        item(key = "member_deficit_alert", contentType = "member_deficit_alert") {
+                            AnalyticsMemberDeficitAlertCard(
+                                membersWithDeficit = membersWithDeficit,
+                                lang = lang
+                            )
+                        }
+                    }
+
+                    item(key = "members_breakdown", contentType = "members_breakdown") {
+                        AnalyticsMembersBreakdownCard(
+                            displayedMembers = displayedMembers,
+                            memberSpendMap = memberSpendMap,
+                            individualSpendMap = individualSpendMap,
+                            payerSpendMap = payerSpendMap,
+                            memberIncomeMap = memberIncomeMap,
+                            hasFamilyWithKids = hasFamilyWithKids,
+                            splitMode = splitMode,
+                            chartTypeMembers = chartTypeMembers,
+                            activeDrillDownPeriodKey = activeDrillDownPeriodKey,
+                            appLanguage = appLanguage,
+                            lang = lang,
+                            onSplitModeChange = { splitMode = it },
+                            onChartTypeMembersChange = { chartTypeMembers = it },
+                            onDrillDownToHome = onDrillDownToHome
+                        )
+                    }
+
+                    if (members.size >= 2) {
+                        item(key = "settle_up", contentType = "settle_up") {
+                            AnalyticsSettleUpCard(
+                                periodExpenses = periodExpenses,
+                                members = members,
+                                activeDrillDownPeriodKey = activeDrillDownPeriodKey,
+                                settlePeriodTimestamp = settlePeriodTimestamp,
+                                lang = lang,
+                                onDrillDownToHome = onDrillDownToHome,
+                                onSettleTransfer = onSettleTransfer
+                            )
+                        }
+                    }
+
+                    if (hasFamilyWithKids) {
+                        item(key = "family_vs_kids", contentType = "family_vs_kids") {
+                            AnalyticsFamilyVsKidsCard(
+                                parentsTotalSpend = parentsTotalSpend,
+                                kidsSpend = kidsSpend,
+                                totalSpend = totalSpend,
+                                chartTypeFamily = chartTypeFamily,
+                                activeDrillDownPeriodKey = activeDrillDownPeriodKey,
+                                appLanguage = appLanguage,
+                                lang = lang,
+                                onSelectChartTypeFamily = { chartTypeFamily = it },
+                                onDrillDownToHome = onDrillDownToHome
+                            )
+                        }
+
+                        item(key = "parents_for_kids", contentType = "parents_for_kids") {
+                            AnalyticsParentsForKidsCard(
+                                kidsMembers = kidsMembers,
+                                individualSpendMap = individualSpendMap,
+                                kidsSpend = kidsSpend,
+                                activeDrillDownPeriodKey = activeDrillDownPeriodKey,
+                                lang = lang,
+                                onDrillDownToHome = onDrillDownToHome
+                            )
+                        }
+                    }
+                }
+
+                AnalyticsSectionCategory.EXPORT -> {
+                    item(key = "data_export", contentType = "data_export") {
+                        AnalyticsDataExportCard(
+                            expenses = expenses,
+                            incomes = incomes,
+                            categories = categories,
+                            members = members,
+                            isPro = isPro,
+                            lang = lang,
+                            context = context,
+                            onShowPremiumPaywall = onShowPremiumPaywall
+                        )
+                    }
+                }
             }
-        }
-
-        item(key = "members_breakdown", contentType = "members_breakdown") {
-            AnalyticsMembersBreakdownCard(
-                displayedMembers = displayedMembers,
-                memberSpendMap = memberSpendMap,
-                individualSpendMap = individualSpendMap,
-                payerSpendMap = payerSpendMap,
-                memberIncomeMap = memberIncomeMap,
-                hasFamilyWithKids = hasFamilyWithKids,
-                splitMode = splitMode,
-                chartTypeMembers = chartTypeMembers,
-                activeDrillDownPeriodKey = activeDrillDownPeriodKey,
-                appLanguage = appLanguage,
-                lang = lang,
-                onSplitModeChange = { splitMode = it },
-                onChartTypeMembersChange = { chartTypeMembers = it },
-                onDrillDownToHome = onDrillDownToHome
-            )
-        }
-
-        item(key = "category_budgets", contentType = "category_budgets") {
-            AnalyticsCategoryBudgetsCard(
-                categories = categories,
-                categorySpendMap = categorySpendMap,
-                budgetMultiplier = budgetMultiplier,
-                filterScope = filterScope,
-                activeDrillDownPeriodKey = activeDrillDownPeriodKey,
-                lang = lang,
-                onDrillDownToHome = onDrillDownToHome
-            )
-        }
-
-        if (savingsGoals.isNotEmpty() || hasPeriodGoalDeposits) {
-            item(key = "savings_goals", contentType = "savings_goals") {
-                AnalyticsSavingsGoalsCard(
-                    savingsGoals = savingsGoals,
-                    periodExpenses = periodExpenses,
-                    categories = categories,
-                    activeDrillDownPeriodKey = activeDrillDownPeriodKey,
-                    lang = lang,
-                    onOpenSavingsGoals = onOpenSavingsGoals,
-                    onDrillDownToHome = onDrillDownToHome
-                )
-            }
-        }
-
-        if (members.size >= 2) {
-            item(key = "settle_up", contentType = "settle_up") {
-                AnalyticsSettleUpCard(
-                    periodExpenses = periodExpenses,
-                    members = members,
-                    activeDrillDownPeriodKey = activeDrillDownPeriodKey,
-                    settlePeriodTimestamp = settlePeriodTimestamp,
-                    lang = lang,
-                    onDrillDownToHome = onDrillDownToHome,
-                    onSettleTransfer = onSettleTransfer
-                )
-            }
-        }
-
-        item(key = "data_export", contentType = "data_export") {
-            AnalyticsDataExportCard(
-                expenses = expenses,
-                incomes = incomes,
-                categories = categories,
-                members = members,
-                isPro = isPro,
-                lang = lang,
-                context = context,
-                onShowPremiumPaywall = onShowPremiumPaywall
-            )
         }
     }
 }

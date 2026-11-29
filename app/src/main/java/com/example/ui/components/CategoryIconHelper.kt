@@ -2,31 +2,68 @@ package com.example.ui.components
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Apartment
+import androidx.compose.material.icons.filled.BakeryDining
+import androidx.compose.material.icons.filled.BeachAccess
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Celebration
+import androidx.compose.material.icons.filled.Chair
+import androidx.compose.material.icons.filled.Checkroom
+import androidx.compose.material.icons.filled.ChildCare
+import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Fastfood
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Flight
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Hotel
+import androidx.compose.material.icons.filled.Icecream
+import androidx.compose.material.icons.filled.Laptop
+import androidx.compose.material.icons.filled.LocalBar
 import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.LocalParking
+import androidx.compose.material.icons.filled.LocalTaxi
+import androidx.compose.material.icons.filled.Luggage
+import androidx.compose.material.icons.filled.MedicalServices
+import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.PedalBike
 import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.Storefront
-import androidx.compose.material.icons.filled.Whatshot
-import androidx.compose.material.icons.filled.Face
-import androidx.compose.material.icons.filled.Flight
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.Spa
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Toys
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.filled.VolunteerActivism
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material.icons.filled.Whatshot
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.Work
+import androidx.compose.material.icons.filled.Yard
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.util.GreekVoiceParser
@@ -34,6 +71,7 @@ import com.example.util.GreekVoiceParser
 object CategoryIconHelper {
     fun getIcon(key: String): ImageVector {
         return when (key.lowercase()) {
+            // Core / Existing keys (preserved for full backward compatibility)
             "cart" -> Icons.Default.ShoppingCart
             "kiosk" -> Icons.Default.Storefront
             "food" -> Icons.Default.Restaurant
@@ -59,6 +97,45 @@ object CategoryIconHelper {
             "beauty", "care" -> Icons.Default.Face
             "savings", "goal" -> Icons.Default.Savings
             "star" -> Icons.Default.Star
+
+            // Expanded icon range
+            "fastfood" -> Icons.Default.Fastfood
+            "bakery" -> Icons.Default.BakeryDining
+            "bar" -> Icons.Default.LocalBar
+            "icecream" -> Icons.Default.Icecream
+            "water" -> Icons.Default.WaterDrop
+            "wifi" -> Icons.Default.Wifi
+            "tv" -> Icons.Default.Tv
+            "furniture" -> Icons.Default.Chair
+            "cleaning" -> Icons.Default.CleaningServices
+            "repair" -> Icons.Default.Build
+            "garden" -> Icons.Default.Yard
+            "transit" -> Icons.Default.DirectionsBus
+            "taxi" -> Icons.Default.LocalTaxi
+            "parking" -> Icons.Default.LocalParking
+            "bike" -> Icons.Default.PedalBike
+            "hotel" -> Icons.Default.Hotel
+            "beach" -> Icons.Default.BeachAccess
+            "luggage" -> Icons.Default.Luggage
+            "pharmacy" -> Icons.Default.Medication
+            "clinic" -> Icons.Default.MedicalServices
+            "baby" -> Icons.Default.ChildCare
+            "toys" -> Icons.Default.Toys
+            "books" -> Icons.Default.MenuBook
+            "shopping_bag" -> Icons.Default.ShoppingBag
+            "clothes" -> Icons.Default.Checkroom
+            "spa" -> Icons.Default.Spa
+            "soccer" -> Icons.Default.SportsSoccer
+            "movies" -> Icons.Default.Movie
+            "music" -> Icons.Default.MusicNote
+            "gaming" -> Icons.Default.SportsEsports
+            "camera" -> Icons.Default.PhotoCamera
+            "laptop" -> Icons.Default.Laptop
+            "credit_card" -> Icons.Default.CreditCard
+            "payments" -> Icons.Default.Payments
+            "invest" -> Icons.AutoMirrored.Filled.TrendingUp
+            "insurance" -> Icons.Default.VerifiedUser
+            "charity" -> Icons.Default.VolunteerActivism
             else -> Icons.Default.Category
         }
     }
@@ -98,48 +175,113 @@ object CategoryIconHelper {
     }
 
     val availableIcons = listOf(
+        // Food & Daily Shopping
         "cart" to "Σούπερ Μάρκετ",
         "kiosk" to "Ψιλικά / Περίπτερο",
         "food" to "Φαγητό έξω / Delivery",
+        "fastfood" to "Γρήγορο Φαγητό",
+        "bakery" to "Φούρνος / Αρτοποιείο",
         "coffee" to "Καφέδες / Πρωινό",
-        "sports" to "Δραστηριότητες",
-        "gas_station" to "Βενζίνη / Καύσιμα",
-        "medical" to "Γιατρός - Φαρμακείο",
+        "bar" to "Ποτά / Μπαρ",
+        "icecream" to "Γλυκά / Παγωτό",
+        "shopping_bag" to "Ψώνια / Αγορές",
+        "clothes" to "Ρούχα / Παπούτσια",
+
+        // Home & Utilities
         "house" to "Ενοίκιο / Σπίτι",
-        "electric" to "Ρεύμα / ΔΕΗ",
-        "gas" to "Αέριο / Θέρμανση",
         "apartment" to "Κοινόχρηστα",
-        "loan" to "Δάνεια / Τράπεζα",
-        "car_payment" to "Δόση Αυτοκινήτου",
-        "pets" to "Έξοδα Γατιών / Κατοικίδια",
-        "debt" to "Χρωστούμενα",
-        "entertainment" to "Διασκέδαση",
-        "gift" to "Δώρα",
+        "electric" to "Ρεύμα / ΔΕΗ",
+        "water" to "Νερό / Ύδρευση",
+        "gas" to "Αέριο / Θέρμανση",
+        "wifi" to "Internet / Τηλεφωνία",
+        "tv" to "Συνδρομές / TV",
+        "furniture" to "Έπιπλα / Διακόσμηση",
+        "cleaning" to "Καθαριότητα",
+        "repair" to "Επισκευές / Εργαλεία",
+        "garden" to "Κήπος / Φυτά",
+
+        // Transport & Travel
+        "gas_station" to "Βενζίνη / Καύσιμα",
+        "car_payment" to "Αυτοκίνητο",
+        "transit" to "ΜΜΜ / Λεωφορείο",
+        "taxi" to "Ταξί",
+        "parking" to "Πάρκινγκ / Διόδια",
+        "bike" to "Ποδήλατο",
+        "travel" to "Ταξίδια / Πτήσεις",
+        "hotel" to "Ξενοδοχείο / Διαμονή",
+        "beach" to "Διακοπές / Παραλία",
+        "luggage" to "Αποσκευές / Εκδρομές",
+
+        // Health, Family & Education
+        "medical" to "Γιατρός / Υγεία",
+        "pharmacy" to "Φαρμακείο",
+        "clinic" to "Ιατρικές Υπηρεσίες",
+        "baby" to "Παιδιά / Βρεφικά",
+        "toys" to "Παιχνίδια",
+        "pets" to "Κατοικίδια",
         "school" to "Σχολείο / Εκπαίδευση",
-        "travel" to "Ταξίδια / Διακοπές",
-        "tech" to "Τεχνολογία / Κινητό",
-        "work" to "Επαγγελματικά / Γραφείο",
+        "books" to "Βιβλία / Μάθηση",
+
+        // Lifestyle, Leisure & Personal
         "beauty" to "Περιποίηση / Κομμωτήριο",
+        "spa" to "Ευεξία / Spa",
+        "sports" to "Γυμναστήριο / Άσκηση",
+        "soccer" to "Αθλητισμός",
+        "entertainment" to "Διασκέδαση / Πάρτι",
+        "movies" to "Σινεμά / Ταινίες",
+        "music" to "Μουσική / Συναυλίες",
+        "gaming" to "Gaming",
+        "camera" to "Φωτογραφία / Χόμπι",
+        "gift" to "Δώρα",
+
+        // Work, Tech & Finance
+        "tech" to "Τεχνολογία / Κινητό",
+        "laptop" to "Υπολογιστές",
+        "work" to "Επαγγελματικά / Γραφείο",
+        "loan" to "Δάνεια / Τράπεζα",
+        "credit_card" to "Κάρτες",
+        "payments" to "Μισθός / Πληρωμές",
         "savings" to "Αποταμίευση & Στόχοι",
+        "invest" to "Επενδύσεις",
+        "bill" to "Λογαριασμοί",
+        "debt" to "Χρωστούμενα",
+        "insurance" to "Ασφάλεια",
+        "charity" to "Φιλανθρωπία / Δωρεές",
         "star" to "Ειδικά / Προσωπικά",
         "other" to "Άλλα / Διάφορα"
     )
 
-    // Curated category badge / border colors
+    // Expanded curated category badge / border colors (30 rich spectrum hues)
     val availableCategoryColors = listOf(
         0xFF059669L to "Σμαραγδί (Emerald)",
+        0xFF10B981L to "Πράσινο Μέντας (Mint)",
+        0xFF16A34AL to "Ζωντανό Πράσινο (Green)",
+        0xFF65A30DL to "Πράσινο Λάιμ (Lime)",
         0xFF0D9488L to "Τιρκουάζ (Teal)",
+        0xFF0891B2L to "Κυανό (Cyan)",
         0xFF0284C7L to "Μπλε του Ουρανού (Sky)",
         0xFF2563EBL to "Βαθύ Μπλε (Royal Blue)",
+        0xFF1D4ED8L to "Κοβαλτίου (Cobalt)",
+        0xFF1E3A8AL to "Ναυτικό Μπλε (Navy)",
+        0xFF4F46E5L to "Βαθύ Indigo",
         0xFF6366F1L to "Indigo / Μπλε-Μοβ",
+        0xFF7C3AEDL to "Βιολετί (Violet)",
         0xFF8B5CF6L to "Μωβ (Purple)",
+        0xFF9333EAL to "Αμέθυστος (Amethyst)",
         0xFFC026D3L to "Φούξια (Fuchsia)",
+        0xFFDB2777L to "Ματζέντα (Magenta)",
         0xFFEC4899L to "Ροζ (Pink)",
+        0xFFE11D48L to "Τριανταφυλλί (Rose)",
         0xFFEF4444L to "Κόκκινο (Red)",
+        0xFFB91C1CL to "Βαθύ Κόκκινο (Crimson)",
+        0xFFF97316L to "Κοραλλί Πορτοκαλί (Coral)",
         0xFFEA580CL to "Πορτοκαλί (Orange)",
         0xFFD97706L to "Κεχριμπαρένιο (Amber)",
+        0xFFCA8A04L to "Χρυσό (Gold)",
+        0xFF92400EL to "Κανελί / Καφέ (Sienna)",
+        0xFF78716CL to "Θερμό Γκρι (Stone)",
         0xFF475569L to "Σκούρο Γκρι (Slate)",
-        0xFF10B981L to "Πράσινο Μέντας (Mint)",
+        0xFF334155L to "Γραφίτης (Graphite)",
         0xFF1E293BL to "Midnight Navy"
     )
 

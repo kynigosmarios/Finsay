@@ -32,9 +32,25 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 24px;
-      padding: 28px 24px;
+      padding: 24px 24px 28px;
       text-align: center;
       box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    }
+    .card-top {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 10px;
+    }
+    .lang-select {
+      appearance: auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 9999px;
+      padding: 4px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--emerald-dark);
+      cursor: pointer;
     }
     .brand {
       font-size: 28px;
@@ -101,34 +117,153 @@
 </head>
 <body>
   <div class="card">
+    <div class="card-top">
+      <select id="langSelect" class="lang-select" aria-label="Language">
+        <option value="en">English</option>
+        <option value="el">Ελληνικά</option>
+        <option value="es">Español</option>
+        <option value="fr">Français</option>
+        <option value="de">Deutsch</option>
+        <option value="it">Italiano</option>
+        <option value="pt">Português</option>
+        <option value="nl">Nederlands</option>
+        <option value="pl">Polski</option>
+        <option value="ro">Română</option>
+      </select>
+    </div>
     <div class="brand">Finsay</div>
-    <p class="subtitle">
-      You have been invited to join a shared household expense book.<br />
-      Έχετε προσκληθεί σε ένα κοινό εξοδολόγιο.
+    <p class="subtitle" id="subtitle">
+      You have been invited to join a shared household expense book.
     </p>
 
     <div class="code-box" id="codeBox" style="display:none;">
-      <div class="code-label">Invite Code / Κωδικός Πρόσκλησης</div>
+      <div class="code-label" id="codeLabel">Invite Code</div>
       <div class="code-val" id="codeText"></div>
     </div>
 
     <a class="btn btn-primary" id="openAppBtn" href="finsay://join">
-      Open in Finsay / Άνοιγμα στο Finsay
+      Open in Finsay
     </a>
     <button class="btn btn-secondary" id="copyBtn" type="button" style="display:none;">
-      Copy Invite Code / Αντιγραφή Κωδικού
+      Copy Invite Code
     </button>
-    <a class="btn btn-secondary" href="https://play.google.com/store/apps/details?id=com.kynigos.oikonomos">
+    <a class="btn btn-secondary" id="playBtn" href="https://play.google.com/store/apps/details?id=com.kynigos.oikonomos">
       Download on Google Play
     </a>
 
-    <p class="hint">
+    <p class="hint" id="hintText">
       If Finsay is already installed, tap "Open in Finsay" above or enter the invite code inside Households &rarr; Join via Code / QR.
     </p>
   </div>
 
   <script>
     (function () {
+      var SUPPORTED = ['en','el','es','fr','de','it','pt','nl','pl','ro'];
+      var I18N = {
+        en: {
+          pageTitle: 'Join Household — Finsay',
+          subtitle: 'You have been invited to join a shared household expense book.',
+          codeLabel: 'Invite Code',
+          openBtn: 'Open in Finsay',
+          copyBtn: 'Copy Invite Code',
+          copied: 'Copied!',
+          playBtn: 'Download on Google Play',
+          hint: 'If Finsay is already installed, tap "Open in Finsay" above or enter the invite code inside Households → Join via Code / QR.'
+        },
+        el: {
+          pageTitle: 'Συμμετοχή σε Κοινό Εξοδολόγιο — Finsay',
+          subtitle: 'Έχετε προσκληθεί να συμμετάσχετε σε ένα κοινό εξοδολόγιο.',
+          codeLabel: 'Κωδικός Πρόσκλησης',
+          openBtn: 'Άνοιγμα στο Finsay',
+          copyBtn: 'Αντιγραφή Κωδικού',
+          copied: 'Αντιγράφηκε!',
+          playBtn: 'Λήψη από Google Play',
+          hint: 'Αν έχετε ήδη εγκαταστήσει το Finsay, πατήστε «Άνοιγμα στο Finsay» παραπάνω ή εισαγάγετε τον κωδικό από Εξοδολόγια → Σύνδεση με Κωδικό / QR.'
+        },
+        es: {
+          pageTitle: 'Unirse a un Hogar Compartido — Finsay',
+          subtitle: 'Te han invitado a unirte a un libro de gastos compartido.',
+          codeLabel: 'Código de Invitación',
+          openBtn: 'Abrir en Finsay',
+          copyBtn: 'Copiar Código',
+          copied: '¡Copiado!',
+          playBtn: 'Descargar en Google Play',
+          hint: 'Si ya tienes Finsay instalado, pulsa «Abrir en Finsay» arriba o introduce el código en Libros → Unirse con Código / QR.'
+        },
+        fr: {
+          pageTitle: 'Rejoindre un Carnet Partagé — Finsay',
+          subtitle: 'Vous avez été invité à rejoindre un carnet de dépenses partagé.',
+          codeLabel: 'Code d’invitation',
+          openBtn: 'Ouvrir dans Finsay',
+          copyBtn: 'Copier le code',
+          copied: 'Copié !',
+          playBtn: 'Télécharger sur Google Play',
+          hint: 'Si Finsay est déjà installé, appuyez sur « Ouvrir dans Finsay » ci-dessus ou saisissez le code dans Carnets → Rejoindre par code / QR.'
+        },
+        de: {
+          pageTitle: 'Geteiltem Haushaltsbuch beitreten — Finsay',
+          subtitle: 'Du wurdest eingeladen, einem geteilten Haushaltsbuch beizutreten.',
+          codeLabel: 'Einladungscode',
+          openBtn: 'In Finsay öffnen',
+          copyBtn: 'Code kopieren',
+          copied: 'Kopiert!',
+          playBtn: 'Bei Google Play herunterladen',
+          hint: 'Wenn Finsay bereits installiert ist, tippe oben auf „In Finsay öffnen“ oder gib den Code unter Bücher → Per Code / QR beitreten ein.'
+        },
+        it: {
+          pageTitle: 'Unisciti a un Registro Condiviso — Finsay',
+          subtitle: 'Sei stato invitato a unirti a un registro spese condiviso.',
+          codeLabel: 'Codice di Invito',
+          openBtn: 'Apri in Finsay',
+          copyBtn: 'Copia Codice',
+          copied: 'Copiato!',
+          playBtn: 'Scarica su Google Play',
+          hint: 'Se Finsay è già installato, tocca «Apri in Finsay» qui sopra oppure inserisci il codice in Registri → Unisciti con Codice / QR.'
+        },
+        pt: {
+          pageTitle: 'Entrar num Livro Partilhado — Finsay',
+          subtitle: 'Foi convidado para entrar num livro de despesas partilhado.',
+          codeLabel: 'Código de Convite',
+          openBtn: 'Abrir no Finsay',
+          copyBtn: 'Copiar Código',
+          copied: 'Copiado!',
+          playBtn: 'Transferir no Google Play',
+          hint: 'Se o Finsay já estiver instalado, toque em «Abrir no Finsay» acima ou introduza o código em Livros → Entrar com Código / QR.'
+        },
+        nl: {
+          pageTitle: 'Deelnemen aan Gedeeld Boek — Finsay',
+          subtitle: 'Je bent uitgenodigd om deel te nemen aan een gedeeld uitgavenboek.',
+          codeLabel: 'Uitnodigingscode',
+          openBtn: 'Openen in Finsay',
+          copyBtn: 'Code kopiëren',
+          copied: 'Gekopieerd!',
+          playBtn: 'Downloaden op Google Play',
+          hint: 'Als Finsay al geïnstalleerd is, tik hierboven op "Openen in Finsay" of voer de code in bij Boeken → Deelnemen via Code / QR.'
+        },
+        pl: {
+          pageTitle: 'Dołącz do Wspólnego Budżetu — Finsay',
+          subtitle: 'Zaproszono Cię do dołączenia do wspólnego budżetu domowego.',
+          codeLabel: 'Kod Zaproszenia',
+          openBtn: 'Otwórz w Finsay',
+          copyBtn: 'Skopiuj kod',
+          copied: 'Skopiowano!',
+          playBtn: 'Pobierz z Google Play',
+          hint: 'Jeśli masz już zainstalowaną aplikację Finsay, stuknij „Otwórz w Finsay” powyżej lub wpisz kod w Budżety → Dołącz kodem / QR.'
+        },
+        ro: {
+          pageTitle: 'Alătură-te unui Registru Partajat — Finsay',
+          subtitle: 'Ai fost invitat să te alături unui registru de cheltuieli partajat.',
+          codeLabel: 'Cod de Invitație',
+          openBtn: 'Deschide în Finsay',
+          copyBtn: 'Copiază Codul',
+          copied: 'Copiat!',
+          playBtn: 'Descarcă din Google Play',
+          hint: 'Dacă Finsay este deja instalat, atinge „Deschide în Finsay” de mai sus sau introdu codul la Registre → Alătură-te prin Cod / QR.'
+        }
+      };
+
+      var currentLang = 'en';
+      var copiedState = false;
       var params = new URLSearchParams(window.location.search);
       var rawCode = (params.get("code") || "").trim().toUpperCase();
       var safeCode = rawCode.replace(/[^A-Z0-9_-]/g, "").slice(0, 24);
@@ -136,8 +271,45 @@
       var codeBox = document.getElementById("codeBox");
       var codeText = document.getElementById("codeText");
       var copyBtn = document.getElementById("copyBtn");
+      var langSelect = document.getElementById("langSelect");
       var playUrl = "https://play.google.com/store/apps/details?id=com.kynigos.oikonomos";
       var isAndroid = /Android/i.test(navigator.userAgent || "");
+
+      function detectLang() {
+        var q = (params.get("lang") || "").toLowerCase().slice(0, 2);
+        if (SUPPORTED.indexOf(q) !== -1) return q;
+        try {
+          var saved = (localStorage.getItem("finsay_lang") || "").toLowerCase().slice(0, 2);
+          if (SUPPORTED.indexOf(saved) !== -1) return saved;
+        } catch (e) {}
+        var navLangs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || "en"];
+        for (var i = 0; i < navLangs.length; i++) {
+          var code = String(navLangs[i] || "").toLowerCase().slice(0, 2);
+          if (SUPPORTED.indexOf(code) !== -1) return code;
+        }
+        return "en";
+      }
+
+      function applyLang(lang, pushUrl) {
+        if (SUPPORTED.indexOf(lang) === -1) lang = "en";
+        currentLang = lang;
+        var t = I18N[lang];
+        document.documentElement.lang = lang;
+        document.title = t.pageTitle;
+        langSelect.value = lang;
+        document.getElementById("subtitle").textContent = t.subtitle;
+        document.getElementById("codeLabel").textContent = t.codeLabel;
+        openBtn.textContent = t.openBtn;
+        copyBtn.textContent = copiedState ? t.copied : t.copyBtn;
+        document.getElementById("playBtn").textContent = t.playBtn;
+        document.getElementById("hintText").textContent = t.hint;
+        try { localStorage.setItem("finsay_lang", lang); } catch (e) {}
+        if (pushUrl && window.history && window.history.replaceState) {
+          var url = new URL(window.location.href);
+          url.searchParams.set("lang", lang);
+          window.history.replaceState({}, "", url.toString());
+        }
+      }
 
       function copyFallback(text) {
         try {
@@ -168,19 +340,24 @@
         codeBox.style.display = "block";
         copyBtn.style.display = "block";
         copyBtn.addEventListener("click", function () {
+          function markCopied() {
+            copiedState = true;
+            copyBtn.textContent = I18N[currentLang].copied;
+          }
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(safeCode).then(function () {
-              copyBtn.textContent = "Copied! / Αντιγράφηκε!";
-            }).catch(function () {
-              if (copyFallback(safeCode)) {
-                copyBtn.textContent = "Copied! / Αντιγράφηκε!";
-              }
+            navigator.clipboard.writeText(safeCode).then(markCopied).catch(function () {
+              if (copyFallback(safeCode)) markCopied();
             });
           } else if (copyFallback(safeCode)) {
-            copyBtn.textContent = "Copied! / Αντιγράφηκε!";
+            markCopied();
           }
         });
       }
+
+      langSelect.addEventListener("change", function () {
+        applyLang(langSelect.value, true);
+      });
+      applyLang(detectLang(), false);
     })();
   </script>
 </body>

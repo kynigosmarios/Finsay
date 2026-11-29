@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Terms of Service / Όροι &amp; Προϋποθέσεις - Finsay</title>
+    <title>Terms of Service — Finsay</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -42,128 +42,75 @@
             font-weight: 600;
         }
         .nav a:hover { text-decoration: underline; }
-        .lang-switch {
-            display: inline-flex;
+        .lang-select {
+            appearance: auto;
+            background: #ffffff;
             border: 1px solid #cbd5e1;
             border-radius: 9999px;
-            overflow: hidden;
-        }
-        .lang-btn {
-            border: none;
-            background: transparent;
-            padding: 4px 11px;
-            font-size: 12px;
-            font-weight: 700;
+            padding: 5px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #065f46;
             cursor: pointer;
-            color: #475569;
         }
-        .lang-btn.active { background: #047857; color: #ffffff; }
         h1 { color: #047857; font-size: 26px; margin-bottom: 8px; }
         h2 { color: #0f172a; font-size: 18px; margin-top: 26px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
         p, li { font-size: 14.5px; color: #334155; }
         ul { padding-left: 20px; }
         li { margin-bottom: 6px; }
         a { color: #047857; }
-        .badge {
-            display: inline-block;
-            background: #ecfdf5;
-            color: #047857;
-            padding: 4px 10px;
-            border-radius: 9999px;
-            font-size: 12px;
-            font-weight: 600;
-            margin-bottom: 12px;
-        }
         .footer {
             margin-top: 32px;
             font-size: 12.5px;
             color: #64748b;
             text-align: center;
         }
-        [data-lang="en"] { display: none; }
-        body.en [data-lang="el"] { display: none; }
-        body.en [data-lang="en"] { display: block; }
-        body.en span[data-lang="en"] { display: inline; }
-        span[data-lang="el"] { display: inline; }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="topbar">
             <div class="nav">
-                <a href="/"><span data-lang="el">Αρχική (Finsay)</span><span data-lang="en">Home (Finsay)</span></a>
-                <a href="/privacy-policy.html"><span data-lang="el">Πολιτική Απορρήτου</span><span data-lang="en">Privacy Policy</span></a>
-                <a href="/terms-of-service.html"><span data-lang="el">Όροι Χρήσης</span><span data-lang="en">Terms of Service</span></a>
-                <a href="/delete-account.html"><span data-lang="el">Διαγραφή Λογαριασμού</span><span data-lang="en">Delete Account</span></a>
+                <a href="/" data-internal-link="/" id="navHome">Home (Finsay)</a>
+                <a href="/privacy-policy.html" data-internal-link="/privacy-policy.html" id="navPrivacy">Privacy Policy</a>
+                <a href="/terms-of-service.html" data-internal-link="/terms-of-service.html" id="navTerms">Terms of Service</a>
+                <a href="/delete-account.html" data-internal-link="/delete-account.html" id="navDelete">Delete Account</a>
             </div>
-            <div class="lang-switch">
-                <button type="button" class="lang-btn active" id="btn-el" onclick="setLang('el')">ΕΛ</button>
-                <button type="button" class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
-            </div>
+            <select id="langSelect" class="lang-select" aria-label="Language">
+                <option value="en">English</option>
+                <option value="el">Ελληνικά</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+                <option value="it">Italiano</option>
+                <option value="pt">Português</option>
+                <option value="nl">Nederlands</option>
+                <option value="pl">Polski</option>
+                <option value="ro">Română</option>
+            </select>
         </div>
 
-        <div data-lang="el">
-            <h1>Όροι και Προϋποθέσεις Χρήσης (Terms of Service)</h1>
-            <p><strong>Τελευταία ενημέρωση:</strong> Νοέμβριος 2026</p>
-
-            <h2>1. Αποδοχή Όρων &amp; Προϋποθέσεις Ηλικίας</h2>
-            <p>Με τη λήψη, εγκατάσταση, εγγραφή ή χρήση της εφαρμογής <strong>Finsay</strong> (<code>finsayapp.com</code>), συμφωνείτε ότι δεσμεύεστε από τους παρόντες Όρους Χρήσης και την <a href="/privacy-policy.html">Πολιτική Απορρήτου</a>. Για χρήση της εφαρμογής απαιτείται ηλικία τουλάχιστον 16 ετών στην ΕΕ/ΕΟΧ/ΗΒ (ή το νόμιμο όριο ψηφιακής συναίνεσης της χώρας σας) και τουλάχιστον 13 ετών στις ΗΠΑ (ή επαληθεύσιμη γονική συναίνεση όπου απαιτείται). Εάν διαφωνείτε με οποιοδήποτε μέρος των όρων, παρακαλούμε διακόψτε τη χρήση.</p>
-
-            <h2>2. Περιγραφή Υπηρεσίας &amp; Αποποίηση Οικονομικής / Φορολογικής Ευθύνης</h2>
-            <p>Το Finsay αποτελεί ενημερωτικό εργαλείο προσωπικής και οικογενειακής καταγραφής, οργάνωσης προϋπολογισμού, πολλαπλών νομισμάτων και επιμερισμού εξόδων. <strong>Το Finsay ΔΕΝ παρέχει χρηματοοικονομικές, επενδυτικές, τραπεζικές, λογιστικές, νομικές ή φορολογικές συμβουλές</strong>, ούτε εκτελεί πληρωμές, μεταφορές χρημάτων ή συναλλαγματικές πράξεις. Η επιλογή νομίσματος έχει καθαρά οργανωτικό χαρακτήρα. Ο χρήστης φέρει την αποκλειστική ευθύνη για τον έλεγχο των εγγραφών και των οικονομικών/φορολογικών του αποφάσεων.</p>
-
-            <h2>3. Αποποίηση Ευθύνης για Ανάγνωση Τραπεζικών Ειδοποιήσεων (Όχι Open Banking / PSD2)</h2>
-            <ul>
-                <li><strong>Ανεξάρτητη Τοπική Λειτουργία:</strong> Η προαιρετική αυτόματη ανίχνευση ειδοποιήσεων πληρωμών διαβάζει ειδοποιήσεις Android αποκλειστικά τοπικά στη συσκευή μετά από ρητή άδειά σας. Το Finsay <strong>ΔΕΝ συνδέεται, ΔΕΝ συνεργάζεται και ΔΕΝ εγκρίνεται</strong> από καμία τράπεζα ή ίδρυμα πληρωμών και ΔΕΝ λειτουργεί ως πάροχος Open Banking / PSD2 (AISP ή PISP).</li>
-                <li><strong>Ακρίβεια Βέλτιστης Προσπάθειας:</strong> Επειδή οι τράπεζες τροποποιούν συχνά τη μορφή των ειδοποιήσεων και οι περιορισμοί μπαταρίας του Android ενδέχεται να καθυστερήσουν την παράδοση, το Finsay δεν εγγυάται ανίχνευση κάθε συναλλαγής ή 100% ακρίβεια ανάγνωσης. Οφείλετε να ελέγχετε κάθε προσχέδιο πριν την αποθήκευση και να βασίζεστε στα επίσημα τραπεζικά σας αντίγραφα.</li>
-            </ul>
-
-            <h2>4. Σάρωση Αποδείξεων (OCR), QR ΑΑΔΕ &amp; Φωνητική Καταχώρηση</h2>
-            <p>Η οπτική αναγνώριση χαρακτήρων (OCR), η ανάγνωση φορολογικών QR (συμπεριλαμβανομένων κλήσεων ανάγνωσης σε εγκεκριμένους ελληνικούς παρόχους/ΑΑΔΕ) και η φωνητική μετατροπή ομιλίας σε κείμενο αποτελούν αυτοματοποιημένες διευκολύνσεις που ενδέχεται περιστασιακά να περιέχουν σφάλματα αναγνώρισης. Το Finsay δεν συνδέεται με την ΑΑΔΕ ή παρόχους τιμολόγησης. Έχετε την αποκλειστική ευθύνη επαλήθευσης όλων των ποσών βάσει των πρωτότυπων αποδείξεων.</p>
-
-            <h2>5. Κοινά Εξοδολόγια, Ρόλοι Μελών &amp; Συναίνεση Τρίτων</h2>
-            <p>Κατά τη δημιουργία ή συμμετοχή σε κοινό εξοδολόγιο (Δημιουργός, Συντάκτης, Καταχωρητής), αποδέχεστε ότι οι εγγραφές, τα υπόλοιπα εκκαθάρισης και το ιστορικό δραστηριότητας είναι ορατά στα εξουσιοδοτημένα μέλη βάσει του ρόλου τους. Δηλώνετε ότι διαθέτετε την απαραίτητη συναίνεση πριν καταχωρήσετε στοιχεία τρίτων προσώπων ή προσκαλέσετε μέλη και φέρετε την ευθύνη διαχείρισης δικαιωμάτων στα εξοδολόγια που ελέγχετε.</p>
-
-            <h2>6. Ασφάλεια Λογαριασμού, Κλείδωμα Εφαρμογής &amp; Εξαγωγές Αρχείων</h2>
-            <ul>
-                <li><strong>Διαπιστευτήρια &amp; Τοπικό Κλείδωμα:</strong> Είστε υπεύθυνος για την ασφάλεια των στοιχείων σύνδεσης και της συσκευής σας. Το προαιρετικό Κλείδωμα με Δακτυλικό Αποτύπωμα/PIN αποτελεί τοπικό μέτρο διευκόλυνσης· σε περίπτωση απώλειας PIN, η ανάκτηση ενδέχεται να απαιτήσει επαναταυτοποίηση ή επανεγκατάσταση.</li>
-                <li><strong>Εξαγόμενα Αρχεία:</strong> Όταν εξάγετε αναφορές (Excel, PDF, CSV) και τις κοινοποιείτε μέσω τρίτων εφαρμογών (email, μηνύματα, cloud), η εμπιστευτικότητα των αρχείων αυτών αποτελεί αποκλειστική σας ευθύνη.</li>
-            </ul>
-
-            <h2>7. Συνδρομές Finsay Pro, Ανανεώσεις &amp; Επιστροφές Χρημάτων (Google Play)</h2>
-            <p>Ορισμένες προηγμένες λειτουργίες (όπως η αυτόματη ανάγνωση τραπεζικών ειδοποιήσεων, πολλαπλά εξοδολόγια και απεριόριστα μέλη) διατίθενται μέσω Finsay Pro αποκλειστικά μέσω Google Play Billing. Οι περιοδικές συνδρομές ανανεώνονται αυτόματα εκτός αν ακυρωθούν στις ρυθμίσεις Google Play πριν τη λήξη της τρέχουσας περιόδου. Οι τιμές, ακυρώσεις και επιστροφές διέπονται από τους όρους Google Play και την υποχρεωτική νομοθεσία προστασίας καταναλωτή της χώρας σας (ΕΕ/ΗΒ/ΗΠΑ).</p>
-
-            <h2>8. Αποδεκτή Χρήση &amp; Πνευματική Ιδιοκτησία</h2>
-            <p>Απαγορεύεται η κατάχρηση της εφαρμογής, η παράκαμψη ταυτοποίησης ή κανόνων ασφαλείας, η μη εξουσιοδοτημένη πρόσβαση σε δεδομένα άλλων χρηστών, η αντίστροφη μηχανική (πέραν όσων επιτρέπει ρητά ο νόμος) και κάθε παράνομη ή παραπλανητική χρήση. Όλα τα σήματα, ο σχεδιασμός και το λογισμικό αποτελούν πνευματική ιδιοκτησία του Finsay και των δημιουργών του.</p>
-
-            <h2>9. Αποποίηση Εγγυήσεων &amp; Περιορισμός Ευθύνης</h2>
-            <p>Στο μέγιστο βαθμό που επιτρέπει ο νόμος, το Finsay παρέχεται «ΩΣ ΕΧΕΙ» και «ΟΠΩΣ ΔΙΑΤΙΘΕΤΑΙ» χωρίς εγγύηση αδιάλειπτης λειτουργίας ή αλάνθαστης αυτοματοποιημένης ανάλυσης. Το Finsay και οι δημιουργοί του δεν ευθύνονται για έμμεσες, παρεπόμενες ή αποθετικές ζημίες, χαμένες υπενθυμίσεις, μη ανιχνευθείσες ειδοποιήσεις ή απώλεια δεδομένων/κερδών· τυχόν συνολική ευθύνη περιορίζεται στο ποσό που καταβάλατε για το Finsay Pro κατά τους τελευταίους δώδεκα (12) μήνες. <strong>Επιφύλαξη Αναγκαστικού Δικαίου (ΕΕ/ΗΒ/ΗΠΑ):</strong> Τίποτα στους παρόντες Όρους δεν περιορίζει ευθύνη που δεν επιτρέπεται να αποκλειστεί εκ του νόμου (όπως δόλος, βαριά αμέλεια, απάτη ή αναγκαστικά δικαιώματα καταναλωτών σε ΕΕ/ΕΟΧ, ΗΒ ή ΗΠΑ).</p>
-
-            <h2>10. Τερματισμός, Εφαρμοστέο Δίκαιο &amp; Διεθνής Προστασία Καταναλωτή</h2>
-            <p>Μπορείτε να διαγράψετε τον λογαριασμό σας οποτεδήποτε από το <em>Μενού (☰) → Το Προφίλ μου → Διαγραφή Λογαριασμού</em> ή μέσω <a href="/delete-account.html">finsayapp.com/delete-account.html</a>. Οι παρόντες Όροι διέπονται από το Ελληνικό Δίκαιο και το δίκαιο της Ευρωπαϊκής Ένωσης, με αρμοδιότητα των δικαστηρίων των Αθηνών. Ωστόσο, εάν είστε καταναλωτής με κατοικία σε χώρα της ΕΕ/ΕΟΧ, στο Ηνωμένο Βασίλειο ή στις Ηνωμένες Πολιτείες, τίποτα στους παρόντες Όρους δεν σας στερεί την προστασία των αναγκαστικών διατάξεων προστασίας καταναλωτή ή τη νόμιμη δικαιοδοσία του τόπου κατοικίας σας. Επικοινωνία: <code>support@finsayapp.com</code>.</p>
-        </div>
-
-        <div data-lang="en">
+        <div id="legalContent">
             <h1>Terms of Service</h1>
             <p><strong>Last Updated:</strong> November 2026</p>
 
             <h2>1. Acceptance of Terms &amp; Eligibility</h2>
-            <p>By downloading, installing, registering for, or using <strong>Finsay</strong> (<code>finsayapp.com</code>), you agree to be bound by these Terms of Service and our <a href="/privacy-policy.html?lang=en">Privacy Policy</a>. You must be at least 16 years old in the EU/EEA/UK (or the applicable digital consent age in your jurisdiction) and at least 13 years old in the United States (or have verifiable parental consent where required) to use Finsay. If you do not agree, please discontinue use of the application.</p>
+            <p>By downloading, installing, registering for, or using Finsay (finsayapp.com), you agree to be bound by these Terms of Service and our <a href="/privacy-policy.html">Privacy &amp; Deletion Policy</a>. You must meet the minimum legal age for digital consent in your country (typically 13 to 16 years old, or 18 where full contractual capacity is required without parental/guardian consent) to use Finsay. If you do not agree, do not use the application.</p>
 
             <h2>2. Service Description &amp; Strict Financial / Tax Advice Disclaimer</h2>
-            <p>Finsay is an informational personal and household expense, income, budget, multi-currency, and split-tracking tool. <strong>Finsay DOES NOT provide financial, investment, banking, accounting, legal, or tax advice</strong>, nor does it execute payments, currency conversions, or money transfers. Displayed currencies are purely organizational labels; Finsay does not perform regulated foreign-exchange brokerage. You remain solely responsible for verifying all figures, tax obligations, and financial decisions.</p>
+            <p>Finsay is an informational personal and household expense, income, budget, multi-currency, and split-tracking tool. Finsay DOES NOT provide financial, investment, banking, accounting, legal, or tax advice, nor does it execute payments, currency conversions, or money transfers. Displayed currencies are purely organizational labels; Finsay does not perform regulated foreign-exchange brokerage. You remain solely responsible for verifying all figures, tax obligations, and financial decisions.</p>
 
-            <h2>3. Bank Notification Reader Disclaimer (No Open Banking / PSD2)</h2>
+            <h2>3. Bank Notification Reader Disclaimer (No Open Banking)</h2>
             <ul>
-                <li><strong>Independent Local Utility:</strong> The optional Bank Notification Auto-Catcher reads Android payment notifications solely on-device after your explicit system authorization. Finsay is <strong>NOT affiliated with, endorsed by, or connected to</strong> any bank, card issuer, or payment institution, and does NOT operate as a PSD2 / Open Banking Account Information Service Provider (AISP) or Payment Initiation Service Provider (PISP).</li>
-                <li><strong>Best-Effort Accuracy:</strong> Because banks frequently change notification wording and Android battery/OEM policies may delay or restrict background delivery, Finsay cannot guarantee that every card payment will be detected or parsed with 100% accuracy. You must review and confirm every draft before saving and rely on official bank statements for authoritative records.</li>
+                <li><strong>Independent Local Utility:</strong> The optional Bank Notification Auto-Catcher reads Android transaction notifications solely on-device after your explicit system authorization. Finsay is NOT affiliated with, endorsed by, or connected to any bank, card issuer, or payment institution, and does NOT operate as an Open Banking / PSD2 / Open Finance Account Information Service Provider (AISP) or Payment Initiation Service Provider (PISP).</li>
+                <li><strong>Best-Effort Accuracy:</strong> Because banks worldwide frequently change notification wording and Android battery/OEM policies may delay or restrict background delivery, Finsay cannot guarantee that every transaction will be detected or parsed with 100% accuracy. You must review and confirm every draft before saving and rely on official bank statements for authoritative records.</li>
             </ul>
 
-            <h2>4. Receipt OCR, AADE / e-Invoicing QR Lookup &amp; Voice Entry</h2>
-            <p>Optical character recognition (OCR), QR receipt lookups (including direct read-only queries to allowlisted Greek tax/e-invoicing portals such as AADE), and voice-to-text parsing are automated convenience features that may occasionally misread text, speech, dates, or totals. Finsay is not affiliated with AADE or any e-invoicing provider. You remain solely responsible for checking and correcting auto-filled values against original receipts before saving.</p>
+            <h2>4. Receipt OCR, Fiscal QR Lookup &amp; Voice Entry</h2>
+            <p>Optical character recognition (OCR), regional fiscal/e-invoicing QR receipt lookups (including direct read-only queries to allowlisted official tax portals such as Greek AADE where applicable), and multilingual voice-to-text parsing are automated convenience features that may occasionally misread text, speech, dates, or totals. Finsay is not affiliated with any tax authority or e-invoicing provider. You are solely responsible for checking and correcting auto-filled values against original receipts before saving.</p>
 
             <h2>5. Shared Households, Member Roles &amp; Third-Party Consent</h2>
-            <p>When creating or participating in a shared ledger (Creator, Editor, Registar), you acknowledge that financial entries, split balances, and ledger activity logs are visible to all authorized members of that ledger according to their roles. You represent and warrant that you have obtained appropriate consent before entering another individual's personal information or inviting them to a shared ledger, and you are responsible for managing member access in ledgers you control.</p>
+            <p>When creating or participating in a shared ledger (Creator, Editor, Registrar), you acknowledge that financial entries, split balances, and ledger activity logs are visible to all authorized members of that ledger according to their roles. You represent and warrant that you have obtained appropriate consent before entering another individual's personal information or inviting them to a shared ledger, and you are responsible for managing member access in ledgers you control.</p>
 
             <h2>6. Account Security, Optional App Lock &amp; Data Exports</h2>
             <ul>
@@ -172,31 +119,538 @@
             </ul>
 
             <h2>7. Finsay Pro Subscriptions, Renewals &amp; Refunds (Google Play)</h2>
-            <p>Certain advanced features (such as Bank Notification Auto-Catcher, multiple ledgers, and unlimited members) require a Finsay Pro subscription or lifetime purchase processed exclusively via Google Play Billing. Recurring subscriptions automatically renew unless cancelled in Google Play settings before the end of the current billing period. Pricing, cancellations, and refund requests are governed by Google Play's billing policies and applicable mandatory consumer laws in your jurisdiction (EU/UK/US).</p>
+            <ul>
+                <li><strong>Billing &amp; Auto-Renewal:</strong> Certain advanced features (such as Bank Notification Auto-Catcher, multiple ledgers, and unlimited categories) require a Finsay Pro subscription or lifetime purchase processed exclusively via Google Play Billing. Recurring subscriptions automatically renew unless cancelled in Google Play settings before the end of the current billing period.</li>
+                <li><strong>Refunds &amp; Mandatory Withdrawal Rights:</strong> Pricing, cancellations, and refunds are governed by Google Play's billing policies and mandatory consumer protection laws in your country—including EU/EEA &amp; UK 14-day statutory withdrawal rights (subject to digital content immediate-performance rules), Brazil's 7-day right of repentance (CDC Art. 49), US auto-renewal statutes, Canadian/Quebec consumer laws, and Australian Consumer Law.</li>
+            </ul>
 
             <h2>8. Acceptable Use &amp; Intellectual Property</h2>
             <p>You agree not to misuse Finsay, bypass authentication or security rules, attempt unauthorized access to other users' data, reverse-engineer or copy proprietary components except as permitted by mandatory law, or use the app for fraudulent or unlawful purposes. All Finsay trademarks, branding, design, and software remain the intellectual property of Finsay and its creators.</p>
 
             <h2>9. Disclaimer of Warranties &amp; Limitation of Liability</h2>
-            <p>To the fullest extent permitted by applicable law, Finsay is provided "AS IS" and "AS AVAILABLE" without warranties of uninterrupted operation or error-free parsing. To the maximum extent permitted by law, Finsay and its developers shall not be liable for indirect, incidental, special, punitive, or consequential damages, missed bill reminders, unparsed notifications, or loss of profits/data; aggregate liability shall not exceed the total amount paid by you for Finsay Pro during the twelve (12) months preceding the claim. <strong>Statutory Carve-Out (EU/UK/US):</strong> Nothing in these Terms excludes or limits liability that cannot legally be excluded under mandatory law (including gross negligence, willful misconduct, fraud, or mandatory statutory consumer rights in the EU/EEA, UK, or US states).</p>
+            <p>To the fullest extent permitted by applicable law, Finsay is provided "AS IS" and "AS AVAILABLE" without warranties of uninterrupted operation or error-free parsing. To the maximum extent permitted by law, Finsay and its developers shall not be liable for indirect, incidental, special, punitive, or consequential damages, missed bill reminders, unparsed notifications, or loss of profits/data; aggregate liability shall not exceed the total amount paid by you for Finsay Pro during the twelve (12) months preceding the claim.</p>
+            <p><strong>Global Statutory Carve-Out:</strong> Nothing in these Terms excludes or limits liability that cannot legally be excluded under mandatory law (including gross negligence, willful misconduct, fraud, or mandatory statutory consumer guarantees in the EU/EEA, UK, Switzerland, US, Canada, Brazil (CDC), Latin America, Australia, or New Zealand).</p>
 
-            <h2>10. Termination, Governing Law &amp; International Consumer Rights</h2>
-            <p>You may terminate your account anytime via <em>Menu (☰) → My Profile → Delete Account</em> or <a href="/delete-account.html">finsayapp.com/delete-account.html</a>. These Terms are governed by the laws of the Hellenic Republic (Greece) and applicable European Union law, with disputes submitted to the courts of Athens, Greece. However, if you are a consumer residing in the EU/EEA, the UK, or the United States, nothing in these Terms deprives you of the mandatory consumer protection laws or statutory forum rights of your country or state of residence. Contact: <code>support@finsayapp.com</code>.</p>
+            <h2>10. Termination, Changes, Governing Law &amp; Global Consumer Rights</h2>
+            <ul>
+                <li><strong>Termination:</strong> You may delete your account anytime via Menu (☰) → My Profile → Delete Account or <a href="/delete-account.html">https://finsayapp.com/delete-account.html</a>. We may suspend accounts that materially violate these Terms or threaten platform security.</li>
+                <li><strong>Governing Law &amp; Global Consumer Carve-Out:</strong> These Terms are governed by the laws of the Hellenic Republic (Greece) and applicable European Union law, with disputes submitted to the courts of Athens, Greece. However, if you are a consumer residing in the EU/EEA, UK, Switzerland, United States, Canada, Brazil, Latin America, Australia, New Zealand, or any other jurisdiction with mandatory consumer protection laws, nothing in these Terms deprives you of the mandatory protections or statutory court/dispute-resolution rights of your country or state of residence.</li>
+                <li><strong>Contact:</strong> <a href="mailto:support@finsayapp.com">support@finsayapp.com</a>.</li>
+            </ul>
         </div>
     </div>
-    <div class="footer">
+    <div class="footer" id="footRights">
         &copy; 2026 Finsay (finsayapp.com). All rights reserved.
     </div>
     <script>
-        function setLang(l) {
-            document.body.classList.toggle('en', l === 'en');
-            document.getElementById('btn-el').classList.toggle('active', l === 'el');
-            document.getElementById('btn-en').classList.toggle('active', l === 'en');
-            document.documentElement.lang = l;
-        }
-        (function() {
-            var p = new URLSearchParams(window.location.search);
-            if (p.get('lang') === 'en') setLang('en');
+        (function () {
+            var SUPPORTED = ['en','el','es','fr','de','it','pt','nl','pl','ro'];
+            var I18N = {
+                en: {
+                    pageTitle: 'Terms of Service — Finsay',
+                    navHome: 'Home (Finsay)',
+                    navPrivacy: 'Privacy Policy',
+                    navTerms: 'Terms of Service',
+                    navDelete: 'Delete Account',
+                    heading: 'Terms of Service',
+                    updatedLabel: 'Last Updated:',
+                    updatedDate: 'November 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). All rights reserved.',
+                    sections: [
+                        { h: '1. Acceptance of Terms & Eligibility', p: ['By downloading, installing, registering for, or using Finsay (finsayapp.com), you agree to be bound by these Terms of Service and our Privacy & Deletion Policy. You must meet the minimum legal age for digital consent in your country (typically 13 to 16 years old, or 18 where full contractual capacity is required without parental/guardian consent) to use Finsay. If you do not agree, do not use the application.'] },
+                        { h: '2. Service Description & Strict Financial / Tax Advice Disclaimer', p: ['Finsay is an informational personal and household expense, income, budget, multi-currency, and split-tracking tool. Finsay DOES NOT provide financial, investment, banking, accounting, legal, or tax advice, nor does it execute payments, currency conversions, or money transfers. Displayed currencies are purely organizational labels; Finsay does not perform regulated foreign-exchange brokerage. You remain solely responsible for verifying all figures, tax obligations, and financial decisions.'] },
+                        { h: '3. Bank Notification Reader Disclaimer (No Open Banking)', ul: [
+                            'Independent Local Utility: The optional Bank Notification Auto-Catcher reads Android transaction notifications solely on-device after your explicit system authorization. Finsay is NOT affiliated with, endorsed by, or connected to any bank, card issuer, or payment institution, and does NOT operate as an Open Banking / PSD2 / Open Finance Account Information Service Provider (AISP) or Payment Initiation Service Provider (PISP).',
+                            'Best-Effort Accuracy: Because banks worldwide frequently change notification wording and Android battery/OEM policies may delay or restrict background delivery, Finsay cannot guarantee that every transaction will be detected or parsed with 100% accuracy. You must review and confirm every draft before saving and rely on official bank statements for authoritative records.'
+                        ] },
+                        { h: '4. Receipt OCR, Fiscal QR Lookup & Voice Entry', p: ['Optical character recognition (OCR), regional fiscal/e-invoicing QR receipt lookups (including direct read-only queries to allowlisted official tax portals such as Greek AADE where applicable), and multilingual voice-to-text parsing are automated convenience features that may occasionally misread text, speech, dates, or totals. Finsay is not affiliated with any tax authority or e-invoicing provider. You are solely responsible for checking and correcting auto-filled values against original receipts before saving.'] },
+                        { h: '5. Shared Households, Member Roles & Third-Party Consent', p: ['When creating or participating in a shared ledger (Creator, Editor, Registrar), you acknowledge that financial entries, split balances, and ledger activity logs are visible to all authorized members of that ledger according to their roles. You represent and warrant that you have obtained appropriate consent before entering another individual\'s personal information or inviting them to a shared ledger, and you are responsible for managing member access in ledgers you control.'] },
+                        { h: '6. Account Security, Optional App Lock & Data Exports', ul: [
+                            'Credentials & Local App Lock: You are responsible for safeguarding your sign-in credentials and device. Optional Biometric/PIN App Lock is a local convenience safeguard; if you forget your PIN or lose device biometric access, recovery may require re-authentication or reinstalling the app.',
+                            'Exported Files: When you export reports (Excel, PDF, CSV) and share them via third-party apps (email, messaging, cloud drives), those exported copies leave Finsay\'s control and their confidentiality becomes your sole responsibility.'
+                        ] },
+                        { h: '7. Finsay Pro Subscriptions, Renewals & Refunds (Google Play)', ul: [
+                            'Billing & Auto-Renewal: Certain advanced features (such as Bank Notification Auto-Catcher, multiple ledgers, and unlimited categories) require a Finsay Pro subscription or lifetime purchase processed exclusively via Google Play Billing. Recurring subscriptions automatically renew unless cancelled in Google Play settings before the end of the current billing period.',
+                            'Refunds & Mandatory Withdrawal Rights: Pricing, cancellations, and refunds are governed by Google Play\'s billing policies and mandatory consumer protection laws in your country—including EU/EEA & UK 14-day statutory withdrawal rights (subject to digital content immediate-performance rules), Brazil\'s 7-day right of repentance (CDC Art. 49), US auto-renewal statutes, Canadian/Quebec consumer laws, and Australian Consumer Law.'
+                        ] },
+                        { h: '8. Acceptable Use & Intellectual Property', p: ['You agree not to misuse Finsay, bypass authentication or security rules, attempt unauthorized access to other users\' data, reverse-engineer or copy proprietary components except as permitted by mandatory law, or use the app for fraudulent or unlawful purposes. All Finsay trademarks, branding, design, and software remain the intellectual property of Finsay and its creators.'] },
+                        { h: '9. Disclaimer of Warranties & Limitation of Liability', p: ['To the fullest extent permitted by applicable law, Finsay is provided "AS IS" and "AS AVAILABLE" without warranties of uninterrupted operation or error-free parsing. To the maximum extent permitted by law, Finsay and its developers shall not be liable for indirect, incidental, special, punitive, or consequential damages, missed bill reminders, unparsed notifications, or loss of profits/data; aggregate liability shall not exceed the total amount paid by you for Finsay Pro during the twelve (12) months preceding the claim.'], ul: [
+                            'Global Statutory Carve-Out: Nothing in these Terms excludes or limits liability that cannot legally be excluded under mandatory law (including gross negligence, willful misconduct, fraud, or mandatory statutory consumer guarantees in the EU/EEA, UK, Switzerland, US, Canada, Brazil (CDC), Latin America, Australia, or New Zealand).'
+                        ] },
+                        { h: '10. Termination, Changes, Governing Law & Global Consumer Rights', ul: [
+                            'Termination: You may delete your account anytime via Menu (☰) → My Profile → Delete Account or https://finsayapp.com/delete-account.html. We may suspend accounts that materially violate these Terms or threaten platform security.',
+                            'Governing Law & Global Consumer Carve-Out: These Terms are governed by the laws of the Hellenic Republic (Greece) and applicable European Union law, with disputes submitted to the courts of Athens, Greece. However, if you are a consumer residing in the EU/EEA, UK, Switzerland, United States, Canada, Brazil, Latin America, Australia, New Zealand, or any other jurisdiction with mandatory consumer protection laws, nothing in these Terms deprives you of the mandatory protections or statutory court/dispute-resolution rights of your country or state of residence.',
+                            'Contact: support@finsayapp.com.'
+                        ] }
+                    ]
+                },
+                el: {
+                    pageTitle: 'Όροι & Προϋποθέσεις Χρήσης — Finsay',
+                    navHome: 'Αρχική (Finsay)',
+                    navPrivacy: 'Πολιτική Απορρήτου',
+                    navTerms: 'Όροι Χρήσης',
+                    navDelete: 'Διαγραφή Λογαριασμού',
+                    heading: 'Όροι και Προϋποθέσεις Χρήσης',
+                    updatedLabel: 'Τελευταία ενημέρωση:',
+                    updatedDate: 'Νοέμβριος 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). Με επιφύλαξη παντός δικαιώματος.',
+                    sections: [
+                        { h: '1. Αποδοχή Όρων & Προϋποθέσεις Ηλικίας', p: ['Με τη λήψη, εγκατάσταση, εγγραφή ή χρήση της εφαρμογής Finsay (finsayapp.com), αποδέχεστε ρητά τους παρόντες Όρους Χρήσης και την Πολιτική Απορρήτου & Διαγραφής. Για χρήση της εφαρμογής απαιτείται να πληροίτε το νόμιμο όριο ηλικίας ψηφιακής συναίνεσης της χώρας σας (συνήθως 13 έως 16 ετών, ή 18 όπου απαιτείται πλήρης δικαιοπρακτική ικανότητα χωρίς γονική συναίνεση). Εάν διαφωνείτε με οποιοδήποτε μέρος των όρων, παρακαλούμε μην χρησιμοποιήσετε την εφαρμογή.'] },
+                        { h: '2. Περιγραφή Υπηρεσίας & Αποποίηση Οικονομικής / Φορολογικής Ευθύνης', p: ['Το Finsay αποτελεί ενημερωτικό εργαλείο καταγραφής, οργάνωσης και παρακολούθησης προσωπικού και οικογενειακού προϋπολογισμού, πολλαπλών νομισμάτων και επιμερισμού εξόδων. Το Finsay ΔΕΝ παρέχει χρηματοοικονομικές, επενδυτικές, τραπεζικές, λογιστικές, νομικές ή φορολογικές συμβουλές, ούτε εκτελεί πληρωμές, μεταφορές χρημάτων ή συναλλαγματικές πράξεις. Η επιλογή νομίσματος έχει καθαρά οργανωτικό/ενημερωτικό χαρακτήρα. Ο χρήστης φέρει την αποκλειστική ευθύνη για τον έλεγχο των εγγραφών και των οικονομικών/φορολογικών του αποφάσεων.'] },
+                        { h: '3. Αποποίηση Ευθύνης για Ανάγνωση Τραπεζικών Ειδοποιήσεων (Όχι Open Banking)', ul: [
+                            'Ανεξάρτητη Τοπική Λειτουργία: Η προαιρετική αυτόματη ανίχνευση ειδοποιήσεων συναλλαγών διαβάζει ειδοποιήσεις Android αποκλειστικά τοπικά στη συσκευή μετά από ρητή άδειά σας. Το Finsay ΔΕΝ συνδέεται, ΔΕΝ συνεργάζεται και ΔΕΝ εγκρίνεται από καμία τράπεζα ή ίδρυμα πληρωμών και ΔΕΝ λειτουργεί ως πάροχος Open Banking / PSD2 / Open Finance (AISP ή PISP).',
+                            'Ακρίβεια Βέλτιστης Προσπάθειας: Επειδή οι τράπεζες παγκοσμίως τροποποιούν συχνά τη μορφή των ειδοποιήσεων και οι ρυθμίσεις μπαταρίας του Android ενδέχεται να καθυστερήσουν την παράδοση, το Finsay δεν εγγυάται την ανίχνευση κάθε συναλλαγής ή 100% ακρίβεια ανάγνωσης. Οφείλετε να ελέγχετε κάθε προσχέδιο πριν την αποθήκευση και να βασίζεστε στα επίσημα τραπεζικά σας αντίγραφα.'
+                        ] },
+                        { h: '4. Σάρωση Αποδείξεων (OCR), Φορολογικά QR & Φωνητική Καταχώρηση', p: ['Η οπτική αναγνώριση χαρακτήρων (OCR), η ανάγνωση υποστηριζόμενων φορολογικών QR (συμπεριλαμβανομένων κλήσεων ανάγνωσης σε εγκεκριμένους επίσημους φορολογικούς παρόχους όπως η ΑΑΔΕ όπου εφαρμόζεται) και η πολύγλωσση φωνητική καταχώρηση αποτελούν αυτοματοποιημένες διευκολύνσεις που ενδέχεται περιστασιακά να περιέχουν σφάλματα αναγνώρισης. Το Finsay δεν συνδέεται με καμία φορολογική αρχή ή πάροχο τιμολόγησης. Έχετε την αποκλειστική ευθύνη ελέγχου των προ-συμπληρωμένων στοιχείων βάσει της πρωτότυπης απόδειξης.'] },
+                        { h: '5. Κοινά Εξοδολόγια, Ρόλοι Μελών & Συναίνεση Τρίτων', p: ['Κατά τη δημιουργία ή συμμετοχή σε κοινό εξοδολόγιο (Δημιουργός, Συντάκτης, Καταχωρητής), αποδέχεστε ότι οι εγγραφές, τα υπόλοιπα εκκαθάρισης και το ιστορικό δραστηριότητας είναι ορατά στα εξουσιοδοτημένα μέλη βάσει του ρόλου τους. Δηλώνετε και εγγυάστε ότι διαθέτετε την απαραίτητη συναίνεση πριν καταχωρήσετε στοιχεία τρίτων προσώπων ή προσκαλέσετε μέλη και είστε υπεύθυνος για τη διαχείριση των δικαιωμάτων πρόσβασης στα εξοδολόγια που διαχειρίζεστε.'] },
+                        { h: '6. Ασφάλεια Λογαριασμού, Κλείδωμα Εφαρμογής & Εξαγωγές Αρχείων', ul: [
+                            'Διαπιστευτήρια & Τοπικό Κλείδωμα: Είστε υπεύθυνος για την ασφάλεια των στοιχείων σύνδεσης και της συσκευής σας. Το προαιρετικό Κλείδωμα με Δακτυλικό Αποτύπωμα/PIN αποτελεί τοπικό μέτρο διευκόλυνσης· σε περίπτωση απώλειας PIN, η ανάκτηση ενδέχεται να απαιτήσει επαναταυτοποίηση ή επανεγκατάσταση.',
+                            'Εξαγόμενα Αρχεία: Όταν εξάγετε αναφορές (Excel, PDF, CSV) και τις κοινοποιείτε εκτός Finsay (email, μηνύματα, cloud), η ασφάλεια και εμπιστευτικότητα των αρχείων αυτών αποτελεί αποκλειστική σας ευθύνη.'
+                        ] },
+                        { h: '7. Συνδρομές Finsay Pro, Ανανεώσεις & Επιστροφές Χρημάτων (Google Play)', ul: [
+                            'Χρεώσεις & Αυτόματη Ανανέωση: Προηγμένες λειτουργίες (όπως αυτόματη ανάγνωση τραπεζικών ειδοποιήσεων, πολλαπλά εξοδολόγια και απεριόριστες κατηγορίες) διατίθενται μέσω Finsay Pro αποκλειστικά μέσω Google Play Billing. Οι περιοδικές συνδρομές ανανεώνονται αυτόματα εκτός αν ακυρωθούν στις ρυθμίσεις Google Play πριν τη λήξη της τρέχουσας περιόδου.',
+                            'Ακυρώσεις & Υποχρεωτικά Δικαιώματα Υπαναχώρησης: Οι τιμές, ακυρώσεις και επιστροφές διέπονται από τους όρους Google Play και την υποχρεωτική νομοθεσία προστασίας καταναλωτή της χώρας σας — συμπεριλαμβανομένου του 14ήμερου δικαιώματος υπαναχώρησης σε ΕΕ/ΕΟΧ & ΗΒ (υπό τους κανόνες άμεσης παροχής ψηφιακού περιεχομένου), του 7ήμερου δικαιώματος υπαναχώρησης στη Βραζιλία (CDC Άρθρο 49), καθώς και της νομοθεσίας ΗΠΑ, Καναδά/Κεμπέκ και Αυστραλίας.'
+                        ] },
+                        { h: '8. Αποδεκτή Χρήση & Πνευματική Ιδιοκτησία', p: ['Απαγορεύεται η κατάχρηση της εφαρμογής, η παράκαμψη ταυτοποίησης ή κανόνων ασφαλείας, η μη εξουσιοδοτημένη πρόσβαση σε δεδομένα άλλων χρηστών, η αντίστροφη μηχανική (πέραν όσων επιτρέπει ρητά ο νόμος) και κάθε παράνομη ή παραπλανητική χρήση. Όλα τα σήματα, ο σχεδιασμός και το λογισμικό αποτελούν πνευματική ιδιοκτησία του Finsay και των δημιουργών του.'] },
+                        { h: '9. Αποποίηση Εγγυήσεων & Περιορισμός Ευθύνης', p: ['Στο μέγιστο βαθμό που επιτρέπει ο νόμος, το Finsay παρέχεται «ΩΣ ΕΧΕΙ» και «ΟΠΩΣ ΔΙΑΤΙΘΕΤΑΙ» χωρίς εγγύηση αδιάλειπτης λειτουργίας ή αλάνθαστης αυτοματοποιημένης ανάλυσης. Το Finsay και οι δημιουργοί του δεν ευθύνονται για έμμεσες, παρεπόμενες ή αποθετικές ζημίες, χαμένες υπενθυμίσεις, μη ανιχνευθείσες ειδοποιήσεις ή απώλεια δεδομένων/κερδών· τυχόν συνολική ευθύνη περιορίζεται στο ποσό που καταβάλατε για το Finsay Pro κατά τους τελευταίους δώδεκα (12) μήνες.'], ul: [
+                            'Παγκόσμια Επιφύλαξη Αναγκαστικού Δικαίου: Τίποτα στους παρόντες Όρους δεν περιορίζει ευθύνη που δεν επιτρέπεται να αποκλειστεί εκ του νόμου (όπως δόλος, βαριά αμέλεια, απάτη ή αναγκαστικά δικαιώματα καταναλωτών σε ΕΕ/ΕΟΧ, ΗΒ, Ελβετία, ΗΠΑ, Καναδά, Βραζιλία (CDC), Λατινική Αμερική, Αυστραλία ή Νέα Ζηλανδία).'
+                        ] },
+                        { h: '10. Τερματισμός, Εφαρμοστέο Δίκαιο & Διεθνής Προστασία Καταναλωτή', ul: [
+                            'Τερματισμός: Μπορείτε να διαγράψετε τον λογαριασμό σας οποτεδήποτε από το Μενού (☰) → Το Προφίλ μου → Διαγραφή Λογαριασμού ή μέσω https://finsayapp.com/delete-account.html. Διατηρούμε το δικαίωμα αναστολής λογαριασμών που παραβιάζουν ουσιωδώς τους Όρους ή απειλούν την ασφάλεια.',
+                            'Εφαρμοστέο Δίκαιο & Προστασία Καταναλωτή: Οι παρόντες Όροι διέπονται από το Ελληνικό Δίκαιο και το δίκαιο της Ευρωπαϊκής Ένωσης, με αρμοδιότητα των δικαστηρίων των Αθηνών. Ωστόσο, εάν είστε καταναλωτής με κατοικία σε χώρα της ΕΕ/ΕΟΧ, ΗΒ, Ελβετία, ΗΠΑ, Καναδά, Βραζιλία, Λατινική Αμερική, Αυστραλία, Νέα Ζηλανδία ή άλλη χώρα με αναγκαστικούς κανόνες προστασίας καταναλωτή, τίποτα στους παρόντες Όρους δεν σας στερεί την προστασία ή τη νόμιμη δικαιοδοσία του τόπου κατοικίας σας.',
+                            'Επικοινωνία: support@finsayapp.com.'
+                        ] }
+                    ]
+                },
+                es: {
+                    pageTitle: 'Términos de Servicio — Finsay',
+                    navHome: 'Inicio (Finsay)',
+                    navPrivacy: 'Privacidad',
+                    navTerms: 'Términos de Uso',
+                    navDelete: 'Eliminar Cuenta',
+                    heading: 'Términos de Servicio',
+                    updatedLabel: 'Última actualización:',
+                    updatedDate: 'Noviembre 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). Todos los derechos reservados.',
+                    sections: [
+                        { h: '1. Aceptación de términos y elegibilidad', p: ['Al descargar, instalar, registrarte o usar Finsay (finsayapp.com), aceptas estos Términos de Servicio y nuestra Política de Privacidad y Eliminación. Debes cumplir la edad mínima legal de consentimiento digital en tu país (normalmente de 13 a 16 años, o 18 cuando se requiera plena capacidad contractual sin autorización parental). Si no estás de acuerdo, no utilices la aplicación.'] },
+                        { h: '2. Descripción del servicio y exención de asesoramiento financiero', p: ['Finsay es una herramienta informativa de control de gastos, ingresos, presupuestos, multimoneda y repartos. No ofrece asesoramiento financiero, fiscal, contable ni legal, ni ejecuta pagos ni cambios de divisas. Las monedas mostradas son meramente organizativas. Eres responsable de verificar todas las cifras y decisiones financieras.'] },
+                        { h: '3. Aviso sobre el lector bancario (Sin Open Banking)', ul: [
+                            'Utilidad local independiente: el lector bancario opcional lee notificaciones de transacciones solo en tu dispositivo tras tu autorización. Finsay no está afiliada a ningún banco ni opera como proveedor Open Banking / PSD2 / Open Finance (AISP o PISP).',
+                            'Precisión orientativa: dado que los bancos de todo el mundo modifican sus textos y Android puede limitar procesos en segundo plano, revisa cada borrador antes de guardar y usa tus extractos bancarios oficiales como referencia.'
+                        ] },
+                        { h: '4. OCR de recibos, consulta QR fiscal y entrada por voz', p: ['El reconocimiento OCR, las consultas de códigos QR fiscales regionales (incluidos portales oficiales autorizados como AADE donde corresponda) y el dictado por voz multilingüe son ayudas automáticas que pueden interpretar erróneamente textos, fechas o importes. Finsay no está afiliada a ninguna autoridad fiscal. Debes verificar todos los valores con el recibo original.'] },
+                        { h: '5. Libros compartidos, roles y consentimiento de terceros', p: ['Al participar en un libro compartido (Creador, Editor, Registrador), aceptas que los movimientos, saldos y registros de actividad son visibles para los miembros autorizados. Garantizas contar con el consentimiento necesario antes de añadir o invitar a terceros.'] },
+                        { h: '6. Seguridad de la cuenta, bloqueo local y exportaciones', ul: [
+                            'Credenciales y bloqueo: eres responsable de proteger tus credenciales y dispositivo. Si olvidas tu PIN local, puede ser necesario volver a iniciar sesión o reinstalar la app.',
+                            'Archivos exportados: al exportar informes (Excel, PDF, CSV) y compartirlos en apps de terceros, su confidencialidad pasa a ser tu responsabilidad.'
+                        ] },
+                        { h: '7. Suscripciones Finsay Pro, renovaciones y reembolsos', ul: [
+                            'Facturación y renovación: funciones avanzadas (lector bancario, múltiples libros, categorías ilimitadas) requieren suscripción o compra de por vida Finsay Pro mediante Google Play Billing. Las suscripciones se renuevan automáticamente salvo cancelación previa en Google Play.',
+                            'Reembolsos y desistimiento: precios, cancelaciones y reembolsos se rigen por Google Play y las leyes imperativas de consumo de tu país, incluido el derecho de desistimiento de 14 días en la UE/EEE y Reino Unido, el plazo de 7 días en Brasil (CDC Art. 49) y las leyes de consumo de Latinoamérica, EE. UU., Canadá y Australia.'
+                        ] },
+                        { h: '8. Uso aceptable y propiedad intelectual', p: ['Te comprometes a no hacer un uso indebido de Finsay, ni eludir su seguridad, acceder sin permiso a datos ajenos o realizar ingeniería inversa salvo lo permitido por ley. Todas las marcas, diseños y software son propiedad intelectual de Finsay.'] },
+                        { h: '9. Exención de garantías y limitación de responsabilidad', p: ['En la medida permitida por la ley, Finsay se ofrece "TAL CUAL" sin garantías de funcionamiento ininterrumpido. Finsay no responde por daños indirectos, recordatorios perdidos o errores de lectura; la responsabilidad total no superará lo abonado por Finsay Pro en los últimos 12 meses.'], ul: [
+                            'Reserva legal global: nada en estos Términos excluye ni limita responsabilidades irrenunciables por ley imperativa (dolo, negligencia grave, fraude o garantías legales del consumidor en la UE/EEE, Reino Unido, Suiza, EE. UU., Canadá, Brasil, Latinoamérica, Australia o Nueva Zelanda).'
+                        ] },
+                        { h: '10. Terminación, ley aplicable y derechos del consumidor', ul: [
+                            'Terminación: puedes eliminar tu cuenta en cualquier momento en Menú (☰) → Mi perfil → Eliminar cuenta o en https://finsayapp.com/delete-account.html. Podemos suspender cuentas por incumplimiento grave.',
+                            'Ley aplicable y protección del consumidor: estos Términos se rigen por las leyes de Grecia y la UE (tribunales de Atenas). No obstante, si eres consumidor residente en la UE/EEE, Reino Unido, Suiza, EE. UU., Canadá, Brasil, Latinoamérica, Australia, Nueva Zelanda u otra jurisdicción con normas imperativas de consumo, nada en estos Términos te priva de las protecciones o fueros legales de tu país de residencia.',
+                            'Contacto: support@finsayapp.com.'
+                        ] }
+                    ]
+                },
+                fr: {
+                    pageTitle: 'Conditions d’utilisation — Finsay',
+                    navHome: 'Accueil (Finsay)',
+                    navPrivacy: 'Confidentialité',
+                    navTerms: 'Conditions d’utilisation',
+                    navDelete: 'Supprimer le compte',
+                    heading: 'Conditions d’utilisation',
+                    updatedLabel: 'Mise à jour :',
+                    updatedDate: 'Novembre 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). Tous droits réservés.',
+                    sections: [
+                        { h: '1. Acceptation des conditions et éligibilité', p: ['En téléchargeant, installant ou utilisant Finsay (finsayapp.com), vous acceptez les présentes Conditions d\'utilisation et notre Politique de confidentialité et de suppression. Vous devez respecter l\'âge minimum légal de consentement numérique dans votre pays (généralement 13 à 16 ans, ou 18 ans sans accord parental lorsque requis). En cas de désaccord, n\'utilisez pas l\'application.'] },
+                        { h: '2. Description du service et absence de conseil financier', p: ['Finsay est un outil informatif de suivi des dépenses, revenus, budgets, devises et partages. Finsay ne fournit aucun conseil financier, fiscal, comptable ou juridique et n\'exécute ni paiements ni opérations de change. Vous restez seul responsable de la vérification de vos montants et décisions.'] },
+                        { h: '3. Avertissement sur le lecteur bancaire (Hors Open Banking)', ul: [
+                            'Utilitaire local indépendant : le lecteur bancaire optionnel analyse uniquement les notifications Android localement après votre autorisation. Finsay n\'est affiliée à aucune banque et n\'agit pas comme prestataire Open Banking / DSP2 / Open Finance (AISP ou PISP).',
+                            'Précision indicative : les banques modifiant leurs formats et Android pouvant retarder les notifications, vérifiez chaque brouillon avant enregistrement et référez-vous à vos relevés officiels.'
+                        ] },
+                        { h: '4. OCR de reçus, QR fiscaux et saisie vocale', p: ['L\'OCR, la lecture de QR fiscaux régionaux (y compris via portails fiscaux officiels autorisés tels qu\'AADE le cas échéant) et la dictée vocale multilingue sont des aides automatisées pouvant comporter des erreurs. Finsay n\'est affiliée à aucune administration fiscale. Vérifiez toujours les valeurs avec votre ticket original.'] },
+                        { h: '5. Carnets partagés, rôles et consentement des tiers', p: ['En participant à un carnet partagé (Créateur, Éditeur, Enregistreur), vous acceptez que les écritures, soldes et journaux d\'activité soient visibles par les membres autorisés selon leur rôle. Vous garantissez disposer du consentement requis avant d\'ajouter ou d\'inviter un tiers.'] },
+                        { h: '6. Sécurité du compte, verrouillage local et exports', ul: [
+                            'Identifiants et verrouillage : vous êtes responsable de la sécurité de vos identifiants et de votre appareil. En cas d\'oubli du PIN local, une reconnexion ou réinstallation peut être nécessaire.',
+                            'Fichiers exportés : dès leur exportation (Excel, PDF, CSV) et partage via des applications tierces, leur confidentialité relève de votre seule responsabilité.'
+                        ] },
+                        { h: '7. Abonnements Finsay Pro, renouvellements et remboursements', ul: [
+                            'Facturation et renouvellement : certaines fonctions avancées nécessitent un abonnement ou achat à vie Finsay Pro géré exclusivement via Google Play Billing. Les abonnements se renouvellent automatiquement sauf annulation préalable dans Google Play.',
+                            'Remboursements et rétractation : les tarifs, résiliations et remboursements sont régis par Google Play et les lois impératives de protection du consommateur de votre pays, incluant le droit de rétractation légal de 14 jours dans l\'UE/EEE et au Royaume-Uni, le droit de repentir de 7 jours au Brésil (CDC Art. 49) et les lois du Canada/Québec, des États-Unis et d\'Australie.'
+                        ] },
+                        { h: '8. Utilisation acceptable et propriété intellectuelle', p: ['Vous vous engagez à ne pas détourner Finsay, contourner sa sécurité, accéder sans autorisation aux données d\'autrui ou procéder à de l\'ingénierie inverse hors cas légalement autorisés. Les marques, designs et logiciels restent la propriété intellectuelle de Finsay.'] },
+                        { h: '9. Exclusion de garanties et limitation de responsabilité', p: ['Dans les limites permises par la loi, Finsay est fourni « EN L\'ÉTAT » sans garantie de fonctionnement ininterrompu. Finsay décline toute responsabilité pour dommages indirects, rappels manqués ou erreurs d\'analyse ; la responsabilité totale est plafonnée aux sommes payées pour Finsay Pro au cours des 12 derniers mois.'], ul: [
+                            'Réserve d\'ordre public : aucune clause n\'exclut ni ne limite une responsabilité qui ne peut légalement l\'être (faute lourde, dol, fraude ou garanties légales impératives des consommateurs dans l\'UE/EEE, Royaume-Uni, Suisse, Canada/Québec, États-Unis, Brésil, Amérique latine, Australie ou Nouvelle-Zélande).'
+                        ] },
+                        { h: '10. Résiliation, droit applicable et droits des consommateurs', ul: [
+                            'Résiliation : vous pouvez supprimer votre compte à tout moment via Menu (☰) → Mon profil → Supprimer le compte ou sur https://finsayapp.com/delete-account.html. Nous pouvons suspendre tout compte violant gravement ces conditions.',
+                            'Droit applicable et protection des consommateurs : régis par le droit grec et européen (tribunaux d\'Athènes), sans priver les consommateurs résidant dans l\'UE/EEE, Royaume-Uni, Suisse, Canada/Québec, États-Unis, Brésil, Amérique latine, Australie ou Nouvelle-Zélande de leurs dispositions impératives et juridictions locales.',
+                            'Contact : support@finsayapp.com.'
+                        ] }
+                    ]
+                },
+                de: {
+                    pageTitle: 'Nutzungsbedingungen — Finsay',
+                    navHome: 'Startseite (Finsay)',
+                    navPrivacy: 'Datenschutz',
+                    navTerms: 'Nutzungsbedingungen',
+                    navDelete: 'Konto löschen',
+                    heading: 'Nutzungsbedingungen',
+                    updatedLabel: 'Stand:',
+                    updatedDate: 'November 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). Alle Rechte vorbehalten.',
+                    sections: [
+                        { h: '1. Annahme der Bedingungen & Mindestalter', p: ['Durch Herunterladen, Installieren, Registrieren oder Nutzen von Finsay (finsayapp.com) akzeptierst du diese Nutzungsbedingungen und unsere Datenschutz- und Löschrichtlinie. Du musst das gesetzliche Mindestalter für digitale Einwilligungen in deinem Land erfüllen (üblicherweise 13 bis 16 Jahre bzw. 18 Jahre ohne elterliche Zustimmung). Wenn du nicht zustimmst, nutze die App nicht.'] },
+                        { h: '2. Leistungsbeschreibung & Ausschluss von Finanzberatung', p: ['Finsay ist ein informatives Tool zur Haushalts- und Budgetverwaltung in mehreren Währungen. Finsay bietet keine Finanz-, Anlage-, Steuer-, Buchhaltungs- oder Rechtsberatung und führt keine Zahlungen oder Währungsumrechnungen aus. Du bleibst allein verantwortlich für alle Zahlen und Entscheidungen.'] },
+                        { h: '3. Hinweis zum Bank-Benachrichtigungsleser (Kein Open Banking)', ul: [
+                            'Unabhängige lokale Funktion: Der optionale Benachrichtigungsleser wertet Android-Transaktionsmeldungen nach deiner Freigabe nur lokal aus. Finsay ist mit keiner Bank verbunden und kein Open-Banking-/PSD2-/Open-Finance-Dienstleister (AISP/PISP).',
+                            'Best-Effort-Genauigkeit: Da Banken weltweit Benachrichtigungstexte ändern und Android-Energiesparfunktionen Meldungen verzögern können, prüfe jeden Entwurf vor dem Speichern anhand deiner offiziellen Kontoauszüge.'
+                        ] },
+                        { h: '4. Beleg-OCR, Steuer-QR & Spracheingabe', p: ['Texterkennung (OCR), regionale Steuer-QR-Abfragen (inkl. freigegebener offizieller Portale wie AADE, wo anwendbar) und mehrsprachige Spracheingabe sind automatische Komfortfunktionen mit möglichem Fehlerpotenzial. Finsay ist mit keiner Steuerbehörde verbunden. Prüfe alle Werte anhand des Originalbelegs.'] },
+                        { h: '5. Geteilte Bücher, Rollen & Einwilligung Dritter', p: ['Bei geteilten Büchern (Ersteller, Bearbeiter, Erfasser) sind Einträge, Salden und Aktivitätsverläufe für berechtigte Mitglieder sichtbar. Du sicherst zu, vor dem Hinzufügen oder Einladen Dritter deren Einwilligung eingeholt zu haben.'] },
+                        { h: '6. Kontosicherheit, App-Sperre & Datenexporte', ul: [
+                            'Zugangsdaten & Sperre: Du bist für den Schutz deiner Zugangsdaten und deines Geräts verantwortlich. Bei vergessener lokaler PIN kann eine Neuanmeldung oder Neuinstallation nötig sein.',
+                            'Exportierte Dateien: Nach dem Export (Excel, PDF, CSV) und Teilen über Dritt-Apps liegt deren Vertraulichkeit allein in deiner Verantwortung.'
+                        ] },
+                        { h: '7. Finsay Pro Abos, Verlängerung & Widerruf (Google Play)', ul: [
+                            'Abrechnung & Verlängerung: Erweiterte Funktionen erfordern ein Finsay-Pro-Abo oder einen Einmalkauf über Google Play Billing. Abos verlängern sich automatisch, sofern sie nicht vorher in Google Play gekündigt werden.',
+                            'Widerruf & Erstattung: Preise, Kündigungen und Erstattungen richten sich nach Google Play sowie zwingendem Verbraucherrecht deines Landes — inkl. 14-tägigem EU/EWR-/UK-Widerrufsrecht, 7-tägigem Rücktrittsrecht in Brasilien (CDC Art. 49) sowie Verbraucherregeln in der Schweiz, USA, Kanada und Australien.'
+                        ] },
+                        { h: '8. Zulässige Nutzung & geistiges Eigentum', p: ['Du verpflichtest dich, Finsay nicht missbräuchlich zu nutzen, Sicherheitsmechanismen nicht zu umgehen, nicht unbefugt auf fremde Daten zuzugreifen und kein Reverse Engineering außerhalb gesetzlicher Grenzen vorzunehmen. Alle Marken und Software bleiben Eigentum von Finsay.'] },
+                        { h: '9. Gewährleistung & Haftungsbeschränkung', p: ['Soweit gesetzlich zulässig, wird Finsay „WIE BESEHEN“ ohne Garantie unterbrechungsfreier Verfügbarkeit bereitgestellt. Für indirekte Schäden, verpasste Erinnerungen oder Erkennungsfehler wird nicht gehaftet; die Gesamthaftung ist auf die in den letzten 12 Monaten für Finsay Pro gezahlten Beträge begrenzt.'], ul: [
+                            'Gesetzlicher Vorbehalt: Zwingende gesetzliche Haftung (Vorsatz, grobe Fahrlässigkeit, Arglist, Verletzung von Leben/Körper/Gesundheit sowie zwingende Verbraucherrechte in EU/EWR, Schweiz, UK, USA, Kanada, Brasilien, Lateinamerika, Australien oder Neuseeland) bleibt unberührt.'
+                        ] },
+                        { h: '10. Kündigung, anwendbares Recht & Verbraucherschutz', ul: [
+                            'Kündigung: Du kannst dein Konto jederzeit unter Menü (☰) → Mein Profil → Konto löschen oder auf https://finsayapp.com/delete-account.html löschen. Bei schweren Verstößen können Konten gesperrt werden.',
+                            'Anwendbares Recht & Verbraucherschutz: Es gilt griechisches und europäisches Recht (Gerichtsstand Athen). Für Verbraucher in der EU/EWR, der Schweiz, UK, USA, Kanada, Brasilien, Lateinamerika, Australien oder Neuseeland bleiben zwingende Verbraucherschutzvorschriften und gesetzliche Gerichtsstände ihres Wohnsitzlandes uneingeschränkt unberührt.',
+                            'Kontakt: support@finsayapp.com.'
+                        ] }
+                    ]
+                },
+                it: {
+                    pageTitle: 'Termini di Servizio — Finsay',
+                    navHome: 'Home (Finsay)',
+                    navPrivacy: 'Privacy',
+                    navTerms: 'Termini di Servizio',
+                    navDelete: 'Elimina Account',
+                    heading: 'Termini di Servizio',
+                    updatedLabel: 'Aggiornato:',
+                    updatedDate: 'Novembre 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). Tutti i diritti riservati.',
+                    sections: [
+                        { h: '1. Accettazione dei termini e requisiti di età', p: ['Scaricando, installando, registrandoti o usando Finsay (finsayapp.com), accetti i presenti Termini di Servizio e la nostra Informativa sulla Privacy e Cancellazione. Devi soddisfare l\'età minima legale per il consenso digitale nel tuo paese (in genere 13–16 anni, o 18 anni senza consenso genitoriale ove richiesto). Se non sei d\'accordo, non utilizzare l\'app.'] },
+                        { h: '2. Descrizione del servizio ed esclusione di consulenza finanziaria', p: ['Finsay è uno strumento informativo per tracciare spese, entrate, budget, più valute e ripartizioni. Non fornisce consulenza finanziaria, fiscale, contabile o legale e non esegue pagamenti né cambi valuta. Sei l\'unico responsabile della verifica di tutti gli importi e decisioni.'] },
+                        { h: '3. Esclusione di responsabilità per il lettore bancario (No Open Banking)', ul: [
+                            'Utilità locale indipendente: il lettore bancario facoltativo analizza le notifiche Android solo localmente dopo la tua autorizzazione. Finsay non è affiliata ad alcuna banca e non opera come fornitore Open Banking / PSD2 / Open Finance (AISP o PISP).',
+                            'Accuratezza indicativa: poiché le banche modificano i testi e Android può ritardare le notifiche, controlla sempre ogni bozza prima di salvare e fai riferimento agli estratti conto ufficiali.'
+                        ] },
+                        { h: '4. OCR scontrini, QR fiscali e inserimento vocale', p: ['L\'OCR, la lettura di QR fiscali regionali (inclusi portali ufficiali autorizzati come AADE ove applicabile) e la dettatura vocale multilingue sono funzioni automatiche di supporto che possono contenere imprecisioni. Finsay non è affiliata ad alcuna autorità fiscale. Verifica sempre i dati sullo scontrino originale.'] },
+                        { h: '5. Registri condivisi, ruoli e consenso di terzi', p: ['Partecipando a un registro condiviso (Creatore, Editor, Registratore), accetti che movimenti, saldi e cronologia siano visibili ai membri autorizzati secondo il loro ruolo. Garantisci di avere il consenso necessario prima di inserire o invitare terzi.'] },
+                        { h: '6. Sicurezza account, blocco app ed esportazioni', ul: [
+                            'Credenziali e blocco locale: sei responsabile della protezione di credenziali e dispositivo. Se dimentichi il PIN locale potrebbe essere necessario riaccedere o reinstallare l\'app.',
+                            'File esportati: una volta esportati (Excel, PDF, CSV) e condivisi tramite app di terze parti, la loro riservatezza è di tua esclusiva responsabilità.'
+                        ] },
+                        { h: '7. Abbonamenti Finsay Pro, rinnovi e rimborsi (Google Play)', ul: [
+                            'Fatturazione e rinnovo: le funzioni avanzate richiedono un abbonamento o acquisto a vita Finsay Pro tramite Google Play Billing. Gli abbonamenti si rinnovano automaticamente salvo disdetta prima della scadenza in Google Play.',
+                            'Recesso e rimborsi: prezzi, disdette e rimborsi sono regolati da Google Play e dalle norme inderogabili a tutela del consumatore del tuo paese, inclusi il diritto di recesso di 14 giorni in UE/SEE e UK, i 7 giorni in Brasile (CDC Art. 49) e le leggi di Svizzera, USA, Canada e Australia.'
+                        ] },
+                        { h: '8. Uso corretto e proprietà intellettuale', p: ['Ti impegni a non abusare di Finsay, non aggirare i controlli di sicurezza, non accedere senza permesso a dati altrui e non effettuare reverse engineering oltre quanto consentito dalla legge. Marchi, design e software restano di proprietà intellettuale di Finsay.'] },
+                        { h: '9. Esclusione di garanzie e limitazione di responsabilità', p: ['Nei limiti consentiti dalla legge, Finsay è fornito "COSÌ COM\'È" senza garanzie di operatività ininterrotta. Finsay non risponde di danni indiretti, promemoria persi o errori di lettura; la responsabilità complessiva non supera quanto corrisposto per Finsay Pro negli ultimi 12 mesi.'], ul: [
+                            'Riserva di legge globale: nulla nei presenti Termini limita responsabilità inderogabili per legge (dolo, colpa grave, frode o garanzie legali dei consumatori in UE/SEE, Svizzera, UK, USA, Canada, Brasile, America Latina, Australia o Nuova Zelanda).'
+                        ] },
+                        { h: '10. Risoluzione, legge applicabile e diritti dei consumatori', ul: [
+                            'Chiusura: puoi eliminare il tuo account in qualsiasi momento da Menu (☰) → Il mio profilo → Elimina account o su https://finsayapp.com/delete-account.html. Possiamo sospendere account in caso di violazioni gravi.',
+                            'Legge applicabile e tutela del consumatore: regolati dalla legge greca e dell\'UE (foro di Atene), senza privare i consumatori residenti in UE/SEE, Svizzera, UK, USA, Canada, Brasile, America Latina, Australia o Nuova Zelanda delle tutele inderogabili e del foro competente del proprio paese.',
+                            'Contatto: support@finsayapp.com.'
+                        ] }
+                    ]
+                },
+                pt: {
+                    pageTitle: 'Termos de Serviço — Finsay',
+                    navHome: 'Início (Finsay)',
+                    navPrivacy: 'Privacidade',
+                    navTerms: 'Termos de Serviço',
+                    navDelete: 'Eliminar Conta',
+                    heading: 'Termos de Serviço',
+                    updatedLabel: 'Atualizado:',
+                    updatedDate: 'Novembro 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). Todos os direitos reservados.',
+                    sections: [
+                        { h: '1. Aceitação dos termos e elegibilidade', p: ['Ao transferir, instalar, registar-se ou usar o Finsay (finsayapp.com), aceita estes Termos de Serviço e a nossa Política de Privacidade e Eliminação. Deve cumprir a idade mínima legal de consentimento digital do seu país (normalmente 13 a 16 anos, ou 18 anos sem consentimento parental quando exigido). Se não concordar, não utilize a aplicação.'] },
+                        { h: '2. Descrição do serviço e isenção de aconselhamento financeiro', p: ['O Finsay é uma ferramenta informativa de controlo de despesas, receitas, orçamentos, multimoeda e divisões. Não presta aconselhamento financeiro, fiscal, contabilístico ou jurídico nem executa pagamentos ou câmbios. É o único responsável pela verificação dos valores e decisões.'] },
+                        { h: '3. Aviso sobre o leitor bancário (Sem Open Banking / Open Finance)', ul: [
+                            'Utilitário local independente: o leitor bancário opcional lê notificações Android apenas no dispositivo após a sua autorização. O Finsay não é afiliado a nenhum banco nem opera como prestador Open Banking / PSD2 / Open Finance.',
+                            'Precisão indicativa: como os bancos alteram formatos e o Android pode limitar notificações em segundo plano, reveja cada rascunho antes de guardar e confie nos extratos oficiais.'
+                        ] },
+                        { h: '4. OCR de recibos, consulta QR fiscal e voz', p: ['O reconhecimento OCR, leituras de QR fiscais regionais (incluindo portais fiscais oficiais autorizados como AADE quando aplicável) e a transcrição de voz multilingue são facilidades automáticas sujeitas a erros ocasionais. O Finsay não é afiliado a nenhuma autoridade tributária. Confirme sempre os valores no recibo original.'] },
+                        { h: '5. Livros partilhados, funções e consentimento de terceiros', p: ['Ao participar num livro partilhado (Criador, Editor, Registador), aceita que movimentos, saldos e registos de atividade sejam visíveis para os membros autorizados. Declara dispor do consentimento adequado antes de adicionar ou convidar terceiros.'] },
+                        { h: '6. Segurança da conta, bloqueio local e exportações', ul: [
+                            'Credenciais e bloqueio local: é responsável pela segurança das credenciais e do dispositivo. Se esquecer o PIN local, poderá ser necessário voltar a iniciar sessão ou reinstalar.',
+                            'Ficheiros exportados: ao exportar (Excel, PDF, CSV) e partilhar fora do Finsay, a confidencialidade dessas cópias é da sua exclusiva responsabilidade.'
+                        ] },
+                        { h: '7. Subscrições Finsay Pro, renovações e direito de arrependimento', ul: [
+                            'Faturação e renovação: funcionalidades avançadas exigem subscrição ou compra vitalícia Finsay Pro via Google Play Billing, com renovação automática salvo cancelamento prévio no Google Play.',
+                            'Reembolsos e direito de livre resolução / arrependimento: preços, cancelamentos e reembolsos seguem as políticas do Google Play e as leis imperativas de proteção ao consumidor do seu país — incluindo o direito de livre resolução de 14 dias na UE/EEE (Portugal) e Reino Unido, o direito de arrependimento de 7 dias no Brasil (CDC Art. 49) e leis dos EUA, Canadá e Austrália.'
+                        ] },
+                        { h: '8. Uso aceitável e propriedade intelectual', p: ['Compromete-se a não utilizar o Finsay de forma abusiva, não contornar a segurança, não aceder sem autorização a dados de terceiros nem efetuar engenharia reversa fora dos limites legais. Marcas, design e software pertencem ao Finsay.'] },
+                        { h: '9. Isenção de garantias e limitação de responsabilidade', p: ['Na máxima extensão legal, o Finsay é fornecido "TAL COMO ESTÁ", sem garantia de operação ininterrupta. Não nos responsabilizamos por danos indiretos, lembretes perdidos ou falhas de leitura; a responsabilidade total limita-se ao valor pago pelo Finsay Pro nos últimos 12 meses.'], ul: [
+                            'Reserva legal global: nada nestes Termos exclui ou limita responsabilidade inderrogável por lei (dolo, culpa grave, fraude ou garantias legais do consumidor no Brasil (CDC), Portugal/UE/EEE, Reino Unido, Suíça, EUA, Canadá, América Latina, Austrália ou Nova Zelândia).'
+                        ] },
+                        { h: '10. Rescisão, lei aplicável e direitos do consumidor', ul: [
+                            'Rescisão: pode eliminar a sua conta a qualquer momento em Menu (☰) → O Meu Perfil → Eliminar Conta ou em https://finsayapp.com/delete-account.html. Podemos suspender contas por violação grave.',
+                            'Lei aplicável e proteção do consumidor: regidos pelas leis da Grécia e da UE (tribunais de Atenas). Contudo, se for consumidor residente em Portugal/UE/EEE, Brasil (CDC), Reino Unido, Suíça, EUA, Canadá, América Latina, Austrália ou Nova Zelândia, nada nestes Termos retira as proteções imperativas ou o foro legal do seu domicílio.',
+                            'Contacto: support@finsayapp.com.'
+                        ] }
+                    ]
+                },
+                nl: {
+                    pageTitle: 'Gebruiksvoorwaarden — Finsay',
+                    navHome: 'Home (Finsay)',
+                    navPrivacy: 'Privacybeleid',
+                    navTerms: 'Gebruiksvoorwaarden',
+                    navDelete: 'Account verwijderen',
+                    heading: 'Gebruiksvoorwaarden',
+                    updatedLabel: 'Bijgewerkt:',
+                    updatedDate: 'November 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). Alle rechten voorbehouden.',
+                    sections: [
+                        { h: '1. Aanvaarding van voorwaarden & leeftijd', p: ['Door Finsay (finsayapp.com) te downloaden, installeren of gebruiken ga je akkoord met deze Gebruiksvoorwaarden en ons Privacy- en Verwijderingsbeleid. Je moet voldoen aan de wettelijke minimumleeftijd voor digitale toestemming in jouw land (doorgaans 13 tot 16 jaar, of 18 zonder ouderlijke toestemming). Ga je niet akkoord, gebruik de app dan niet.'] },
+                        { h: '2. Dienstbeschrijving & geen financieel advies', p: ['Finsay is een informatief hulpmiddel voor uitgaven, inkomsten, budgetten, meerdere valuta en verdelingen. Finsay geeft geen financieel, fiscaal, boekhoudkundig of juridisch advies en voert geen betalingen of wisseltransacties uit. Jij blijft verantwoordelijk voor controle van alle bedragen en keuzes.'] },
+                        { h: '3. Disclaimer bankmeldingslezer (Geen Open Banking)', ul: [
+                            'Onafhankelijke lokale functie: de optionele meldingslezer leest Android-meldingen alleen lokaal na jouw toestemming. Finsay is niet verbonden met enige bank en is geen PSD2 / Open Banking-dienstverlener (AISP/PISP).',
+                            'Inspanningsverplichting: banken wijzigen teksten en Android-batterijbeheer kan meldingen vertragen. Controleer altijd elk concept en vertrouw op officiële bankafschriften.'
+                        ] },
+                        { h: '4. Bon-OCR, fiscale QR & spraakinvoer', p: ['OCR-herkenning, regionale fiscale QR-opvragingen (waaronder officiële portalen zoals AADE waar van toepassing) en meertalige spraakinvoer zijn automatische hulpmiddelen die fouten kunnen bevatten. Finsay is niet verbonden met enige belastingdienst. Controleer altijd de originele kassabon.'] },
+                        { h: '5. Gedeelde boeken, rollen & toestemming van derden', p: ['Bij deelname aan een gedeeld boek (Maker, Bewerker, Invoerder) erken je dat boekingen, saldi en het activiteitenlogboek zichtbaar zijn voor bevoegde leden. Je verklaart passende toestemming te hebben voordat je derden toevoegt of uitnodigt.'] },
+                        { h: '6. Accountbeveiliging, app-slot & exports', ul: [
+                            'Inloggegevens & slot: jij bent verantwoordelijk voor het beveiligen van je inloggegevens en toestel. Bij vergeten lokale pincode kan opnieuw inloggen of herinstalleren nodig zijn.',
+                            'Geëxporteerde bestanden: na export (Excel, PDF, CSV) en delen via externe apps ligt de vertrouwelijkheid volledig bij jou.'
+                        ] },
+                        { h: '7. Finsay Pro-abonnementen, verlenging & herroeping', ul: [
+                            'Facturatie & verlenging: geavanceerde functies vereisen een Finsay Pro-abonnement of eenmalige aankoop via Google Play Billing met automatische verlenging tenzij tijdig opgezegd in Google Play.',
+                            'Terugbetaling & herroepingsrecht: prijzen, opzeggingen en terugbetalingen vallen onder Google Play en dwingend consumentenrecht in jouw land, waaronder het 14-daagse EU/EER- en VK-herroepingsrecht, het 7-daagse recht in Brazilië (CDC Art. 49) en consumentenwetten in de VS, Canada en Australië.'
+                        ] },
+                        { h: '8. Aanvaardbaar gebruik & intellectueel eigendom', p: ['Je gebruikt Finsay niet oneigenlijk, omzeilt geen beveiliging, verkrijgt geen ongeoorloofde toegang tot andermans gegevens en past geen reverse engineering toe buiten wettelijke grenzen. Merken, ontwerp en software blijven eigendom van Finsay.'] },
+                        { h: '9. Uitsluiting van garanties & aansprakelijkheid', p: ['Voor zover wettelijk toegestaan wordt Finsay "AS IS" aangeboden zonder garantie op foutloze werking. Finsay is niet aansprakelijk voor indirecte schade, gemiste herinneringen of leesfouten; totale aansprakelijkheid is beperkt tot wat je de afgelopen 12 maanden voor Finsay Pro betaalde.'], ul: [
+                            'Dwingend recht: niets beperkt aansprakelijkheid die wettelijk niet mag worden uitgesloten (opzet, grove schuld, fraude of dwingende consumentenrechten in EU/EER, VK, Zwitserland, VS, Canada, Brazilië, Latijns-Amerika, Australië of Nieuw-Zeeland).'
+                        ] },
+                        { h: '10. Beëindiging, toepasselijk recht & consumentenrechten', ul: [
+                            'Beëindiging: je kunt je account altijd verwijderen via Menu (☰) → Mijn profiel → Account verwijderen of https://finsayapp.com/delete-account.html. Bij ernstige schendingen kunnen we accounts opschorten.',
+                            'Toepasselijk recht & consumentenbescherming: beheerst door Grieks en EU-recht (rechtbank Athene), zonder dat consumenten in de EU/EER (Nederland/België), VK, Zwitserland, VS, Canada, Brazilië, Latijns-Amerika, Australië of Nieuw-Zeeland hun dwingende bescherming of bevoegde rechter in hun woonland verliezen.',
+                            'Contact: support@finsayapp.com.'
+                        ] }
+                    ]
+                },
+                pl: {
+                    pageTitle: 'Regulamin — Finsay',
+                    navHome: 'Strona główna (Finsay)',
+                    navPrivacy: 'Prywatność',
+                    navTerms: 'Regulamin',
+                    navDelete: 'Usuń konto',
+                    heading: 'Regulamin świadczenia usług',
+                    updatedLabel: 'Aktualizacja:',
+                    updatedDate: 'Listopad 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). Wszelkie prawa zastrzeżone.',
+                    sections: [
+                        { h: '1. Akceptacja regulaminu i wiek', p: ['Pobierając, instalując, rejestrując się lub korzystając z Finsay (finsayapp.com), akceptujesz niniejszy Regulamin oraz Politykę Prywatności i Usuwania Danych. Musisz spełniać minimalny wiek zgody cyfrowej w swoim kraju (zwykle 13–16 lat lub 18 lat bez zgody opiekuna, gdy wymaga tego prawo). Jeśli nie wyrażasz zgody, nie korzystaj z aplikacji.'] },
+                        { h: '2. Opis usługi i brak doradztwa finansowego', p: ['Finsay jest informacyjnym narzędziem do śledzenia wydatków, przychodów, budżetu, wielu walut i rozliczeń. Nie świadczy doradztwa finansowego, inwestycyjnego, podatkowego, księgowego ani prawnego i nie realizuje płatności ani wymiany walut. Ponosisz wyłączną odpowiedzialność za weryfikację kwot i decyzji.'] },
+                        { h: '3. Zastrzeżenie czytnika bankowego (Brak Open Banking)', ul: [
+                            'Niezależne narzędzie lokalne: opcjonalny czytnik analizuje powiadomienia Androida wyłącznie lokalnie po Twojej zgodzie. Finsay nie jest powiązany z żadnym bankiem i nie działa jako dostawca Open Banking / PSD2 / Open Finance (AISP/PISP).',
+                            'Dokładność orientacyjna: banki zmieniają treść komunikatów, a oszczędzanie baterii Androida może opóźniać powiadomienia. Zawsze sprawdzaj szkice przed zapisaniem i opieraj się na oficjalnych wyciągach bankowych.'
+                        ] },
+                        { h: '4. OCR paragonów, kody QR fiskalne i głos', p: ['Rozpoznawanie OCR, regionalne zapytania QR fiskalne (w tym do zaufanych portali urzędowych jak AADE tam, gdzie mają zastosowanie) oraz wielojęzyczne dyktowanie głosowe to funkcje automatyczne mogące zawierać błędy. Finsay nie jest powiązany z żadnym urzędem skarbowym. Zawsze sprawdzaj dane z oryginalnym paragonem.'] },
+                        { h: '5. Wspólne budżety, role i zgoda osób trzecich', p: ['Tworząc lub współdzieląc budżet (Twórca, Edytor, Rejestrator), akceptujesz, że wpisy, salda i historia aktywności są widoczne dla uprawnionych członków. Oświadczasz, że posiadasz wymaganą zgodę przed dodaniem lub zaproszeniem osób trzecich.'] },
+                        { h: '6. Bezpieczeństwo konta, blokada i eksporty', ul: [
+                            'Dane logowania i blokada: odpowiadasz za ochronę danych logowania i urządzenia. Zapomnienie lokalnego PIN-u może wymagać ponownego logowania lub reinstalacji.',
+                            'Eksportowane pliki: po wyeksportowaniu raportów (Excel, PDF, CSV) i udostępnieniu ich w innych aplikacjach ich poufność leży wyłącznie po Twojej stronie.'
+                        ] },
+                        { h: '7. Subskrypcje Finsay Pro, odnowienia i zwroty', ul: [
+                            'Rozliczenia i odnowienia: zaawansowane funkcje wymagają subskrypcji lub zakupu dożywotniego Finsay Pro przez Google Play Billing. Subskrypcje odnawiają się automatycznie, chyba że zostaną anulowane w Google Play.',
+                            'Zwroty i prawo odstąpienia: ceny, anulowanie i zwroty podlegają zasadom Google Play oraz bezwzględnie obowiązującym przepisom konsumenckim w Twoim kraju — w tym 14-dniowemu prawu odstąpienia w UE/EOG (Polska) i UK, 7-dniowemu w Brazylii (CDC Art. 49) oraz przepisom USA, Kanady i Australii.'
+                        ] },
+                        { h: '8. Dozwolony użytek i własność intelektualna', p: ['Zobowiązujesz się nie nadużywać Finsay, nie obchodzić zabezpieczeń, nie uzyskiwać nieuprawnionego dostępu do danych innych osób i nie prowadzić inżynierii wstecznej poza granicami prawa. Znaki towarowe, projekt i oprogramowanie należą do Finsay.'] },
+                        { h: '9. Wyłączenie gwarancji i ograniczenie odpowiedzialności', p: ['W najszerszym zakresie dozwolonym przez prawo Finsay jest dostarczany „TAK JAK JEST” bez gwarancji nieprzerwanego działania. Finsay nie odpowiada za szkody pośrednie, pominięte przypomnienia ani błędy odczytu; łączna odpowiedzialność ogranicza się do opłat za Finsay Pro z ostatnich 12 miesięcy.'], ul: [
+                            'Zastrzeżenie ustawowe: żadne postanowienie nie ogranicza odpowiedzialności, której nie wolno wyłączyć z mocy prawa (wina umyślna, rażące niedbalstwo, oszustwo oraz ustawowe prawa konsumenta w UE/EOG, Polsce, UK, Szwajcarii, USA, Kanadzie, Brazylii, Ameryce Łacińskiej, Australii i Nowej Zelandii).'
+                        ] },
+                        { h: '10. Rozwiązanie umowy, prawo właściwe i prawa konsumenta', ul: [
+                            'Usunięcie konta: możesz usunąć konto w każdej chwili w Menu (☰) → Mój profil → Usuń konto lub na https://finsayapp.com/delete-account.html. Możemy zawiesić konta rażąco naruszające Regulamin.',
+                            'Prawo właściwe i ochrona konsumenta: Regulamin podlega prawu Grecji i UE (sądy w Atenach), przy czym konsumenci zamieszkali w Polsce, UE/EOG, UK, Szwajcarii, USA, Kanadzie, Brazylii, Ameryce Łacińskiej, Australii lub Nowej Zelandii zachowują pełnię bezwzględnie obowiązującej ochrony oraz właściwość sądów swojego kraju.',
+                            'Kontakt: support@finsayapp.com.'
+                        ] }
+                    ]
+                },
+                ro: {
+                    pageTitle: 'Termeni de Utilizare — Finsay',
+                    navHome: 'Acasă (Finsay)',
+                    navPrivacy: 'Confidențialitate',
+                    navTerms: 'Termeni de Utilizare',
+                    navDelete: 'Ștergere Cont',
+                    heading: 'Termeni și Condiții de Utilizare',
+                    updatedLabel: 'Actualizat:',
+                    updatedDate: 'Noiembrie 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). Toate drepturile rezervate.',
+                    sections: [
+                        { h: '1. Acceptarea termenilor și vârsta minimă', p: ['Descărcând, instalând, înregistrându-te sau folosind Finsay (finsayapp.com), accepți acești Termeni de Utilizare și Politica de Confidențialitate și Ștergere. Trebuie să îndeplinești vârsta minimă legală pentru consimțământ digital din țara ta (de regulă 13–16 ani sau 18 ani fără acord parental). Dacă nu ești de acord, nu folosi aplicația.'] },
+                        { h: '2. Descrierea serviciului și lipsa consultanței financiare', p: ['Finsay este un instrument informativ de urmărire a cheltuielilor, veniturilor, bugetelor, mai multor monede și decontărilor. Nu oferă consultanță financiară, fiscală, contabilă sau juridică și nu execută plăți ori schimburi valutare. Ești singurul responsabil pentru verificarea sumelor și deciziilor.'] },
+                        { h: '3. Exonerare cititor notificări bancare (Fără Open Banking)', ul: [
+                            'Utilitar local independent: cititorul opțional analizează notificările Android doar local, după autorizarea ta. Finsay nu este afiliat niciunei bănci și nu operează ca furnizor Open Banking / PSD2 / Open Finance (AISP/PISP).',
+                            'Acuratețe orientativă: deoarece băncile modifică textele și Android poate întârzia notificările, verifică fiecare ciornă înainte de salvare și bazează-te pe extrasele bancare oficiale.'
+                        ] },
+                        { h: '4. OCR bonuri, QR fiscal și introducere vocală', p: ['Recunoașterea OCR, interogările QR fiscale regionale (inclusiv către portaluri oficiale aprobate precum AADE unde se aplică) și dictarea vocală multilingvă sunt funcții automate ce pot avea ocazional erori. Finsay nu este afiliat niciunei autorități fiscale. Verifică mereu sumele pe bonul original.'] },
+                        { h: '5. Registre partajate, roluri și consimțământul terților', p: ['Participând la un registru partajat (Creator, Editor, Operator), accepți că intrările, soldurile și istoricul sunt vizibile membrilor autorizați. Declari că deții consimțământul necesar înainte de a adăuga sau invita terți.'] },
+                        { h: '6. Securitatea contului, blocarea locală și exporturile', ul: [
+                            'Credențiale și blocare: ești responsabil pentru protejarea datelor de autentificare și a dispozitivului. Uitarea PIN-ului local poate necesita reautentificare sau reinstalare.',
+                            'Fișiere exportate: odată exportate (Excel, PDF, CSV) și partajate prin aplicații terțe, confidențialitatea lor este responsabilitatea ta exclusivă.'
+                        ] },
+                        { h: '7. Abonamente Finsay Pro, reînnoiri și rambursări', ul: [
+                            'Facturare și reînnoire: funcțiile avansate necesită abonament sau achiziție pe viață Finsay Pro prin Google Play Billing, cu reînnoire automată dacă nu este anulat anterior în Google Play.',
+                            'Rambursări și drept de retragere: prețurile, anulările și rambursările se supun Google Play și legilor imperative de protecție a consumatorului din țara ta — inclusiv dreptul de retragere de 14 zile în UE/SEE (România) și UK, 7 zile în Brazilia (CDC Art. 49) și legile SUA, Canada și Australia.'
+                        ] },
+                        { h: '8. Utilizare acceptabilă și proprietate intelectuală', p: ['Te angajezi să nu abuzezi de Finsay, să nu ocolești securitatea, să nu accesezi fără drept datele altora și să nu faci inginerie inversă dincolo de limitele legii. Mărcile, designul și software-ul aparțin Finsay.'] },
+                        { h: '9. Excluderea garanțiilor și limitarea răspunderii', p: ['În măsura permisă de lege, Finsay este oferit „CA ATARE”, fără garanții de funcționare neîntreruptă. Finsay nu răspunde pentru daune indirecte, mementouri ratate sau erori de citire; răspunderea totală nu depășește suma achitată pentru Finsay Pro în ultimele 12 luni.'], ul: [
+                            'Rezervă legală globală: nicio clauză nu limitează răspunderea ce nu poate fi exclusă prin lege (intenție, culpă gravă, fraudă sau garanții legale ale consumatorilor din România, UE/SEE, UK, Elveția, SUA, Canada, Brazilia, America Latină, Australia sau Noua Zeelandă).'
+                        ] },
+                        { h: '10. Încetare, lege aplicabilă și drepturile consumatorilor', ul: [
+                            'Încetare: îți poți șterge contul oricând din Meniu (☰) → Profilul meu → Șterge contul sau pe https://finsayapp.com/delete-account.html. Putem suspenda conturile care încalcă grav Termenii.',
+                            'Lege aplicabilă și protecția consumatorului: acești Termeni sunt guvernați de legea Greciei și a UE (instanțele din Atena), fără a priva consumatorii cu reședința în România, UE/SEE, UK, Elveția, SUA, Canada, Brazilia, America Latină, Australia sau Noua Zeelandă de normele imperative și instanțele competente ale țării lor.',
+                            'Contact: support@finsayapp.com.'
+                        ] }
+                    ]
+                }
+            };
+
+            function appendRichText(parent, text, lang) {
+                var tokenRegex = /(support@finsayapp\.com|https:\/\/finsayapp\.com\/delete-account\.html)/g;
+                var parts = text.split(tokenRegex);
+                for (var i = 0; i < parts.length; i++) {
+                    var part = parts[i];
+                    if (part === 'support@finsayapp.com') {
+                        var mail = document.createElement('a');
+                        mail.href = 'mailto:support@finsayapp.com';
+                        mail.textContent = part;
+                        parent.appendChild(mail);
+                    } else if (part === 'https://finsayapp.com/delete-account.html') {
+                        var del = document.createElement('a');
+                        del.href = '/delete-account.html?lang=' + encodeURIComponent(lang);
+                        del.textContent = part;
+                        parent.appendChild(del);
+                    } else if (part) {
+                        parent.appendChild(document.createTextNode(part));
+                    }
+                }
+            }
+
+            function appendLabeledItem(li, text, lang) {
+                var colonIdx = text.indexOf(':');
+                if (colonIdx > 0 && colonIdx < 70) {
+                    var strong = document.createElement('strong');
+                    strong.textContent = text.slice(0, colonIdx + 1);
+                    li.appendChild(strong);
+                    appendRichText(li, text.slice(colonIdx + 1), lang);
+                } else {
+                    appendRichText(li, text, lang);
+                }
+            }
+
+            function renderContent(t, lang) {
+                var root = document.getElementById('legalContent');
+                while (root.firstChild) root.removeChild(root.firstChild);
+
+                var h1 = document.createElement('h1');
+                h1.textContent = t.heading;
+                root.appendChild(h1);
+
+                var meta = document.createElement('p');
+                var metaStrong = document.createElement('strong');
+                metaStrong.textContent = t.updatedLabel + ' ';
+                meta.appendChild(metaStrong);
+                meta.appendChild(document.createTextNode(t.updatedDate));
+                root.appendChild(meta);
+
+                for (var i = 0; i < t.sections.length; i++) {
+                    var sec = t.sections[i];
+                    var h2 = document.createElement('h2');
+                    h2.textContent = sec.h;
+                    root.appendChild(h2);
+
+                    if (sec.p) {
+                        for (var j = 0; j < sec.p.length; j++) {
+                            var p = document.createElement('p');
+                            appendRichText(p, sec.p[j], lang);
+                            root.appendChild(p);
+                        }
+                    }
+                    if (sec.ul) {
+                        var ul = document.createElement('ul');
+                        for (var k = 0; k < sec.ul.length; k++) {
+                            var li = document.createElement('li');
+                            appendLabeledItem(li, sec.ul[k], lang);
+                            ul.appendChild(li);
+                        }
+                        root.appendChild(ul);
+                    }
+                }
+            }
+
+            function detectLang() {
+                var params = new URLSearchParams(window.location.search);
+                var q = (params.get('lang') || '').toLowerCase().slice(0, 2);
+                if (SUPPORTED.indexOf(q) !== -1) return q;
+                try {
+                    var saved = (localStorage.getItem('finsay_lang') || '').toLowerCase().slice(0, 2);
+                    if (SUPPORTED.indexOf(saved) !== -1) return saved;
+                } catch (e) {}
+                var navLangs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || 'en'];
+                for (var i = 0; i < navLangs.length; i++) {
+                    var code = String(navLangs[i] || '').toLowerCase().slice(0, 2);
+                    if (SUPPORTED.indexOf(code) !== -1) return code;
+                }
+                return 'en';
+            }
+
+            function updateInternalLinks(lang) {
+                var links = document.querySelectorAll('a[data-internal-link]');
+                for (var i = 0; i < links.length; i++) {
+                    var base = links[i].getAttribute('data-internal-link');
+                    links[i].setAttribute('href', base + '?lang=' + encodeURIComponent(lang));
+                }
+            }
+
+            function applyLang(lang, pushUrl) {
+                if (SUPPORTED.indexOf(lang) === -1) lang = 'en';
+                var t = I18N[lang];
+                document.documentElement.lang = lang;
+                document.title = t.pageTitle;
+                document.getElementById('langSelect').value = lang;
+                document.getElementById('navHome').textContent = t.navHome;
+                document.getElementById('navPrivacy').textContent = t.navPrivacy;
+                document.getElementById('navTerms').textContent = t.navTerms;
+                document.getElementById('navDelete').textContent = t.navDelete;
+                document.getElementById('footRights').textContent = t.footRights;
+                renderContent(t, lang);
+                updateInternalLinks(lang);
+                try { localStorage.setItem('finsay_lang', lang); } catch (e) {}
+                if (pushUrl && window.history && window.history.replaceState) {
+                    var url = new URL(window.location.href);
+                    url.searchParams.set('lang', lang);
+                    window.history.replaceState({}, '', url.toString());
+                }
+            }
+
+            var select = document.getElementById('langSelect');
+            select.addEventListener('change', function () {
+                applyLang(select.value, true);
+            });
+            applyLang(detectLang(), false);
         })();
     </script>
 </body>

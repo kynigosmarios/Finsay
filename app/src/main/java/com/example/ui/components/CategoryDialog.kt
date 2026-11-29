@@ -356,54 +356,107 @@ fun CategoryDialog(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // 1. CATEGORY COLOR SELECTION
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Palette,
-                            contentDescription = null,
-                            tint = Color(selectedColorHex),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = Localization.tr(lang, "Category & Icon Color", "Χρώμα Κατηγορίας & Εικονιδίου"),
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Row(
+                    // 1. CATEGORY COLOR SELECTION (Collapsible dropdown menu)
+                    var isColorPickerExpanded by remember { mutableStateOf(false) }
+                    val colorChevronRotation by animateFloatAsState(
+                        targetValue = if (isColorPickerExpanded) 180f else 0f,
+                        animationSpec = tween(220),
+                        label = "category_color_picker_chevron"
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isColorPickerExpanded) Color(selectedColorHex).copy(alpha = 0.45f)
+                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { isColorPickerExpanded = !isColorPickerExpanded }
+                            .testTag("category_color_picker_toggle")
                     ) {
-                        CategoryIconHelper.availableCategoryColors.forEach { (colorLong, _) ->
-                            val color = Color(colorLong)
-                            val isSelected = selectedColorHex == colorLong
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .size(38.dp)
+                                    .size(32.dp)
                                     .clip(CircleShape)
-                                    .background(color)
-                                    .border(
-                                        width = if (isSelected) 3.dp else 1.dp,
-                                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
-                                        shape = CircleShape
-                                    )
-                                    .clickable { selectedColorHex = colorLong },
-                                contentAlignment = Alignment.Center
+                                    .background(Color(selectedColorHex))
+                                    .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = Localization.tr(lang, "Category & Icon Color", "Χρώμα Κατηγορίας & Εικονιδίου"),
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                imageVector = Icons.Default.ExpandMore,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .rotate(colorChevronRotation)
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = isColorPickerExpanded,
+                        enter = FinsayMotion.ExpandEnter,
+                        exit = FinsayMotion.ShrinkExit
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 10.dp)
+                        ) {
+                            FlowRow(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                                verticalArrangement = Arrangement.spacedBy(9.dp)
                             ) {
-                                if (isSelected) {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = "Selected",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                                CategoryIconHelper.availableCategoryColors.forEach { (colorLong, _) ->
+                                    val color = Color(colorLong)
+                                    val isSelected = selectedColorHex == colorLong
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(color)
+                                            .border(
+                                                width = if (isSelected) 2.5.dp else 1.dp,
+                                                color = if (isSelected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+                                                shape = CircleShape
+                                            )
+                                            .clickable {
+                                                selectedColorHex = colorLong
+                                                isColorPickerExpanded = false
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (isSelected) {
+                                            Icon(
+                                                imageVector = Icons.Default.Check,
+                                                contentDescription = "Selected",
+                                                tint = Color.White,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -411,11 +464,7 @@ fun CategoryDialog(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // 3. ICON SELECTION (Collapsible)
-                    val selectedIconDisplay = remember(selectedIconKey, lang) {
-                        val rawLabel = CategoryIconHelper.availableIcons.find { it.first == selectedIconKey }?.second ?: selectedIconKey
-                        Localization.translateCategory(rawLabel, lang)
-                    }
+                    // 3. ICON SELECTION (Collapsible, icon-only dropdown)
                     val iconChevronRotation by animateFloatAsState(
                         targetValue = if (isIconPickerExpanded) 180f else 0f,
                         animationSpec = tween(220),
@@ -443,7 +492,7 @@ fun CategoryDialog(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(34.dp)
+                                    .size(36.dp)
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(Color(selectedColorHex).copy(alpha = 0.16f)),
                                 contentAlignment = Alignment.Center
@@ -452,24 +501,17 @@ fun CategoryDialog(
                                     imageVector = CategoryIconHelper.getIcon(selectedIconKey),
                                     contentDescription = null,
                                     tint = Color(selectedColorHex),
-                                    modifier = Modifier.size(19.dp)
+                                    modifier = Modifier.size(21.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = Localization.categoryIconLabel(lang),
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = selectedIconDisplay,
-                                    fontSize = 11.5.sp,
-                                    color = Color(selectedColorHex),
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
+                            Text(
+                                text = Localization.categoryIconLabel(lang),
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
                             Icon(
                                 imageVector = Icons.Default.ExpandMore,
                                 contentDescription = null,
@@ -486,29 +528,55 @@ fun CategoryDialog(
                         enter = FinsayMotion.ExpandEnter,
                         exit = FinsayMotion.ShrinkExit
                     ) {
-                        FlowRow(
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                .padding(top = 10.dp)
                         ) {
-                            CategoryIconHelper.availableIcons.forEach { (key, label) ->
-                                val isSelected = selectedIconKey == key
-                                val displayLabel = Localization.translateCategory(label, lang)
-                                FilterChip(
-                                    selected = isSelected,
-                                    onClick = { selectedIconKey = key },
-                                    label = { Text(displayLabel, fontSize = 11.sp) },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = CategoryIconHelper.getIcon(key),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp),
-                                            tint = if (isSelected) Color(selectedColorHex) else Color.Gray
-                                        )
+                            FlowRow(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                CategoryIconHelper.availableIcons.forEach { (key, label) ->
+                                    val isSelected = selectedIconKey == key
+                                    val a11yLabel = Localization.translateCategory(label, lang)
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (isSelected) {
+                                            Color(selectedColorHex).copy(alpha = 0.18f)
+                                        } else {
+                                            MaterialTheme.colorScheme.surface
+                                        },
+                                        border = BorderStroke(
+                                            width = if (isSelected) 1.8.dp else 1.dp,
+                                            color = if (isSelected) {
+                                                Color(selectedColorHex)
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                                            }
+                                        ),
+                                        modifier = Modifier
+                                            .size(46.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .clickable { selectedIconKey = key }
+                                            .testTag("category_icon_option_$key")
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = CategoryIconHelper.getIcon(key),
+                                                contentDescription = a11yLabel,
+                                                modifier = Modifier.size(22.dp),
+                                                tint = if (isSelected) Color(selectedColorHex) else MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
                                     }
-                                )
+                                }
                             }
                         }
                     }

@@ -931,11 +931,14 @@ private fun DateRangePickerPill(
 internal fun ActiveAdvancedFiltersSummaryRow(
     filter: AdvancedExpenseFilter,
     members: List<FamilyMember>,
+    categories: List<ExpenseCategory> = emptyList(),
+    selectedCategoryId: Long? = null,
+    selectedMemberId: Long? = null,
     lang: Localization.Language,
     onEditFilters: () -> Unit,
     onClearFilters: () -> Unit
 ) {
-    if (!filter.isActive) return
+    if (!filter.isActive && selectedCategoryId == null && selectedMemberId == null) return
     val currencySymbol = LocalCurrencySymbol.current
     val dateFormat = remember { SimpleDateFormat("dd/MM/yy", Locale.getDefault()) }
 
@@ -956,6 +959,18 @@ internal fun ActiveAdvancedFiltersSummaryRow(
             val payerName = members.find { it.id == pid }?.name
             if (!payerName.isNullOrBlank()) {
                 add("${Localization.tr(lang, "Payer", "Πληρωτής")}: $payerName")
+            }
+        }
+        selectedMemberId?.let { mid ->
+            val memberName = members.find { it.id == mid }?.name
+            if (!memberName.isNullOrBlank()) {
+                add(memberName)
+            }
+        }
+        selectedCategoryId?.let { cid ->
+            val catName = categories.find { it.id == cid }?.let { Localization.translateCategory(it.name, lang) }
+            if (!catName.isNullOrBlank()) {
+                add(catName)
             }
         }
     }

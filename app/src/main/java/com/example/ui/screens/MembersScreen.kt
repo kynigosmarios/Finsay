@@ -20,41 +20,28 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,26 +49,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.example.data.entity.Expense
 import com.example.data.entity.FamilyMember
 import com.example.data.model.Household
-import com.example.ui.components.SmoothDialogContent
-import com.example.ui.theme.Amber700
-import com.example.ui.theme.Emerald700
+import com.example.ui.components.FinsayBadgePill
+import com.example.ui.components.FinsayBadgeTone
+import com.example.ui.components.FinsayBottomSheet
+import com.example.ui.components.FinsayCard
+import com.example.ui.components.FinsayEmptyState
+import com.example.ui.theme.finsayColors
 import com.example.util.Localization
-import com.example.util.SettleUpCalculator
-import com.example.util.SettleUpResult
 import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MembersScreen(
     members: List<FamilyMember>,
@@ -107,7 +92,7 @@ fun MembersScreen(
     modifier: Modifier = Modifier
 ) {
     val lang = Localization.Language.fromCode(appLanguage)
-    val clipboardManager = LocalClipboardManager.current
+    val colors = MaterialTheme.finsayColors
 
     var memberToDelete by remember { mutableStateOf<FamilyMember?>(null) }
     var showDeletedMembersDialog by remember { mutableStateOf(false) }
@@ -116,365 +101,323 @@ fun MembersScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(colors.canvas)
     ) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
-                tonalElevation = 1.dp
+        FinsayCard(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            shape = RoundedCornerShape(20.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = Localization.tr(lang, "Household Members", "Μέλη Εξοδολογίου"),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = if (members.size == 1) {
+                            Localization.tr(lang, "1 member", "1 μέλος")
+                        } else {
+                            Localization.trFormat(lang, "%1\$d members", "%1\$d μέλη", members.size)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
+                    )
+                }
 
+                if (canManage) {
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Button(
+                        onClick = {
+                            if (!isPremium && members.size >= 4) {
+                                onShowPremiumPaywall("members_limit")
+                            } else {
+                                onAddMember()
+                            }
+                        },
+                        modifier = Modifier
+                            .height(40.dp)
+                            .testTag("add_member_button"),
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.brand,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = Localization.tr(lang, "Add", "Προσθήκη"),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
+                }
+            }
+        }
+
+        if (members.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    FinsayEmptyState(
+                        icon = Icons.Rounded.Group,
+                        title = Localization.tr(lang, "No members added", "Δεν υπάρχουν μέλη")
+                    )
                     if (canManage) {
                         Button(
-                            onClick = {
-                                if (!isPremium && members.size >= 4) {
-                                    onShowPremiumPaywall("members_limit")
-                                } else {
-                                    onAddMember()
-                                }
-                            },
+                            onClick = onAddMember,
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.brand, contentColor = Color.White),
                             modifier = Modifier
-                                .height(38.dp)
-                                .testTag("add_member_button"),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Emerald700,
-                                contentColor = Color.White
-                            )
+                                .height(48.dp)
+                                .testTag("empty_add_member_button")
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = Localization.tr(lang, "Add", "Προσθήκη"),
-                                fontSize = 13.sp,
+                                text = Localization.tr(lang, "Add Member", "Προσθήκη Μέλους"),
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                fontSize = 14.sp
                             )
                         }
                     }
                 }
             }
-
-            if (members.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color(0xFFD1FAE5),
-                            modifier = Modifier.size(68.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Default.Group,
-                                    contentDescription = null,
-                                    tint = Emerald700,
-                                    modifier = Modifier.size(34.dp)
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        Text(
-                            text = Localization.tr(lang, "No members added", "Δεν υπάρχουν μέλη"),
-                            fontSize = 16.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-
-                        if (canManage) {
-                            Spacer(modifier = Modifier.height(16.dp))
-
-                            Button(
-                                onClick = onAddMember,
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Emerald700),
-                                modifier = Modifier
-                                    .height(42.dp)
-                                    .testTag("empty_add_member_button")
-                            ) {
-                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = Localization.tr(lang, "Add Member", "Προσθήκη Μέλους"),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.5.sp
-                                )
-                            }
-                        }
-                    }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                item(key = "top_spacer", contentType = "spacer") {
+                    Spacer(modifier = Modifier.height(2.dp))
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    item(key = "top_spacer", contentType = "spacer") {
-                        Spacer(modifier = Modifier.height(2.dp))
-                    }
 
-                    itemsIndexed(
-                        items = members,
-                        key = { _, m -> if (m.id > 0) "member_${m.id}" else "mem_tmp_${m.name}" },
-                        contentType = { _, _ -> "member_card" }
-                    ) { index, member ->
-                        val color = Color(member.avatarColorHex)
+                itemsIndexed(
+                    items = members,
+                    key = { _, m -> if (m.id > 0) "member_${m.id}" else "mem_tmp_${m.name}" },
+                    contentType = { _, _ -> "member_card" }
+                ) { index, member ->
+                    val avatarColor = Color(member.avatarColorHex)
 
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .animateItem()
-                                .testTag("member_card_${member.id}"),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                    FinsayCard(
+                        modifier = Modifier
+                            .animateItem()
+                            .testTag("member_card_${member.id}"),
+                        shape = RoundedCornerShape(18.dp),
+                        contentPadding = PaddingValues(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable(enabled = canManage) { onEditMember(member) }
+                                    .padding(vertical = 4.dp, horizontal = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // Left clickable content (Avatar + Details) opens Edit Dialog
-                                Row(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .clickable(enabled = canManage) { onEditMember(member) }
-                                        .padding(vertical = 4.dp, horizontal = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                Surface(
+                                    shape = CircleShape,
+                                    color = avatarColor,
+                                    modifier = Modifier.size(40.dp)
                                 ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = color,
-                                        modifier = Modifier.size(38.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Text(
-                                                text = member.name.take(1).uppercase(Locale.getDefault()),
-                                                color = Color.White,
-                                                fontSize = 16.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
-                                    }
-
-                                    Spacer(modifier = Modifier.width(10.dp))
-
-                                    Column(modifier = Modifier.weight(1f)) {
+                                    Box(contentAlignment = Alignment.Center) {
                                         Text(
-                                            text = member.name,
-                                            fontSize = 15.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            text = member.name.take(1).uppercase(Locale.getDefault()),
+                                            color = Color.White,
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Bold
                                         )
-                                        Spacer(modifier = Modifier.height(3.dp))
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Surface(
-                                                shape = RoundedCornerShape(6.dp),
-                                                color = color.copy(alpha = 0.14f)
-                                            ) {
-                                                Text(
-                                                    text = Localization.translateRole(member.role, lang),
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = color,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                                )
-                                            }
-                                            if (member.isDefault) {
-                                                Surface(
-                                                    shape = RoundedCornerShape(6.dp),
-                                                    color = Emerald700.copy(alpha = 0.14f)
-                                                ) {
-                                                    Text(
-                                                        text = Localization.tr(lang, "★ Default", "★ Προεπιλογή"),
-                                                        fontSize = 10.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = Emerald700,
-                                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
-                                                    )
-                                                }
-                                            }
-                                        }
                                     }
                                 }
 
-                                if (canManage) {
-                                    Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
 
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = member.name,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
-                                        if (members.size > 1) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(28.dp)
-                                                    .clip(CircleShape)
-                                                    .background(
-                                                        if (index > 0) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
-                                                        else Color.Transparent
-                                                    )
-                                                    .clickable(enabled = index > 0) { onMoveMemberUp(member) }
-                                                    .testTag("move_up_mem_${member.id}"),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.ArrowUpward,
-                                                    contentDescription = "Move Up",
-                                                    modifier = Modifier.size(14.dp),
-                                                    tint = if (index > 0) MaterialTheme.colorScheme.onSurfaceVariant else Color.Transparent
-                                                )
-                                            }
-
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(28.dp)
-                                                    .clip(CircleShape)
-                                                    .background(
-                                                        if (index < members.size - 1) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
-                                                        else Color.Transparent
-                                                    )
-                                                    .clickable(enabled = index < members.size - 1) { onMoveMemberDown(member) }
-                                                    .testTag("move_down_mem_${member.id}"),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.ArrowDownward,
-                                                    contentDescription = "Move Down",
-                                                    modifier = Modifier.size(14.dp),
-                                                    tint = if (index < members.size - 1) MaterialTheme.colorScheme.onSurfaceVariant else Color.Transparent
-                                                )
-                                            }
-                                        }
-
-                                        Box(
-                                            modifier = Modifier
-                                                .size(28.dp)
-                                                .clip(CircleShape)
-                                                .background(Emerald700.copy(alpha = 0.12f))
-                                                .clickable { onEditMember(member) }
-                                                .testTag("edit_mem_${member.id}"),
-                                            contentAlignment = Alignment.Center
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = avatarColor.copy(alpha = 0.14f)
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Edit,
-                                                contentDescription = "Edit",
-                                                modifier = Modifier.size(14.dp),
-                                                tint = Emerald700
+                                            Text(
+                                                text = Localization.translateRole(member.role, lang),
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = avatarColor,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                             )
                                         }
-
-                                        Box(
-                                            modifier = Modifier
-                                                .size(28.dp)
-                                                .clip(CircleShape)
-                                                .background(Color(0xFFEF4444).copy(alpha = 0.12f))
-                                                .clickable { memberToDelete = member }
-                                                .testTag("delete_mem_${member.id}"),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Delete,
-                                                contentDescription = "Delete",
-                                                modifier = Modifier.size(14.dp),
-                                                tint = Color(0xFFEF4444)
+                                        if (member.isDefault) {
+                                            FinsayBadgePill(
+                                                text = Localization.tr(lang, "Default", "Προεπιλογή"),
+                                                tone = FinsayBadgeTone.BRAND,
+                                                leadingIcon = Icons.Rounded.Star
                                             )
                                         }
                                     }
                                 }
                             }
-                        }
-                    }
 
-                    // Recycle Bin / Soft-deleted members access button at the bottom
-                    if (canManage) {
-                        item(key = "deleted_members_btn", contentType = "footer_button") {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            OutlinedButton(
-                                onClick = { showDeletedMembersDialog = true },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(46.dp)
-                                    .testTag("deleted_members_button"),
-                                shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.DeleteOutline,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = Localization.trFormat(lang, "Deleted Members (%1\$d)", "Διαγραμμένα Μέλη (%1\$d)", deletedMembers.size),
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
+                            if (canManage) {
+                                Spacer(modifier = Modifier.width(4.dp))
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    if (members.size > 1) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(30.dp)
+                                                .clip(CircleShape)
+                                                .background(if (index > 0) colors.elevatedSurface else Color.Transparent)
+                                                .clickable(enabled = index > 0) { onMoveMemberUp(member) }
+                                                .testTag("move_up_mem_${member.id}"),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.ArrowUpward,
+                                                contentDescription = "Move Up",
+                                                modifier = Modifier.size(15.dp),
+                                                tint = if (index > 0) colors.textSecondary else Color.Transparent
+                                            )
+                                        }
+
+                                        Box(
+                                            modifier = Modifier
+                                                .size(30.dp)
+                                                .clip(CircleShape)
+                                                .background(if (index < members.size - 1) colors.elevatedSurface else Color.Transparent)
+                                                .clickable(enabled = index < members.size - 1) { onMoveMemberDown(member) }
+                                                .testTag("move_down_mem_${member.id}"),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.ArrowDownward,
+                                                contentDescription = "Move Down",
+                                                modifier = Modifier.size(15.dp),
+                                                tint = if (index < members.size - 1) colors.textSecondary else Color.Transparent
+                                            )
+                                        }
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(CircleShape)
+                                            .background(colors.brandSoft)
+                                            .clickable { onEditMember(member) }
+                                            .testTag("edit_mem_${member.id}"),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Edit,
+                                            contentDescription = "Edit",
+                                            modifier = Modifier.size(15.dp),
+                                            tint = colors.brand
+                                        )
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(CircleShape)
+                                            .background(colors.expenseSoft)
+                                            .clickable { memberToDelete = member }
+                                            .testTag("delete_mem_${member.id}"),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Delete,
+                                            contentDescription = "Delete",
+                                            modifier = Modifier.size(15.dp),
+                                            tint = colors.expense
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
+                }
 
-                    item(key = "bottom_spacer", contentType = "spacer") {
-                        Spacer(modifier = Modifier.height(80.dp))
+                // Recycle Bin / Soft-deleted members access button at the bottom
+                if (canManage) {
+                    item(key = "deleted_members_btn", contentType = "footer_button") {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        OutlinedButton(
+                            onClick = { showDeletedMembersDialog = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("deleted_members_button"),
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, colors.hairlineBorder)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteOutline,
+                                contentDescription = null,
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = Localization.trFormat(lang, "Deleted Members (%1\$d)", "Διαγραμμένα Μέλη (%1\$d)", deletedMembers.size),
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.textPrimary
+                            )
+                        }
                     }
                 }
-            }
-    }
 
-    // =========================================================================
-    // DIALOGS
-    // =========================================================================
+                item(key = "bottom_spacer", contentType = "spacer") {
+                    Spacer(modifier = Modifier.height(92.dp))
+                }
+            }
+        }
+    }
 
     // 1. Soft-Delete Member Confirmation Dialog
     if (memberToDelete != null) {
         val m = memberToDelete!!
         AlertDialog(
             onDismissRequest = { memberToDelete = null },
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
+            containerColor = colors.cardSurface,
             title = {
                 Text(
                     text = Localization.tr(lang, "Delete Member?", "Διαγραφή Μέλους;"),
@@ -490,7 +433,7 @@ fun MembersScreen(
                         m.name
                     ),
                     fontSize = 13.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = colors.textSecondary
                 )
             },
             confirmButton = {
@@ -502,7 +445,7 @@ fun MembersScreen(
                 ) {
                     Text(
                         text = Localization.delete(lang),
-                        color = Color(0xFFEF4444),
+                        color = colors.expense,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -515,195 +458,150 @@ fun MembersScreen(
         )
     }
 
-    // 2. Recycle Bin Dialog ("Διαγραμμένα Μέλη")
+    // 2. Recycle Bin Bottom Sheet ("Διαγραμμένα Μέλη")
     if (showDeletedMembersDialog) {
-        Dialog(onDismissRequest = { showDeletedMembersDialog = false }) {
-            SmoothDialogContent {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 6.dp,
+        FinsayBottomSheet(
+            onDismissRequest = { showDeletedMembersDialog = false },
+            title = Localization.tr(lang, "Deleted Members", "Διαγραμμένα Μέλη"),
+            closeContentDescription = Localization.close(lang)
+        ) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 16.dp)
-                    .testTag("deleted_members_dialog")
+                    .padding(horizontal = 20.dp, vertical = 16.dp)
+                    .testTag("deleted_members_dialog"),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                if (deletedMembers.isEmpty()) {
+                    FinsayEmptyState(
+                        icon = Icons.Rounded.DeleteOutline,
+                        title = Localization.tr(lang, "No deleted members.", "Δεν υπάρχουν διεγραμμένα μέλη.")
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height((deletedMembers.size * 68).coerceAtMost(320).dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.DeleteOutline,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                        Text(
-                            text = Localization.tr(lang, "Deleted Members", "Διαγραμμένα Μέλη"),
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    if (deletedMembers.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 24.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = Localization.tr(lang, "No deleted members.", "Δεν υπάρχουν διεγραμμένα μέλη."),
-                                fontSize = 13.5.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height((deletedMembers.size * 65).coerceAtMost(300).dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            itemsIndexed(deletedMembers, key = { _, m -> "del_mem_${m.id}_${m.name}" }) { _, member ->
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-                                    modifier = Modifier.fillMaxWidth()
+                        itemsIndexed(deletedMembers, key = { _, m -> "del_mem_${m.id}_${m.name}" }) { _, member ->
+                            FinsayCard(
+                                shape = RoundedCornerShape(16.dp),
+                                containerColor = colors.subtleSurface,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        modifier = Modifier.weight(1f)
                                     ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            modifier = Modifier.weight(1f)
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = Color(member.avatarColorHex),
+                                            modifier = Modifier.size(32.dp)
                                         ) {
-                                            Surface(
-                                                shape = CircleShape,
-                                                color = Color(member.avatarColorHex),
-                                                modifier = Modifier.size(28.dp)
-                                            ) {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    Text(
-                                                        text = member.name.take(1).uppercase(Locale.getDefault()),
-                                                        color = Color.White,
-                                                        fontSize = 12.sp,
-                                                        fontWeight = FontWeight.Bold
-                                                    )
-                                                }
-                                            }
-                                            Column {
+                                            Box(contentAlignment = Alignment.Center) {
                                                 Text(
-                                                    text = member.name,
-                                                    fontSize = 13.5.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                Text(
-                                                    text = Localization.translateRole(member.role, lang),
-                                                    fontSize = 10.5.sp,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                        }
-
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            // Restore button
-                                            Button(
-                                                onClick = {
-                                                    onRestoreMember(member)
-                                                },
-                                                colors = ButtonDefaults.buttonColors(containerColor = Emerald700),
-                                                shape = RoundedCornerShape(8.dp),
-                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                                modifier = Modifier.height(32.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Restore,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(13.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(3.dp))
-                                                Text(
-                                                    text = Localization.tr(lang, "Restore", "Επαναφορά"),
-                                                    fontSize = 11.sp,
+                                                    text = member.name.take(1).uppercase(Locale.getDefault()),
+                                                    color = Color.White,
+                                                    fontSize = 13.sp,
                                                     fontWeight = FontWeight.Bold
                                                 )
                                             }
+                                        }
+                                        Column {
+                                            Text(
+                                                text = member.name,
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = colors.textPrimary
+                                            )
+                                            Text(
+                                                text = Localization.translateRole(member.role, lang),
+                                                fontSize = 11.sp,
+                                                color = colors.textSecondary
+                                            )
+                                        }
+                                    }
 
-                                            // Permanent delete icon
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(32.dp)
-                                                    .clip(CircleShape)
-                                                    .background(Color(0xFFEF4444).copy(alpha = 0.12f))
-                                                    .clickable { memberToPermanentlyDelete = member }
-                                                    .testTag("perm_del_${member.id}"),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Delete,
-                                                    contentDescription = "Permanent Delete",
-                                                    modifier = Modifier.size(14.dp),
-                                                    tint = Color(0xFFEF4444)
-                                                )
-                                            }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Button(
+                                            onClick = { onRestoreMember(member) },
+                                            colors = ButtonDefaults.buttonColors(containerColor = colors.brand, contentColor = Color.White),
+                                            shape = CircleShape,
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                            modifier = Modifier.height(34.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Restore,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text(
+                                                text = Localization.tr(lang, "Restore", "Επαναφορά"),
+                                                fontSize = 11.5.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clip(CircleShape)
+                                                .background(colors.expenseSoft)
+                                                .clickable { memberToPermanentlyDelete = member }
+                                                .testTag("perm_del_${member.id}"),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Delete,
+                                                contentDescription = "Permanent Delete",
+                                                modifier = Modifier.size(15.dp),
+                                                tint = colors.expense
+                                            )
                                         }
                                     }
                                 }
                             }
                         }
                     }
+                }
 
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = colors.elevatedSurface
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Info,
+                            contentDescription = null,
+                            tint = colors.info,
+                            modifier = Modifier.size(16.dp)
+                        )
                         Text(
                             text = Localization.tr(
                                 lang,
-                                "ℹ️ Deleting a member preserves all historical statistics and recorded expenses.",
-                                "ℹ️ Η διαγραφή μέλους δεν αλλοιώνει τα παλαιότερα στατιστικά και καταχωρημένα έξοδα."
+                                "Deleting a member preserves all historical statistics and recorded expenses.",
+                                "Η διαγραφή μέλους δεν αλλοιώνει τα παλαιότερα στατιστικά και καταχωρημένα έξοδα."
                             ),
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(10.dp)
-                        )
-                    }
-
-                    TextButton(
-                        onClick = { showDeletedMembersDialog = false },
-                        modifier = Modifier.align(Alignment.End)
-                    ) {
-                        Text(
-                            text = Localization.close(lang),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            fontSize = 11.5.sp,
+                            color = colors.textSecondary
                         )
                     }
                 }
-            }
             }
         }
     }
@@ -713,12 +611,13 @@ fun MembersScreen(
         val target = memberToPermanentlyDelete!!
         AlertDialog(
             onDismissRequest = { memberToPermanentlyDelete = null },
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
+            containerColor = colors.cardSurface,
             title = {
                 Text(
                     text = Localization.tr(lang, "Permanently Delete?", "Οριστική Διαγραφή;"),
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFFEF4444)
+                    color = colors.expense
                 )
             },
             text = {
@@ -729,7 +628,8 @@ fun MembersScreen(
                         "Είστε βέβαιοι ότι θέλετε να καταργήσετε οριστικά το μέλος «%1\$s»; Τα ιστορικά έξοδα και τα στατιστικά δεν θα αλλοιωθούν.",
                         target.name
                     ),
-                    fontSize = 13.5.sp
+                    fontSize = 13.5.sp,
+                    color = colors.textSecondary
                 )
             },
             confirmButton = {
@@ -738,8 +638,8 @@ fun MembersScreen(
                         onPermanentDeleteMember(target)
                         memberToPermanentlyDelete = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                    shape = RoundedCornerShape(10.dp)
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.expense, contentColor = Color.White),
+                    shape = CircleShape
                 ) {
                     Text(
                         text = Localization.tr(lang, "Permanently Delete", "Οριστική Διαγραφή"),

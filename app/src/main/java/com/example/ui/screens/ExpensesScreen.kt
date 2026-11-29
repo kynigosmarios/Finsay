@@ -123,6 +123,7 @@ fun ExpensesScreen(
     onClearSpecialFilter: () -> Unit = {},
     onAddManualExpense: () -> Unit,
     onAddManualIncome: () -> Unit,
+    onScanReceipt: () -> Unit = {},
     onVoiceExpense: () -> Unit,
     onEditExpense: (Expense) -> Unit,
     onDeleteExpense: (Expense) -> Unit,
@@ -157,6 +158,8 @@ fun ExpensesScreen(
 
     var expenseToDelete by remember { mutableStateOf<Expense?>(null) }
     var incomeToDelete by remember { mutableStateOf<Income?>(null) }
+    var selectedExpenseForDetails by remember { mutableStateOf<ActivityItem.ExpenseItem?>(null) }
+    var selectedIncomeForDetails by remember { mutableStateOf<ActivityItem.IncomeItem?>(null) }
     var isMonthlyListExpanded by remember { mutableStateOf(true) }
     var showAdvancedFiltersDialog by remember { mutableStateOf(false) }
 
@@ -306,13 +309,6 @@ fun ExpensesScreen(
         animationSpec = com.example.ui.components.FinsayMotion.ProgressSpec,
         label = "budget_progress"
     )
-
-    val sharedExpenses = remember(heroMonthExpenses) {
-        heroMonthExpenses.filter { it.splitType == "ALL" || it.splitType == "ALL_FAMILY" }.sumOf { it.amount }
-    }
-    val individualExpenses = remember(heroMonthExpenses) {
-        heroMonthExpenses.filter { it.splitType != "ALL" && it.splitType != "ALL_FAMILY" }.sumOf { it.amount }
-    }
 
     val displayItems = remember(monthExpenses, monthIncomes, selectedTypeFilter, categories, members, locale, lang, currencySymbol) {
         val timeOnlyFormat = SimpleDateFormat("HH:mm", locale)
@@ -521,46 +517,51 @@ fun ExpensesScreen(
                     totalBudget = totalBudget,
                     budgetPercent = budgetPercent,
                     animatedBudgetProgress = animatedBudgetProgress,
-                    sharedExpenses = sharedExpenses,
-                    individualExpenses = individualExpenses,
                     lang = lang,
                     onMonthKeyChange = onMonthKeyChange,
-                    onAddManualExpense = onAddManualExpense,
-                    onAddManualIncome = onAddManualIncome,
                     onTypeFilterChange = onTypeFilterChange
                 )
             }
+
+            item(key = "home_quick_actions_row", contentType = "quick_actions") {
+                HomeQuickActionCirclesRow(
+                    lang = lang,
+                    onAddExpense = onAddManualExpense,
+                    onAddIncome = onAddManualIncome,
+                    onScanReceipt = onScanReceipt,
+                    onVoiceEntry = onVoiceExpense
+                )
+            }
+
+            val totalActiveFilterCount = advancedFilter.activeCount +
+                (if (selectedCategoryFilter != null) 1 else 0) +
+                (if (selectedMemberFilter != null) 1 else 0)
 
             item(key = "search_bar_item", contentType = "search") {
                 ExpensesSearchBar(
                     searchQuery = searchQuery,
                     lang = lang,
                     onSearchQueryChange = onSearchQueryChange,
-                    activeAdvancedFilterCount = advancedFilter.activeCount,
+                    activeAdvancedFilterCount = totalActiveFilterCount,
                     onOpenAdvancedFilters = { showAdvancedFiltersDialog = true }
                 )
             }
 
-            item(key = "filter_dropdowns_item", contentType = "filters") {
-                ExpensesFilterDropdowns(
-                    members = members,
-                    categories = categories,
-                    selectedMemberFilter = selectedMemberFilter,
-                    selectedCategoryFilter = selectedCategoryFilter,
-                    lang = lang,
-                    onMemberFilterChange = onMemberFilterChange,
-                    onCategoryFilterChange = onCategoryFilterChange
-                )
-            }
-
-            if (advancedFilter.isActive) {
+            if (totalActiveFilterCount > 0) {
                 item(key = "active_advanced_filters_row", contentType = "advanced_filter") {
                     ActiveAdvancedFiltersSummaryRow(
                         filter = advancedFilter,
                         members = members,
+                        categories = categories,
+                        selectedCategoryId = selectedCategoryFilter,
+                        selectedMemberId = selectedMemberFilter,
                         lang = lang,
                         onEditFilters = { showAdvancedFiltersDialog = true },
-                        onClearFilters = { onAdvancedFilterChange(AdvancedExpenseFilter()) }
+                        onClearFilters = {
+                            onAdvancedFilterChange(AdvancedExpenseFilter())
+                            onCategoryFilterChange(null)
+                            onMemberFilterChange(null)
+                        }
                     )
                 }
             }
@@ -645,8 +646,7 @@ fun ExpensesScreen(
                                 val expId = item.expense.id
                                 ExpenseCardItem(
                                     item = item,
-                                    onEditExpense = onEditExpense,
-                                    onDeleteExpense = { expenseToDelete = it },
+                                    onOpenDetails = { selectedExpenseForDetails = it },
                                     onSwipeDeleteExpense = { onDeleteExpense(it) },
                                     onDuplicateExpense = onDuplicateExpense,
                                     lang = lang,
@@ -673,8 +673,9 @@ fun ExpensesScreen(
                                 val incId = item.income.id
                                 IncomeCardItem(
                                     item = item,
-                                    onEditIncome = onEditIncome,
-                                    onDeleteIncome = { incomeToDelete = it },
+                                    onOpenDetails = { selectedIncomeForDetails = it },
+                                    onSwipeDeleteIncome = { onDeleteIncome(it) },
+                                    lang = lang,
                                     isSelectionMode = isSelectionMode,
                                     isSelected = selectedIncomeIds.contains(incId),
                                     onToggleSelect = { inc ->
@@ -811,6 +812,42 @@ fun ExpensesScreen(
                 }
             },
             onDismiss = { showBulkExportDialog = false }
+        )
+    }
+
+    selectedExpenseForDetails?.let { detailItem ->
+        ExpenseDetailBottomSheet(
+            item = detailItem,
+            lang = lang,
+            onEdit = {
+                selectedExpenseForDetails = null
+                onEditExpense(detailItem.expense)
+            },
+            onDuplicate = {
+                selectedExpenseForDetails = null
+                onDuplicateExpense?.invoke(detailItem.expense)
+            },
+            onDelete = {
+                selectedExpenseForDetails = null
+                expenseToDelete = detailItem.expense
+            },
+            onDismiss = { selectedExpenseForDetails = null }
+        )
+    }
+
+    selectedIncomeForDetails?.let { detailItem ->
+        IncomeDetailBottomSheet(
+            item = detailItem,
+            lang = lang,
+            onEdit = {
+                selectedIncomeForDetails = null
+                onEditIncome(detailItem.income)
+            },
+            onDelete = {
+                selectedIncomeForDetails = null
+                incomeToDelete = detailItem.income
+            },
+            onDismiss = { selectedIncomeForDetails = null }
         )
     }
 

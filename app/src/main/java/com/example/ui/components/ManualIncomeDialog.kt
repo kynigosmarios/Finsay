@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,23 +23,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Euro
-import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -61,11 +57,12 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.data.entity.ExpenseCategory
 import com.example.data.entity.FamilyMember
 import com.example.data.entity.Income
+import com.example.ui.theme.TABULAR_NUMBERS_FEATURE
+import com.example.ui.theme.finsayColors
+import com.example.util.LocalCurrencySymbol
 import com.example.util.Localization
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -111,6 +108,9 @@ fun ManualIncomeDialog(
     ) -> Unit
 ) {
     val lang = Localization.Language.fromCode(appLanguage)
+    val currencySymbol = LocalCurrencySymbol.current
+    val colors = MaterialTheme.finsayColors
+
     val effectiveIncomeCategories = remember(incomeCategories, lang) {
         if (incomeCategories.isNotEmpty()) {
             incomeCategories
@@ -198,7 +198,7 @@ fun ManualIncomeDialog(
                     }
                     showDatePicker = false
                 }) {
-                    Text(Localization.select(lang))
+                    Text(Localization.select(lang), color = colors.income, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -211,62 +211,25 @@ fun ManualIncomeDialog(
         }
     }
 
-    Dialog(
+    FinsayBottomSheet(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        title = if (incomeToEdit == null) Localization.recordIncomeTitle(lang) else Localization.editIncomeTitle(lang),
+        closeContentDescription = Localization.close(lang)
     ) {
-        SmoothDialogContent {
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-                modifier = Modifier
-                    .fillMaxWidth(0.95f)
-                    .padding(vertical = 16.dp)
-                    .testTag("manual_income_dialog")
-            ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.86f)
+                .padding(horizontal = 20.dp)
+                .testTag("manual_income_dialog")
+        ) {
+            Spacer(modifier = Modifier.height(14.dp))
+
             Column(
                 modifier = Modifier
-                    .padding(20.dp)
+                    .weight(1f)
                     .verticalScroll(rememberScrollState())
             ) {
-                // Header
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color(0xFF059669).copy(alpha = 0.15f),
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.TrendingUp,
-                                    contentDescription = null,
-                                    tint = Color(0xFF059669),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = if (incomeToEdit == null) Localization.recordIncomeTitle(lang) else Localization.editIncomeTitle(lang),
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = Localization.close(lang), modifier = Modifier.size(18.dp))
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
                 // Title Input
                 OutlinedTextField(
                     value = title,
@@ -282,54 +245,62 @@ fun ManualIncomeDialog(
                     placeholder = { Text(Localization.incomeDescPlaceholder(lang)) },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.income,
+                        unfocusedBorderColor = colors.hairlineBorder
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("income_title_input")
                 )
 
                 // Quick Title Suggestions
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     listOf("Μισθός", "Ενοίκιο", "Freelance", "Επιδότηση", "Bonus").forEach { sug ->
                         val translatedSug = Localization.translateCategory(sug, lang)
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            modifier = Modifier.clickable {
-                                title = translatedSug
-                                val targetCanonical = when (sug) {
-                                    "Μισθός" -> "Μισθός"
-                                    "Ενοίκιο" -> "Ενοίκιο"
-                                    "Freelance" -> "Επιχείρηση / Freelance"
-                                    "Επιδότηση" -> "Επιδότηση"
-                                    "Bonus" -> "Bonus / Δώρο"
-                                    else -> "Άλλο"
+                            shape = CircleShape,
+                            color = colors.elevatedSurface,
+                            border = BorderStroke(1.dp, colors.hairlineBorder),
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable {
+                                    title = translatedSug
+                                    val targetCanonical = when (sug) {
+                                        "Μισθός" -> "Μισθός"
+                                        "Ενοίκιο" -> "Ενοίκιο"
+                                        "Freelance" -> "Επιχείρηση / Freelance"
+                                        "Επιδότηση" -> "Επιδότηση"
+                                        "Bonus" -> "Bonus / Δώρο"
+                                        else -> "Άλλο"
+                                    }
+                                    val matchedCat = effectiveIncomeCategories.firstOrNull { cat ->
+                                        Localization.translateCategory(cat.name, Localization.Language.GREEK).equals(targetCanonical, ignoreCase = true) ||
+                                            cat.name.equals(Localization.translateCategory(targetCanonical, lang), ignoreCase = true)
+                                    }
+                                    if (matchedCat != null) {
+                                        selectedCategory = matchedCat.name
+                                    }
                                 }
-                                val matchedCat = effectiveIncomeCategories.firstOrNull { cat ->
-                                    Localization.translateCategory(cat.name, Localization.Language.GREEK).equals(targetCanonical, ignoreCase = true) ||
-                                        cat.name.equals(Localization.translateCategory(targetCanonical, lang), ignoreCase = true)
-                                }
-                                if (matchedCat != null) {
-                                    selectedCategory = matchedCat.name
-                                }
-                            }
                         ) {
                             Text(
                                 text = "+ $translatedSug",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = colors.textSecondary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 // Amount Input
                 OutlinedTextField(
@@ -341,27 +312,37 @@ fun ManualIncomeDialog(
                     label = { Text(Localization.incomeAmountLabel(lang)) },
                     placeholder = { Text("0.00") },
                     leadingIcon = {
-                        Icon(Icons.Default.Euro, contentDescription = null, tint = Color(0xFF059669))
+                        Text(
+                            text = currencySymbol,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.income
+                        )
                     },
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = TABULAR_NUMBERS_FEATURE
+                    ),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("income_amount_input"),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color(0xFF059669)
+                        focusedBorderColor = colors.income,
+                        unfocusedBorderColor = colors.hairlineBorder
                     )
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 // Member Selection (Who brought the income)
                 Text(
                     text = Localization.memberWhoContributed(lang),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.outline
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textSecondary
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -370,7 +351,7 @@ fun ManualIncomeDialog(
                     Text(
                         text = Localization.noMembersIncomeHint(lang),
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colors.textSecondary
                     )
                 } else {
                     FlowRow(
@@ -392,27 +373,27 @@ fun ManualIncomeDialog(
                                                 .background(Color(member.avatarColorHex))
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text(text = member.name, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal)
+                                        Text(text = member.name, fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal)
                                     }
                                 },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = CircleShape,
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Color(0xFF10B981).copy(alpha = 0.15f),
-                                    selectedLabelColor = Color(0xFF047857)
+                                    selectedContainerColor = colors.incomeSoft,
+                                    selectedLabelColor = colors.income
                                 )
                             )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 // Income Category Selection
                 Text(
                     text = Localization.incomeCategoryLabel(lang),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.outline
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textSecondary
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -432,7 +413,7 @@ fun ManualIncomeDialog(
                                 Icon(
                                     imageVector = CategoryIconHelper.getIcon(cat.iconKey),
                                     contentDescription = null,
-                                    tint = if (isSelected) chipColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = if (isSelected) chipColor else colors.textSecondary,
                                     modifier = Modifier.size(16.dp)
                                 )
                             },
@@ -440,10 +421,10 @@ fun ManualIncomeDialog(
                                 Text(
                                     text = Localization.translateCategory(cat.name, lang),
                                     fontSize = 12.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                                 )
                             },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = CircleShape,
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = chipColor.copy(alpha = 0.14f),
                                 selectedLabelColor = chipColor
@@ -452,32 +433,34 @@ fun ManualIncomeDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 // Date Picker trigger
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.elevatedSurface,
+                    border = BorderStroke(1.dp, colors.hairlineBorder),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 52.dp)
+                        .clip(RoundedCornerShape(16.dp))
                         .clickable { showDatePicker = true }
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.CalendarToday, contentDescription = null, tint = Color(0xFF059669), modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(Icons.Rounded.CalendarToday, contentDescription = null, tint = colors.income, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
                             val dateStr = SimpleDateFormat("dd MMMM yyyy", Localization.getDateLocale(lang)).format(Date(selectedTimestamp))
-                            Text(text = dateStr, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                            Text(text = dateStr, fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary)
                         }
                         Icon(
-                            imageVector = Icons.Default.ChevronRight,
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                             contentDescription = Localization.changeAction(lang),
-                            tint = Color(0xFF059669),
+                            tint = colors.textTertiary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -492,7 +475,11 @@ fun ManualIncomeDialog(
                     label = { Text(Localization.noteLabel(lang)) },
                     placeholder = { Text(Localization.notePlaceholder(lang)) },
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.income,
+                        unfocusedBorderColor = colors.hairlineBorder
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -500,59 +487,61 @@ fun ManualIncomeDialog(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = errorMessage!!,
-                        color = MaterialTheme.colorScheme.error,
+                        color = colors.expense,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
 
-                Spacer(modifier = Modifier.height(18.dp))
-
-                // Save Button
-                Button(
-                    onClick = {
-                        val parsedAmount = amountText.toDoubleOrNull()
-                        if (title.isBlank()) {
-                            errorMessage = Localization.fillDescriptionError(lang)
-                            return@Button
-                        }
-                        if (parsedAmount == null || parsedAmount <= 0.0) {
-                            errorMessage = Localization.fillAmountError(lang)
-                            return@Button
-                        }
-
-                        val member = members.find { it.id == selectedMemberId }
-                        val memberName = member?.name ?: ""
-
-                        onSave(
-                            incomeToEdit?.id ?: 0L,
-                            title.trim(),
-                            parsedAmount,
-                            selectedMemberId,
-                            memberName,
-                            selectedCategory,
-                            selectedTimestamp,
-                            note.trim()
-                        )
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669), contentColor = Color.White),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("save_income_button")
-                ) {
-                    Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (incomeToEdit == null) Localization.recordNewIncome(lang) else Localization.save(lang),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.5.sp,
-                        color = Color.White
-                    )
-                }
+                Spacer(modifier = Modifier.height(12.dp))
             }
-        }
+
+            FinsayInsetDivider(modifier = Modifier.padding(bottom = 12.dp))
+
+            // Save Button
+            Button(
+                onClick = {
+                    val parsedAmount = amountText.toDoubleOrNull()
+                    if (title.isBlank()) {
+                        errorMessage = Localization.fillDescriptionError(lang)
+                        return@Button
+                    }
+                    if (parsedAmount == null || parsedAmount <= 0.0) {
+                        errorMessage = Localization.fillAmountError(lang)
+                        return@Button
+                    }
+
+                    val member = members.find { it.id == selectedMemberId }
+                    val memberName = member?.name ?: ""
+
+                    onSave(
+                        incomeToEdit?.id ?: 0L,
+                        title.trim(),
+                        parsedAmount,
+                        selectedMemberId,
+                        memberName,
+                        selectedCategory,
+                        selectedTimestamp,
+                        note.trim()
+                    )
+                },
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(containerColor = colors.income, contentColor = Color.White),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 14.dp)
+                    .height(50.dp)
+                    .testTag("save_income_button")
+            ) {
+                Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = if (incomeToEdit == null) Localization.recordNewIncome(lang) else Localization.save(lang),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.5.sp,
+                    color = Color.White
+                )
+            }
         }
     }
 }

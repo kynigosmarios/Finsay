@@ -2,6 +2,13 @@
 
 All notable changes to **Finsay** (`com.kynigos.oikonomos`) are documented in this file.
 
+## [1.0.9] - Build 10
+
+### UI, Internationalization & Legal Compliance
+- **Single-Line Guide & International Copy:** Shortened all Guide dropdown titles across all 3 tabs to single-line headers and internationalized Guide and Bank Push disclosure copy across all 10 supported languages.
+- **Global Bank Push Parsing:** Expanded `BankNotificationParser` with worldwide bank/wallet packages, international currency formats, and multilingual transaction keywords across all 10 supported languages.
+- **Global Legal & Website Sync:** Updated Terms of Service, Privacy Policy, and Data/Account Deletion Policy both in-app (all 10 languages) and across all website HTML files (`public/`, `website/`, root) for compliance across EU/EEA, UK, Switzerland, US, Brazil (LGPD/CDC), Canada (PIPEDA/Quebec Law 25), Latin America, Australia, New Zealand, and Google Play policies.
+
 ## [1.0.6] - Build 7
 
 ### Added

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacy Policy / Πολιτική Απορρήτου - Finsay</title>
+    <title>Privacy &amp; Data Deletion Policy — Finsay</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -42,38 +42,23 @@
             font-weight: 600;
         }
         .nav a:hover { text-decoration: underline; }
-        .lang-switch {
-            display: inline-flex;
+        .lang-select {
+            appearance: auto;
+            background: #ffffff;
             border: 1px solid #cbd5e1;
             border-radius: 9999px;
-            overflow: hidden;
-        }
-        .lang-btn {
-            border: none;
-            background: transparent;
-            padding: 4px 11px;
-            font-size: 12px;
-            font-weight: 700;
+            padding: 5px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #065f46;
             cursor: pointer;
-            color: #475569;
         }
-        .lang-btn.active { background: #047857; color: #ffffff; }
         h1 { color: #047857; font-size: 26px; margin-bottom: 8px; }
         h2 { color: #0f172a; font-size: 18px; margin-top: 26px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
         p, li { font-size: 14.5px; color: #334155; }
         ul { padding-left: 20px; }
         li { margin-bottom: 6px; }
         a { color: #047857; }
-        .badge {
-            display: inline-block;
-            background: #ecfdf5;
-            color: #047857;
-            padding: 4px 10px;
-            border-radius: 9999px;
-            font-size: 12px;
-            font-weight: 600;
-            margin-bottom: 12px;
-        }
         .callout {
             background: #f0fdf4;
             border-left: 4px solid #047857;
@@ -81,6 +66,7 @@
             border-radius: 8px;
             margin: 14px 0;
             font-size: 14px;
+            color: #1e293b;
         }
         .footer {
             margin-top: 32px;
@@ -88,177 +74,963 @@
             color: #64748b;
             text-align: center;
         }
-        [data-lang="en"] { display: none; }
-        body.en [data-lang="el"] { display: none; }
-        body.en [data-lang="en"] { display: block; }
-        body.en span[data-lang="en"] { display: inline; }
-        span[data-lang="el"] { display: inline; }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="topbar">
             <div class="nav">
-                <a href="/"><span data-lang="el">Αρχική (Finsay)</span><span data-lang="en">Home (Finsay)</span></a>
-                <a href="/privacy-policy.html"><span data-lang="el">Πολιτική Απορρήτου</span><span data-lang="en">Privacy Policy</span></a>
-                <a href="/terms-of-service.html"><span data-lang="el">Όροι Χρήσης</span><span data-lang="en">Terms of Service</span></a>
-                <a href="/delete-account.html"><span data-lang="el">Διαγραφή Λογαριασμού</span><span data-lang="en">Delete Account</span></a>
+                <a href="/" data-internal-link="/" id="navHome">Home (Finsay)</a>
+                <a href="/privacy-policy.html" data-internal-link="/privacy-policy.html" id="navPrivacy">Privacy Policy</a>
+                <a href="/terms-of-service.html" data-internal-link="/terms-of-service.html" id="navTerms">Terms of Service</a>
+                <a href="/delete-account.html" data-internal-link="/delete-account.html" id="navDelete">Delete Account</a>
             </div>
-            <div class="lang-switch">
-                <button type="button" class="lang-btn active" id="btn-el" onclick="setLang('el')">ΕΛ</button>
-                <button type="button" class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
-            </div>
+            <select id="langSelect" class="lang-select" aria-label="Language">
+                <option value="en">English</option>
+                <option value="el">Ελληνικά</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+                <option value="it">Italiano</option>
+                <option value="pt">Português</option>
+                <option value="nl">Nederlands</option>
+                <option value="pl">Polski</option>
+                <option value="ro">Română</option>
+            </select>
         </div>
 
-        <div data-lang="el">
-            <h1>Πολιτική Απορρήτου (Privacy Policy)</h1>
-            <p><strong>Τελευταία ενημέρωση:</strong> Νοέμβριος 2026</p>
-
-            <h2>1. Πεδίο Εφαρμογής &amp; Υπεύθυνος Επεξεργασίας</h2>
-            <p>Η παρούσα Πολιτική Απορρήτου περιγράφει τον τρόπο με τον οποίο η εφαρμογή <strong>Finsay</strong> (<code>finsayapp.com</code>, πακέτο Android <code>com.kynigos.oikonomos</code>) συλλέγει, χρησιμοποιεί, αποθηκεύει και προστατεύει τα προσωπικά και οικονομικά δεδομένα των χρηστών της. Η πολιτική είναι σχεδιασμένη σε πλήρη συμμόρφωση με τον Γενικό Κανονισμό Προστασίας Δεδομένων της Ευρωπαϊκής Ένωσης (<strong>GDPR 2016/679</strong>), τον ελληνικό <strong>Νόμο 4624/2019</strong>, το <strong>UK GDPR</strong>, την εφαρμοστέα νομοθεσία ιδιωτικότητας των ΗΠΑ (συμπεριλαμβανομένων των <strong>CCPA/CPRA</strong> Καλιφόρνιας, VCDPA, CPA, CTDPA και TDPSA) και τις Πολιτικές Προγραμματιστών του Google Play. Επικοινωνία Υπεύθυνου Επεξεργασίας: <code>support@finsayapp.com</code>.</p>
-
-            <h2>2. Κατηγορίες Δεδομένων &amp; Απομόνωση Ιδιωτικού Προφίλ</h2>
-            <ul>
-                <li><strong>Στοιχεία Λογαριασμού &amp; Ταυτοποίησης:</strong> Όνομα, διεύθυνση email, μοναδικό αναγνωριστικό χρήστη (UID) και φωτογραφία προφίλ μέσω Google Sign-In (Android Credential Manager) ή Email/Κωδικού μέσω Firebase Authentication.</li>
-                <li><strong>Ευαίσθητα Στοιχεία Προφίλ (Αποκλειστικά Ιδιωτικά):</strong> Προαιρετικά στοιχεία όπως τηλέφωνο, ημερομηνία γέννησης, επάγγελμα και πόλη αποθηκεύονται απομονωμένα σε ιδιωτικό υπο-έγγραφο (<code>/users/{uid}/private/profile</code>) προσβάσιμο αποκλειστικά από τον ίδιο τον ταυτοποιημένο χρήστη. Δεν εκτίθενται ποτέ σε άλλους χρήστες κατά την αναζήτηση διαμοιρασμού εξοδολογίου.</li>
-                <li><strong>Οικονομικές Εγγραφές &amp; Προϋπολογισμός:</strong> Ποσά, τίτλοι/περιγραφές, κατηγορίες, ημερομηνίες, τρόποι πληρωμής, νόμισμα εξοδολογίου, έσοδα, μηνιαία όρια, πάγιοι λογαριασμοί, στόχοι αποταμίευσης και επιμερισμοί/εκκαθαρίσεις μελών που εισάγετε εθελοντικά.</li>
-                <li><strong>Κοινά Εξοδολόγια &amp; Ιστορικό Δραστηριότητας:</strong> Ψευδώνυμα μελών, ρόλοι (Δημιουργός, Συντάκτης, Καταχωρητής) και ιστορικό ενεργειών ορατό αποκλειστικά στα εξουσιοδοτημένα μέλη του εκάστοτε εξοδολογίου.</li>
-                <li><strong>Προτιμήσεις Συσκευής:</strong> Επιλογή γλώσσας (υποστηριζόμενες γλώσσες εφαρμογής), θέμα εμφάνισης, ρυθμίσεις υπενθυμίσεων και τοπική μνήμη κατηγορίας εμπόρων.</li>
-            </ul>
-
-            <h2>3. Ανάγνωση Τραπεζικών Ειδοποιήσεων Push (Προαιρετική, 100% Τοπικά)</h2>
-            <div class="callout">
-                <strong>Σημαντική Γνωστοποίηση (Prominent Disclosure):</strong> Η λειτουργία αυτόματης ανίχνευσης τραπεζικών ειδοποιήσεων (Android <code>NotificationListenerService</code>) είναι απενεργοποιημένη από προεπιλογή και λειτουργεί <strong>100% τοπικά στη συσκευή σας</strong>.
-            </div>
-            <ul>
-                <li><strong>Αυστηρά Προαιρετική (Opt-In):</strong> Ενεργοποιείται μόνο εφόσον αποδεχθείτε την εμφανή γνωστοποίηση εντός εφαρμογής και παραχωρήσετε ρητά άδεια Πρόσβασης Ειδοποιήσεων στις Ρυθμίσεις Android.</li>
-                <li><strong>Αυστηρό Φιλτράρισμα &amp; Τοπική Ανάλυση:</strong> Το Finsay επεξεργάζεται μόνο ειδοποιήσεις από αναγνωρισμένες τραπεζικές εφαρμογές και ψηφιακά πορτοφόλια (αγνοεί προσωπικά μηνύματα, chats, email και κωδικούς OTP/2FA). Η εξαγωγή εμπόρου και ποσού εκτελείται αποκλειστικά στη μνήμη της συσκευής.</li>
-                <li><strong>Μηδενική Μετάδοση &amp; Ρητή Επιβεβαίωση:</strong> Το ακατέργαστο κείμενο των ειδοποιήσεων <strong>ΔΕΝ αποστέλλεται ποτέ</strong> σε διακομιστές του Finsay ούτε σε τρίτους. Δημιουργείται μόνο τοπικό προσχέδιο· ένα έξοδο αποθηκεύεται και συγχρονίζεται στο cloud μόνο αν πατήσετε ρητά Αποθήκευση/Επιβεβαίωση.</li>
-                <li><strong>Καμία Πρόσβαση σε e-Banking / PSD2:</strong> Το Finsay δεν συλλέγει ποτέ κωδικούς e-Banking, PIN, αριθμούς καρτών ή διαπιστευτήρια Open Banking/PSD2.</li>
-                <li><strong>Ανάκληση:</strong> Μπορείτε να την απενεργοποιήσετε ανά πάσα στιγμή από τις Ρυθμίσεις Εφαρμογής ή τις Ρυθμίσεις Android.</li>
-            </ul>
-
-            <h2>4. Κάμερα, Σάρωση Αποδείξεων (OCR), QR ΑΑΔΕ &amp; Φωνητική Καταχώρηση</h2>
-            <ul>
-                <li><strong>Κάμερα (CAMERA) &amp; Android Photo Picker:</strong> Χρησιμοποιούνται μόνο όταν επιλέγετε σάρωση απόδειξης ή QR. Η αναγνώριση κειμένου (OCR) και QR εκτελείται τοπικά στη συσκευή μέσω Google ML Kit· οι φωτογραφίες αποδείξεων δεν ανεβαίνουν σε servers του Finsay.</li>
-                <li><strong>Επαλήθευση QR ΑΑΔΕ / Παρόχων Ηλεκτρονικής Τιμολόγησης:</strong> Όταν σαρώνετε ελληνικό φορολογικό QR, η εφαρμογή ενδέχεται να πραγματοποιήσει απευθείας κλήση ανάγνωσης (HTTPS) αυστηρά σε εγκεκριμένα domains (όπως <code>aade.gr</code> και πιστοποιημένους παρόχους ηλεκτρονικής τιμολόγησης) αποκλειστικά για ανάκτηση επωνυμίας εμπόρου, ΑΦΜ, ημερομηνίας και συνολικού ποσού.</li>
-                <li><strong>Φωνητική Καταχώρηση (RECORD_AUDIO):</strong> Χρησιμοποιείται μόνο όταν πατάτε το κουμπί μικροφώνου. Βασίζεται στην ενσωματωμένη υπηρεσία <code>SpeechRecognizer</code> του Android (υπό τους όρους της συσκευής/Google) και το κείμενο αναλύεται τοπικά σε προσχέδιο. Το Finsay <strong>ΔΕΝ ηχογραφεί, ΔΕΝ αποθηκεύει και ΔΕΝ αποστέλλει αρχεία ήχου</strong>.</li>
-            </ul>
-
-            <h2>5. Βιομετρικό Κλείδωμα, Τοπική Μνήμη Εμπόρων &amp; Λειτουργίες Συσκευής</h2>
-            <ul>
-                <li><strong>Προαιρετικό Κλείδωμα (Δακτυλικό Αποτύπωμα / PIN):</strong> Η βιομετρική ταυτοποίηση εκτελείται αποκλειστικά από το ασφαλές υλικό/λογισμικό του Android (<code>BiometricPrompt</code>). Το Finsay <strong>ΔΕΝ έχει πρόσβαση, ΔΕΝ συλλέγει και ΔΕΝ αποθηκεύει ποτέ βιομετρικά δεδομένα ή αποτυπώματα</strong> (πλήρης συμμόρφωση με GDPR Άρθρο 9 και νόμους ΗΠΑ όπως Illinois BIPA / Texas CUBI). Ο προαιρετικός 4-ψήφιος κωδικός PIN αποθηκεύεται αποκλειστικά τοπικά ως salted PBKDF2-HMAC-SHA256 hash.</li>
-                <li><strong>Έξυπνη Μνήμη Κατηγορίας Εμπόρων:</strong> Οι προτιμήσεις κατηγορίας ανά έμπορο/ΑΦΜ αποθηκεύονται μόνο τοπικά στη συσκευή (<code>SharedPreferences</code>).</li>
-                <li><strong>Υπενθυμίσεις, Widget, Quick Tile &amp; App Shortcuts:</strong> Οι άδειες τοπικών ειδοποιήσεων (<code>POST_NOTIFICATIONS</code>, <code>RECEIVE_BOOT_COMPLETED</code>, <code>WAKE_LOCK</code>, <code>VIBRATE</code>) χρησιμοποιούνται αποκλειστικά για τις υπενθυμίσεις σας και τις ειδοποιήσεις τοπικών προσχεδίων.</li>
-            </ul>
-
-            <h2>6. Νομικές Βάσεις (GDPR / UK GDPR), Μηδενικές Διαφημίσεις &amp; Μη Πώληση Δεδομένων</h2>
-            <ul>
-                <li><strong>Εκτέλεση Σύμβασης (Άρθρο 6(1)(β) GDPR):</strong> Καταγραφή εξόδων/εσόδων, πολλαπλά νομίσματα, γραφήματα, συγχρονισμός cloud, κοινά εξοδολόγια και εξαγωγές.</li>
-                <li><strong>Συγκατάθεση (Άρθρο 6(1)(α) GDPR):</strong> Υποχρεωτική αποδοχή Όρων Χρήσης &amp; Πολιτικής Απορρήτου (με καταγραφή έκδοσης και ημερομηνίας στο ιδιωτικό σας προφίλ), καθώς και προαιρετική ανάγνωση τραπεζικών ειδοποιήσεων, κάμερα/OCR, φωνητική καταχώρηση και υπενθυμίσεις (ανακαλείται οποτεδήποτε).</li>
-                <li><strong>Έννομο Συμφέρον (Άρθρο 6(1)(στ) GDPR):</strong> Ασφάλεια υποδομής, αποτροπή μη εξουσιοδοτημένης πρόσβασης (Firebase Authentication &amp; κανόνες Zero-Trust) και τεχνική αξιοπιστία.</li>
-                <li><strong>Μηδενικές Διαφημίσεις &amp; Καμία Πώληση/Κοινοποίηση:</strong> Το Finsay δεν προβάλλει διαφημίσεις, <strong>ΔΕΝ πωλεί, ΔΕΝ ενοικιάζει και ΔΕΝ διαβιβάζει δεδομένα</strong> σε διαφημιστικά δίκτυα ή data brokers, ούτε αποστέλλει τα οικονομικά σας σε εξωτερικές cloud υπηρεσίες AI/LLM.</li>
-            </ul>
-
-            <h2>7. Υποδομή Cloud, Ασφάλεια &amp; Διεθνείς Διαβιβάσεις</h2>
-            <p>Τα δεδομένα cloud φιλοξενούνται σε Google Cloud / Firebase Firestore με κρυπτογράφηση TLS κατά τη μεταφορά, AES κατά την αποθήκευση, ταυτοποίηση Firebase Authentication και κανόνες Zero-Trust. Εφόσον η υποδομή Google Cloud / Firebase λειτουργεί παγκοσμίως (ΕΕ &amp; ΗΠΑ), τυχόν διαβιβάσεις εκτός ΕΟΧ/ΗΒ καλύπτονται από Τυποποιημένες Συμβατικές Ρήτρες της ΕΕ (SCCs), το UK International Data Transfer Addendum και την πιστοποίηση της Google LLC στο EU-US / UK-US Data Privacy Framework. Οι συνδρομές Finsay Pro διεκπεραιώνονται αποκλειστικά μέσω Google Play Billing (δεν αποθηκεύουμε στοιχεία καρτών). Ενδέχεται να χρησιμοποιούνται διακριτικά τα επίσημα APIs Google Play In-App Review και In-App Updates.</p>
-            <p><strong>Διαγνωστικά Σφαλμάτων &amp; Απόδοσης (Firebase Crashlytics &amp; Performance Monitoring):</strong> Το Finsay χρησιμοποιεί τα Firebase Crashlytics και Firebase Performance Monitoring αποκλειστικά για τον εντοπισμό τεχνικών σφαλμάτων (crashes) και τη βελτίωση της σταθερότητας και ταχύτητας της εφαρμογής. Συλλέγονται μόνο ανώνυμα τεχνικά διαγνωστικά (μοντέλο συσκευής, έκδοση Android, stack traces και χρόνοι εκκίνησης/συγχρονισμού) — <strong>ποτέ</strong> οικονομικές εγγραφές, ποσά, email ή προσωπικά αναγνωριστικά.</p>
-
-            <h2>8. Χρόνος Διατήρησης, Εξαγωγές &amp; Οριστική Διαγραφή Λογαριασμού</h2>
-            <p>Διατηρούμε τα δεδομένα μόνο όσο ο λογαριασμός σας είναι ενεργός ή μέχρι να διαγράψετε εγγραφές ή τον λογαριασμό σας. Μπορείτε οποτεδήποτε να εξάγετε έξοδα, έσοδα, ισολογισμό και εκκαθάριση μελών τοπικά σε <strong>Excel (.xls), PDF (.pdf) ή CSV (.csv)</strong>. Μπορείτε επίσης να διαγράψετε άμεσα και οριστικά τον λογαριασμό σας, το ιδιωτικό προφίλ και όλα τα δεδομένα σας από την εφαρμογή (<em>Μενού (☰) → Το Προφίλ μου → Διαγραφή Λογαριασμού</em>) ή μέσω της σελίδας <a href="/delete-account.html">Διαγραφή Λογαριασμού</a>. Τυχόν τεχνικά αντίγραφα ασφαλείας εκκαθαρίζονται εντός 30 ημερών.</p>
-
-            <h2>9. Τα Δικαιώματά σας (Ελλάδα, ΕΕ/ΕΟΧ, ΗΒ &amp; ΗΠΑ)</h2>
-            <ul>
-                <li><strong>Ελλάδα, ΕΕ/ΕΟΧ &amp; ΗΒ (GDPR / Ν. 4624/2019 / UK GDPR):</strong> Δικαίωμα πρόσβασης, διόρθωσης, διαγραφής, περιορισμού επεξεργασίας, φορητότητας, εναντίωσης, ανάκλησης συγκατάθεσης και καταγγελίας σε εποπτική αρχή — συμπεριλαμβανομένης της Αρχής Προστασίας Δεδομένων Προσωπικού Χαρακτήρα (ΑΠΔΠΧ, <a href="https://www.dpa.gr" target="_blank" rel="noopener">www.dpa.gr</a>) ή του UK ICO.</li>
-                <li><strong>Ηνωμένες Πολιτείες (CCPA/CPRA Καλιφόρνιας &amp; Πολιτειακοί Νόμοι ΗΠΑ — VA, CO, CT, UT, TX κ.ά.):</strong> Οι κάτοικοι ΗΠΑ έχουν δικαίωμα γνώσης/πρόσβασης, διαγραφής, διόρθωσης, φορητότητας και μη διάκρισης. <strong>Το Finsay ΔΕΝ «πωλεί» («sell») και ΔΕΝ «κοινοποιεί» («share») προσωπικά δεδομένα για στοχευμένη διαφήμιση.</strong> Ευαίσθητα προσωπικά δεδομένα χρησιμοποιούνται μόνο για τις ζητούμενες λειτουργίες της εφαρμογής.</li>
-                <li><strong>Υποβολή Αιτημάτων:</strong> Χρησιμοποιήστε τις ενσωματωμένες λειτουργίες της εφαρμογής ή στείλτε email στο <code>support@finsayapp.com</code> (απάντηση εντός 30 ημερών ή της νόμιμης προθεσμίας).</li>
-            </ul>
-
-            <h2>10. Προστασία Ανηλίκων (COPPA &amp; GDPR Άρθρο 8) &amp; Ενημερώσεις</h2>
-            <p>Το Finsay δεν απευθύνεται σε παιδιά κάτω των 13 ετών (ΗΠΑ - COPPA) ή κάτω των 16 ετών (ή του ισχύοντος ορίου ψηφιακής συναίνεσης στην ΕΕ/ΕΟΧ/ΗΒ βάσει GDPR Άρθρου 8). Δεν συλλέγουμε εν γνώσει μας δεδομένα ανηλίκων· εάν πιστεύετε ότι ανήλικος υπέβαλε στοιχεία, επικοινωνήστε στο <code>support@finsayapp.com</code> για άμεση διαγραφή. Ενδέχεται να ενημερώνουμε την παρούσα Πολιτική με σχετική γνωστοποίηση εντός εφαρμογής ή στο <code>finsayapp.com</code>.</p>
-        </div>
-
-        <div data-lang="en">
-            <h1>Privacy Policy</h1>
+        <div id="legalContent">
+            <h1>Privacy &amp; Data Deletion Policy</h1>
             <p><strong>Last Updated:</strong> November 2026</p>
 
             <h2>1. Scope &amp; Data Controller</h2>
-            <p>This Privacy Policy explains how <strong>Finsay</strong> (<code>finsayapp.com</code>, Android package <code>com.kynigos.oikonomos</code>) collects, uses, processes, stores, and protects your personal and financial tracking data. It is designed to comply with the EU General Data Protection Regulation (<strong>GDPR 2016/679</strong>), Greek <strong>Law 4624/2019</strong>, the <strong>UK GDPR</strong>, applicable United States privacy laws (including California's <strong>CCPA/CPRA</strong>, Virginia VCDPA, Colorado CPA, Connecticut CTDPA, and Texas TDPSA), and Google Play Developer Program Policies. Data Controller contact: <code>support@finsayapp.com</code>.</p>
+            <p>This Privacy &amp; Data Deletion Policy explains how Finsay (finsayapp.com, Android package com.kynigos.oikonomos) collects, processes, stores, protects, and deletes your personal and financial tracking data. It is designed to comply with the EU General Data Protection Regulation (GDPR 2016/679) and EU Member State laws (including Spain LOPDGDD, France Loi Informatique et Libertés, Germany BDSG, Italy Codice Privacy, Portugal Law 58/2019, Netherlands UAVG, Poland UODO Act, Romania Law 190/2018, and Greece Law 4624/2019), the UK GDPR, the Swiss Federal Act on Data Protection (FADP), US federal and state privacy laws (CCPA/CPRA, VCDPA, CPA, CTDPA, UCPA, TDPSA and similar state laws), Brazil's LGPD (Law No. 13.709/2018), Canada's PIPEDA and Quebec Law 25, Latin American privacy laws (Mexico LFPDPPP, Argentina Law 25.326, Colombia Law 1581/2012, Chile Law 19.628), Australia's Privacy Act 1988 (APPs), New Zealand's Privacy Act 2020, and Google Play Developer Program Policies. Data Controller / Privacy Contact: <a href="mailto:support@finsayapp.com">support@finsayapp.com</a>.</p>
 
-            <h2>2. Categories of Data Collected &amp; Private Profile Isolation</h2>
+            <h2>2. Categories of Data Collected &amp; Profile Isolation</h2>
             <ul>
                 <li><strong>Account &amp; Authentication Data:</strong> Name, email address, unique user identifier (UID), and profile photo obtained via Google Sign-In (Android Credential Manager) or Email/Password through Firebase Authentication.</li>
-                <li><strong>Private Profile Details (Strictly Owner-Only):</strong> Optional fields such as phone number, date of birth, occupation, and city are isolated in a private sub-document (<code>/users/{uid}/private/profile</code>) readable and writable exclusively by your authenticated account—never exposed to other users during ledger-sharing lookups.</li>
-                <li><strong>Financial &amp; Budget Records:</strong> Amounts, titles/descriptions, categories, dates, payment sources, selected ledger currency, incomes, monthly budgets, recurring bills, savings goals, and member split/settle-up entries voluntarily entered by you.</li>
-                <li><strong>Shared Household Data &amp; Activity Logs:</strong> Member nicknames, roles (Creator, Editor, Registar), shared ledger links, and an activity log of ledger edits visible only to authorized members of that ledger.</li>
-                <li><strong>Preferences &amp; Local Settings:</strong> App language preference (all supported languages), theme mode, reminder schedules, and local merchant-to-category memory.</li>
+                <li><strong>Private Profile Details (Strictly Owner-Only):</strong> Optional fields such as phone number, date of birth, occupation, and city are isolated in a private sub-document (/users/{uid}/private/profile) readable and writable exclusively by your authenticated account—never exposed to other users during ledger-sharing lookups.</li>
+                <li><strong>Financial &amp; Budget Records:</strong> Amounts, titles/descriptions, categories, dates, payment sources, selected ledger currency, incomes, monthly budgets, recurring bills, savings goals, and member split/settle-up entries voluntarily logged by you.</li>
+                <li><strong>Shared Household Data:</strong> Member nicknames, roles (Creator, Editor, Registrar), shared ledger links, and an activity log of ledger edits visible only to authorized members of that ledger.</li>
+                <li><strong>Preferences &amp; Local Settings:</strong> Selected app language (among our 10 supported languages), theme mode, reminder schedules, and local merchant-to-category memory.</li>
+                <li><strong>No Automated Profiling:</strong> Finsay does not perform automated credit scoring or automated decision-making with legal or similarly significant effects.</li>
             </ul>
 
-            <h2>3. Bank &amp; Digital Wallet Push Notification Reader (Optional, 100% On-Device)</h2>
+            <h2>3. Bank &amp; Wallet Push Notification Reader (Optional, 100% On-Device)</h2>
             <div class="callout">
-                <strong>Prominent Disclosure:</strong> The optional Bank Notification Auto-Catcher (Android <code>NotificationListenerService</code>) is disabled by default and operates <strong>100% locally on your device</strong>.
+                <strong>Prominent Disclosure:</strong> The optional Bank Notification Auto-Catcher (Android NotificationListenerService) is completely disabled by default and operates 100% locally on your device.
             </div>
             <ul>
                 <li><strong>Strictly Opt-In:</strong> Activated ONLY after you review our in-app Prominent Disclosure and manually grant Notification Access in Android System Settings.</li>
-                <li><strong>Strict Filtering &amp; On-Device Parsing:</strong> Finsay filters solely for recognized banking and digital wallet packages (ignoring personal messages, chats, emails, and OTP/2FA codes). Merchant name and transaction amount are extracted 100% locally in device memory.</li>
-                <li><strong>Zero Transmission &amp; Explicit Confirmation:</strong> Raw notification text is <strong>NEVER uploaded</strong> to Finsay servers, logged externally, or shared with third parties. Detected alerts create a local draft only; an expense is saved and synced to the cloud only if you actively tap Save/Confirm.</li>
-                <li><strong>No Bank Credentials / No Open Banking:</strong> Finsay never requests or stores banking logins, passwords, PINs, card numbers, or PSD2/Open Banking API tokens.</li>
+                <li><strong>Strict Filtering &amp; On-Device Parsing:</strong> Finsay filters solely for recognized banking apps and digital wallets worldwide (ignoring personal messages, chats, SMS, emails, and OTP/2FA codes). Merchant/sender name and transaction amount are parsed 100% locally in device memory.</li>
+                <li><strong>Zero Transmission &amp; Explicit Save:</strong> Raw notification text is NEVER uploaded to Finsay servers, logged externally, or shared with third parties. Detected alerts create a local draft only; an entry is saved and synced to the cloud ONLY if you actively tap Save/Confirm.</li>
+                <li><strong>No Bank Credentials / No Open Banking:</strong> Finsay never collects banking logins, passwords, card numbers, PINs, or Open Banking / PSD2 / Open Finance tokens.</li>
                 <li><strong>Revocation:</strong> You may disable this feature anytime in App Settings or Android System Settings.</li>
             </ul>
 
-            <h2>4. Camera, Receipt OCR, AADE / e-Invoicing QR Lookup &amp; Voice Entry</h2>
+            <h2>4. Camera, Receipt OCR, Fiscal QR Lookup &amp; Voice Entry</h2>
             <ul>
-                <li><strong>Camera (CAMERA) &amp; Android Photo Picker:</strong> Used solely when you choose to scan a receipt or QR code. OCR text recognition and barcode decoding run locally on-device via Google ML Kit; receipt images are not uploaded to Finsay servers.</li>
-                <li><strong>Greek AADE / e-Invoicing QR Verification:</strong> When scanning a Greek tax/e-invoicing QR code, the app may perform a direct, read-only HTTPS lookup strictly to allowlisted official tax/e-invoicing domains (such as <code>aade.gr</code> and certified Greek e-invoicing providers) solely to retrieve merchant name, VAT/AFM, date, and gross total.</li>
-                <li><strong>Voice Expense Entry (RECORD_AUDIO):</strong> Used only when you press the microphone button. Speech-to-text relies on Android's native <code>SpeechRecognizer</code> service (governed by your device/Google speech service terms), and resulting text is parsed locally into a draft expense. Finsay <strong>does NOT record, save, or upload audio files</strong>.</li>
+                <li><strong>Camera (CAMERA) &amp; Android Photo Picker:</strong> Camera access or the zero-permission Android Photo Picker is used solely when you choose to scan a receipt or QR code. OCR text recognition and barcode decoding run locally on-device via Google ML Kit; receipt images are not uploaded to Finsay servers.</li>
+                <li><strong>Regional Fiscal / e-Invoicing QR Verification:</strong> When you scan a supported regional fiscal or e-invoicing QR code (for example, official tax portals such as Greek AADE where applicable), the app may perform a direct, read-only HTTPS lookup strictly to allowlisted official tax/e-invoicing domains solely to retrieve merchant name, tax ID, date, and total amount.</li>
+                <li><strong>Multilingual Voice Entry (RECORD_AUDIO):</strong> Used only when you tap the Voice button. Speech-to-text relies on Android's native SpeechRecognizer service in your chosen language (subject to your device/Google speech service terms), and the resulting text is parsed locally into a draft expense. Finsay does NOT record, save, or upload audio files.</li>
             </ul>
 
             <h2>5. Biometric App Lock, Local Merchant Memory &amp; Device Features</h2>
             <ul>
-                <li><strong>Optional Biometric &amp; PIN App Lock:</strong> Fingerprint/Face Unlock uses Android <code>BiometricPrompt</code> handled exclusively by your device's secure OS hardware. Finsay <strong>NEVER accesses, collects, stores, or transmits biometric identifiers or templates</strong> (compliant with GDPR Art. 9 and US state biometric laws such as Illinois BIPA / Texas CUBI). Any optional 4-digit PIN is stored strictly on-device as a salted PBKDF2-HMAC-SHA256 hash.</li>
-                <li><strong>Smart Merchant Category Memory:</strong> Category preferences per merchant/VAT ID are stored strictly locally on-device (<code>SharedPreferences</code>).</li>
-                <li><strong>Reminders, Widgets, Quick Tile &amp; App Shortcuts:</strong> Local notification permissions (<code>POST_NOTIFICATIONS</code>, <code>RECEIVE_BOOT_COMPLETED</code>, <code>WAKE_LOCK</code>, <code>VIBRATE</code>) deliver only your configured reminders and local draft alerts.</li>
+                <li><strong>Optional Biometric &amp; PIN App Lock:</strong> Fingerprint/Face Unlock uses Android BiometricPrompt handled exclusively by your device's secure OS hardware. Finsay NEVER accesses, collects, stores, or transmits biometric identifiers or templates (compliant with GDPR Art. 9, LGPD Art. 11, Quebec Law 25, and US state biometric laws such as Illinois BIPA / Texas CUBI). Any optional 4-digit PIN is stored strictly on-device as a salted PBKDF2-HMAC-SHA256 hash.</li>
+                <li><strong>Smart Merchant Category Memory:</strong> Category corrections for merchants/tax IDs are stored locally on-device (SharedPreferences) solely to improve auto-suggestions.</li>
+                <li><strong>Reminders, Widgets, Quick Tile &amp; App Shortcuts:</strong> Local notifications (POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, WAKE_LOCK, VIBRATE) deliver only user-configured reminders and local bank-draft prompts. Widgets, Quick Settings tiles, and launcher App Shortcuts operate locally.</li>
             </ul>
 
-            <h2>6. Legal Bases (GDPR / UK GDPR), Zero Ads &amp; No Data Selling</h2>
+            <h2>6. Legal Bases (GDPR / LGPD / Global), Zero Ads &amp; No Data Selling</h2>
             <ul>
-                <li><strong>Performance of Contract (Art. 6(1)(b) GDPR):</strong> Core budgeting, multi-currency tracking, analytics, cloud sync, shared ledgers, and data exports.</li>
-                <li><strong>Consent (Art. 6(1)(a) GDPR):</strong> Mandatory acceptance of our Terms &amp; Privacy Policy (version and timestamp recorded in your private owner-only profile), plus optional bank notification parsing, camera/OCR, microphone voice input, and reminder notifications (withdrawable anytime).</li>
-                <li><strong>Legitimate Interests (Art. 6(1)(f) GDPR):</strong> Platform security, unauthorized-access prevention (Firebase Authentication &amp; Zero-Trust Security Rules), and service reliability.</li>
-                <li><strong>Zero Ads, No Data Brokers &amp; No Third-Party AI Uploads:</strong> Finsay displays no ads, <strong>NEVER sells, rents, or shares personal data</strong> for cross-context behavioral advertising, and does not transmit your financial records to third-party cloud AI/LLM APIs.</li>
+                <li><strong>Performance of Contract (GDPR Art. 6(1)(b) / LGPD Art. 7(V)):</strong> Delivering budgeting, multi-currency tracking, analytics, cloud sync, shared ledgers, and data exports.</li>
+                <li><strong>Consent (GDPR Art. 6(1)(a) / LGPD Art. 7(I) / PIPEDA &amp; Quebec Law 25):</strong> Mandatory acceptance of these Terms &amp; Privacy Policy (version and timestamp recorded in your private owner-only profile), plus optional bank notification parsing, camera/OCR, microphone voice input, and reminder notifications (withdrawable anytime).</li>
+                <li><strong>Legitimate Interests (GDPR Art. 6(1)(f) / LGPD Art. 7(IX)):</strong> Ensuring security, preventing unauthorized access via Firebase Authentication and Zero-Trust Firestore Security Rules, and maintaining service reliability.</li>
+                <li><strong>Zero Ads, No Data Brokers &amp; No Third-Party AI Uploads:</strong> Finsay displays no ads, does NOT sell or rent personal data, does NOT share personal data for cross-context behavioral advertising, and does NOT transmit your financial data to third-party cloud LLM/AI services.</li>
             </ul>
 
-            <h2>7. Cloud Infrastructure, Security &amp; International Transfers</h2>
-            <p>Cloud data is hosted on Google Cloud / Firebase Firestore with TLS encryption in transit, AES encryption at rest, Firebase Authentication, and Zero-Trust Security Rules restricting reads/writes to authorized ledger members. Because Google Cloud / Firebase operates global infrastructure (including EU and US servers), any transfers outside the EEA or UK are safeguarded by EU Standard Contractual Clauses (SCCs), the UK International Data Transfer Addendum, and Google LLC's certification under the EU-US / UK-US Data Privacy Framework. Optional Finsay Pro purchases are processed exclusively by Google Play Billing (we never see or store card numbers). Native Google Play In-App Review and In-App Update APIs may operate discreetly under Google's Privacy Policy.</p>
-            <p><strong>Crash &amp; Performance Diagnostics (Firebase Crashlytics &amp; Performance Monitoring):</strong> Finsay uses Firebase Crashlytics and Firebase Performance Monitoring solely to detect crashes and improve app responsiveness and stability. Only anonymous technical diagnostics (device model, Android OS version, stack traces, and app startup/sync timings) are collected—<strong>never</strong> financial entries, amounts, emails, or personal identifiers.</p>
-
-            <h2>8. Data Retention, Exports &amp; Permanent Account Deletion</h2>
-            <p>We retain your data only for as long as your account remains active or until you delete entries or your entire account. You may export expenses, incomes, balances, and member settle-up summaries locally to <strong>Excel (.xls), PDF (.pdf), or CSV (.csv)</strong> anytime. You can permanently delete your account, private profile, owned ledgers, and cloud/local data directly in the app (<em>Menu (☰) → My Profile → Delete Account</em>) or via our <a href="/delete-account.html">Account Deletion page</a>. Residual cloud backups are purged within standard infrastructure cycles (up to 30 days).</p>
-
-            <h2>9. Your Privacy Rights (Greece, EU/EEA, UK &amp; United States)</h2>
+            <h2>7. Cloud Infrastructure, Security, Diagnostics &amp; International Transfers</h2>
             <ul>
-                <li><strong>Greece, EU/EEA &amp; UK (GDPR / Law 4624/2019 / UK GDPR):</strong> You have the right to access, rectify, erase, restrict processing, data portability, object, withdraw consent anytime, and lodge a complaint with a supervisory authority—including the Hellenic Data Protection Authority (HDPA, <a href="https://www.dpa.gr" target="_blank" rel="noopener">www.dpa.gr</a>) or the UK ICO.</li>
-                <li><strong>United States (California CCPA/CPRA &amp; US State Privacy Laws — VA, CO, CT, UT, TX, etc.):</strong> US residents have the right to know/access personal information collected, request deletion, request correction of inaccurate data, obtain a portable copy, and receive non-discriminatory treatment when exercising privacy rights. <strong>Finsay DOES NOT "sell" personal information and DOES NOT "share" personal information for cross-context behavioral advertising.</strong> Sensitive personal information is used strictly as necessary to provide requested app features.</li>
-                <li><strong>Exercising Your Rights:</strong> Use in-app tools or email <code>support@finsayapp.com</code>; we verify and respond within 30 days (or the statutory period under applicable law).</li>
+                <li><strong>Storage &amp; Security:</strong> Cloud data is hosted on Google Cloud / Firebase Firestore with TLS encryption in transit, AES-256 encryption at rest, Firebase Authentication, and Zero-Trust Security Rules restricting reads/writes to authorized ledger members.</li>
+                <li><strong>International Data Transfers:</strong> Because Google Cloud / Firebase operates global infrastructure (including EU and US servers), cross-border transfers outside the EEA, UK, Switzerland, Brazil, Canada, or other jurisdictions are protected by EU Standard Contractual Clauses (SCCs), the UK International Data Transfer Addendum, the Swiss FADP Addendum, LGPD Art. 33 standard contractual safeguards, and Google LLC's certification under the EU-US, UK-US, and Swiss-US Data Privacy Frameworks.</li>
+                <li><strong>Google Play Services:</strong> Finsay Pro purchases are processed exclusively by Google Play Billing (we never see or store payment card details). Native Google Play In-App Updates and In-App Review APIs may run discreetly under Google's Privacy Policy.</li>
+                <li><strong>Crash &amp; Performance Diagnostics:</strong> Finsay uses Firebase Crashlytics and Firebase Performance Monitoring solely to detect crashes and improve app responsiveness. Only anonymous technical diagnostics (device model, Android OS version, stack traces, and app startup/sync timings) are collected—never financial entries, amounts, emails, or personal identifiers.</li>
             </ul>
 
-            <h2>10. Children's Privacy (COPPA &amp; GDPR Art. 8) &amp; Updates</h2>
-            <p>Finsay is not directed to children under 13 years of age (US COPPA) or under 16 years of age (or the applicable digital consent age in your EU/EEA/UK country under GDPR Art. 8). We do not knowingly collect data from children; contact <code>support@finsayapp.com</code> for immediate deletion if you believe a child provided data. We may update this Privacy Policy to reflect new features or legal requirements, with notice in-app or on <code>finsayapp.com</code>.</p>
+            <h2>8. Data Retention, Portability &amp; Account Deletion Policy</h2>
+            <ul>
+                <li><strong>Retention:</strong> We retain your account and ledger data only for as long as your account remains active or until you delete specific entries or your entire account.</li>
+                <li><strong>Data Portability:</strong> You may export your expenses, incomes, balances, and member settle-up summaries locally to Excel (.xls), PDF (.pdf), or CSV (.csv) anytime.</li>
+                <li><strong>Immediate Self-Service Deletion (In-App &amp; Web):</strong> You may permanently delete your account anytime directly in the app (Menu (☰) → My Profile → Delete Account) or via our web deletion portal at <a href="/delete-account.html">https://finsayapp.com/delete-account.html</a> (even if you have uninstalled the app).</li>
+                <li><strong>What Is Deleted vs. Retained:</strong> Account deletion immediately and permanently erases your Firebase Authentication credentials, private owner-only profile, owned ledgers, expenses, incomes, budgets, reminders, savings goals, and local device caches. Entries you previously contributed to another user's shared household ledger may remain part of that creator's ledger unless removed, and Google Play Billing purchase records remain with Google as required by tax/accounting law. Residual encrypted infrastructure backups are automatically purged within up to 30 days.</li>
+                <li><strong>Active Subscriptions:</strong> Deleting your Finsay account does not automatically cancel a recurring Google Play subscription—please cancel any active subscription in Google Play Settings to prevent future renewals.</li>
+            </ul>
+
+            <h2>9. Your Privacy Rights Worldwide</h2>
+            <ul>
+                <li><strong>EU/EEA, UK &amp; Switzerland (GDPR / UK GDPR / Swiss FADP):</strong> You have the right to access, rectify, erase, restrict processing, data portability, object, withdraw consent at any time, and lodge a complaint with your national Data Protection Authority (such as AEPD, CNIL, BfDI, Garante, CNPD, AP, UODO, ANSPDCP, HDPA, UK ICO, or Swiss FDPIC).</li>
+                <li><strong>United States (CCPA/CPRA &amp; State Privacy Laws — CA, VA, CO, CT, UT, TX, OR, MT, DE, IA, NE, NH, NJ, TN, MN, MD, etc.):</strong> US residents have the right to know/access personal information, request deletion, correct inaccuracies, obtain a portable copy, appeal denied requests, and receive non-discriminatory treatment. Finsay DOES NOT "sell" personal information and DOES NOT "share" it for cross-context behavioral advertising.</li>
+                <li><strong>Brazil (LGPD — Law No. 13.709/2018):</strong> Brazilian residents have the right to confirm processing, access, correct, anonymize/block/delete unnecessary data, portability, information on sharing, revoke consent, and petition the ANPD.</li>
+                <li><strong>Canada (PIPEDA &amp; Quebec Law 25), Latin America (Mexico ARCO rights / LFPDPPP, Argentina, Colombia, Chile), Australia (APPs) &amp; New Zealand:</strong> You may access, correct, delete/cancel your data, withdraw consent, request portability where applicable, and contact your local privacy regulator (OPC/CAI, INAI, OAIC, etc.).</li>
+                <li><strong>Exercising Rights:</strong> Use in-app tools or email <a href="mailto:support@finsayapp.com">support@finsayapp.com</a>; we verify and respond within 15–30 days (always within the shorter statutory deadline of your jurisdiction).</li>
+            </ul>
+
+            <h2>10. Children's Privacy &amp; Policy Updates</h2>
+            <ul>
+                <li><strong>Children's Privacy:</strong> Finsay is not directed to children below the applicable digital consent age in their country (13 years in the US under COPPA, UK, and similar jurisdictions; 14–16 years across EU/EEA member states under GDPR Art. 8 and Quebec Law 25; or under 18 without verifiable parental/guardian consent where required under laws such as Brazil's LGPD Art. 14). We do not knowingly collect data from children; contact <a href="mailto:support@finsayapp.com">support@finsayapp.com</a> for immediate deletion.</li>
+                <li><strong>Policy Updates:</strong> We may update this Privacy &amp; Deletion Policy to reflect new features or legal requirements. Material changes will be notified in-app or on finsayapp.com.</li>
+            </ul>
         </div>
     </div>
-    <div class="footer">
+    <div class="footer" id="footRights">
         &copy; 2026 Finsay (finsayapp.com). All rights reserved.
     </div>
     <script>
-        function setLang(l) {
-            document.body.classList.toggle('en', l === 'en');
-            document.getElementById('btn-el').classList.toggle('active', l === 'el');
-            document.getElementById('btn-en').classList.toggle('active', l === 'en');
-            document.documentElement.lang = l;
-        }
-        (function() {
-            var p = new URLSearchParams(window.location.search);
-            if (p.get('lang') === 'en') setLang('en');
+        (function () {
+            var SUPPORTED = ['en','el','es','fr','de','it','pt','nl','pl','ro'];
+            var I18N = {
+                en: {
+                    pageTitle: 'Privacy & Data Deletion Policy — Finsay',
+                    navHome: 'Home (Finsay)',
+                    navPrivacy: 'Privacy Policy',
+                    navTerms: 'Terms of Service',
+                    navDelete: 'Delete Account',
+                    heading: 'Privacy & Data Deletion Policy',
+                    updatedLabel: 'Last Updated:',
+                    updatedDate: 'November 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). All rights reserved.',
+                    sections: [
+                        { h: '1. Scope & Data Controller', p: ['This Privacy & Data Deletion Policy explains how Finsay (finsayapp.com, Android package com.kynigos.oikonomos) collects, processes, stores, protects, and deletes your personal and financial tracking data. It is designed to comply with the EU General Data Protection Regulation (GDPR 2016/679) and EU Member State laws (including Spain LOPDGDD, France Loi Informatique et Libertés, Germany BDSG, Italy Codice Privacy, Portugal Law 58/2019, Netherlands UAVG, Poland UODO Act, Romania Law 190/2018, and Greece Law 4624/2019), the UK GDPR, the Swiss Federal Act on Data Protection (FADP), US federal and state privacy laws (CCPA/CPRA, VCDPA, CPA, CTDPA, UCPA, TDPSA and similar state laws), Brazil\'s LGPD (Law No. 13.709/2018), Canada\'s PIPEDA and Quebec Law 25, Latin American privacy laws (Mexico LFPDPPP, Argentina Law 25.326, Colombia Law 1581/2012, Chile Law 19.628), Australia\'s Privacy Act 1988 (APPs), New Zealand\'s Privacy Act 2020, and Google Play Developer Program Policies. Data Controller / Privacy Contact: support@finsayapp.com.'] },
+                        { h: '2. Categories of Data Collected & Profile Isolation', ul: [
+                            'Account & Authentication Data: Name, email address, unique user identifier (UID), and profile photo obtained via Google Sign-In (Android Credential Manager) or Email/Password through Firebase Authentication.',
+                            'Private Profile Details (Strictly Owner-Only): Optional fields such as phone number, date of birth, occupation, and city are isolated in a private sub-document (/users/{uid}/private/profile) readable and writable exclusively by your authenticated account—never exposed to other users during ledger-sharing lookups.',
+                            'Financial & Budget Records: Amounts, titles/descriptions, categories, dates, payment sources, selected ledger currency, incomes, monthly budgets, recurring bills, savings goals, and member split/settle-up entries voluntarily logged by you.',
+                            'Shared Household Data: Member nicknames, roles (Creator, Editor, Registrar), shared ledger links, and an activity log of ledger edits visible only to authorized members of that ledger.',
+                            'Preferences & Local Settings: Selected app language (among our 10 supported languages), theme mode, reminder schedules, and local merchant-to-category memory.',
+                            'No Automated Profiling: Finsay does not perform automated credit scoring or automated decision-making with legal or similarly significant effects.'
+                        ] },
+                        { h: '3. Bank & Wallet Push Notification Reader (Optional, 100% On-Device)',
+                          callout: 'Prominent Disclosure: The optional Bank Notification Auto-Catcher (Android NotificationListenerService) is completely disabled by default and operates 100% locally on your device.',
+                          ul: [
+                            'Strictly Opt-In: Activated ONLY after you review our in-app Prominent Disclosure and manually grant Notification Access in Android System Settings.',
+                            'Strict Filtering & On-Device Parsing: Finsay filters solely for recognized banking apps and digital wallets worldwide (ignoring personal messages, chats, SMS, emails, and OTP/2FA codes). Merchant/sender name and transaction amount are parsed 100% locally in device memory.',
+                            'Zero Transmission & Explicit Save: Raw notification text is NEVER uploaded to Finsay servers, logged externally, or shared with third parties. Detected alerts create a local draft only; an entry is saved and synced to the cloud ONLY if you actively tap Save/Confirm.',
+                            'No Bank Credentials / No Open Banking: Finsay never collects banking logins, passwords, card numbers, PINs, or Open Banking / PSD2 / Open Finance tokens.',
+                            'Revocation: You may disable this feature anytime in App Settings or Android System Settings.'
+                        ] },
+                        { h: '4. Camera, Receipt OCR, Fiscal QR Lookup & Voice Entry', ul: [
+                            'Camera (CAMERA) & Android Photo Picker: Camera access or the zero-permission Android Photo Picker is used solely when you choose to scan a receipt or QR code. OCR text recognition and barcode decoding run locally on-device via Google ML Kit; receipt images are not uploaded to Finsay servers.',
+                            'Regional Fiscal / e-Invoicing QR Verification: When you scan a supported regional fiscal or e-invoicing QR code (for example, official tax portals such as Greek AADE where applicable), the app may perform a direct, read-only HTTPS lookup strictly to allowlisted official tax/e-invoicing domains solely to retrieve merchant name, tax ID, date, and total amount.',
+                            'Multilingual Voice Entry (RECORD_AUDIO): Used only when you tap the Voice button. Speech-to-text relies on Android\'s native SpeechRecognizer service in your chosen language (subject to your device/Google speech service terms), and the resulting text is parsed locally into a draft expense. Finsay does NOT record, save, or upload audio files.'
+                        ] },
+                        { h: '5. Biometric App Lock, Local Merchant Memory & Device Features', ul: [
+                            'Optional Biometric & PIN App Lock: Fingerprint/Face Unlock uses Android BiometricPrompt handled exclusively by your device\'s secure OS hardware. Finsay NEVER accesses, collects, stores, or transmits biometric identifiers or templates (compliant with GDPR Art. 9, LGPD Art. 11, Quebec Law 25, and US state biometric laws such as Illinois BIPA / Texas CUBI). Any optional 4-digit PIN is stored strictly on-device as a salted PBKDF2-HMAC-SHA256 hash.',
+                            'Smart Merchant Category Memory: Category corrections for merchants/tax IDs are stored locally on-device (SharedPreferences) solely to improve auto-suggestions.',
+                            'Reminders, Widgets, Quick Tile & App Shortcuts: Local notifications (POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, WAKE_LOCK, VIBRATE) deliver only user-configured reminders and local bank-draft prompts. Widgets, Quick Settings tiles, and launcher App Shortcuts operate locally.'
+                        ] },
+                        { h: '6. Legal Bases (GDPR / LGPD / Global), Zero Ads & No Data Selling', ul: [
+                            'Performance of Contract (GDPR Art. 6(1)(b) / LGPD Art. 7(V)): Delivering budgeting, multi-currency tracking, analytics, cloud sync, shared ledgers, and data exports.',
+                            'Consent (GDPR Art. 6(1)(a) / LGPD Art. 7(I) / PIPEDA & Quebec Law 25): Mandatory acceptance of these Terms & Privacy Policy (version and timestamp recorded in your private owner-only profile), plus optional bank notification parsing, camera/OCR, microphone voice input, and reminder notifications (withdrawable anytime).',
+                            'Legitimate Interests (GDPR Art. 6(1)(f) / LGPD Art. 7(IX)): Ensuring security, preventing unauthorized access via Firebase Authentication and Zero-Trust Firestore Security Rules, and maintaining service reliability.',
+                            'Zero Ads, No Data Brokers & No Third-Party AI Uploads: Finsay displays no ads, does NOT sell or rent personal data, does NOT share personal data for cross-context behavioral advertising, and does NOT transmit your financial data to third-party cloud LLM/AI services.'
+                        ] },
+                        { h: '7. Cloud Infrastructure, Security, Diagnostics & International Transfers', ul: [
+                            'Storage & Security: Cloud data is hosted on Google Cloud / Firebase Firestore with TLS encryption in transit, AES-256 encryption at rest, Firebase Authentication, and Zero-Trust Security Rules restricting reads/writes to authorized ledger members.',
+                            'International Data Transfers: Because Google Cloud / Firebase operates global infrastructure (including EU and US servers), cross-border transfers outside the EEA, UK, Switzerland, Brazil, Canada, or other jurisdictions are protected by EU Standard Contractual Clauses (SCCs), the UK International Data Transfer Addendum, the Swiss FADP Addendum, LGPD Art. 33 standard contractual safeguards, and Google LLC\'s certification under the EU-US, UK-US, and Swiss-US Data Privacy Frameworks.',
+                            'Google Play Services: Finsay Pro purchases are processed exclusively by Google Play Billing (we never see or store payment card details). Native Google Play In-App Updates and In-App Review APIs may run discreetly under Google\'s Privacy Policy.',
+                            'Crash & Performance Diagnostics: Finsay uses Firebase Crashlytics and Firebase Performance Monitoring solely to detect crashes and improve app responsiveness. Only anonymous technical diagnostics (device model, Android OS version, stack traces, and app startup/sync timings) are collected—never financial entries, amounts, emails, or personal identifiers.'
+                        ] },
+                        { h: '8. Data Retention, Portability & Account Deletion Policy', ul: [
+                            'Retention: We retain your account and ledger data only for as long as your account remains active or until you delete specific entries or your entire account.',
+                            'Data Portability: You may export your expenses, incomes, balances, and member settle-up summaries locally to Excel (.xls), PDF (.pdf), or CSV (.csv) anytime.',
+                            'Immediate Self-Service Deletion (In-App & Web): You may permanently delete your account anytime directly in the app (Menu (☰) → My Profile → Delete Account) or via our web deletion portal at https://finsayapp.com/delete-account.html (even if you have uninstalled the app).',
+                            'What Is Deleted vs. Retained: Account deletion immediately and permanently erases your Firebase Authentication credentials, private owner-only profile, owned ledgers, expenses, incomes, budgets, reminders, savings goals, and local device caches. Entries you previously contributed to another user\'s shared household ledger may remain part of that creator\'s ledger unless removed, and Google Play Billing purchase records remain with Google as required by tax/accounting law. Residual encrypted infrastructure backups are automatically purged within up to 30 days.',
+                            'Active Subscriptions: Deleting your Finsay account does not automatically cancel a recurring Google Play subscription—please cancel any active subscription in Google Play Settings to prevent future renewals.'
+                        ] },
+                        { h: '9. Your Privacy Rights Worldwide', ul: [
+                            'EU/EEA, UK & Switzerland (GDPR / UK GDPR / Swiss FADP): You have the right to access, rectify, erase, restrict processing, data portability, object, withdraw consent at any time, and lodge a complaint with your national Data Protection Authority (such as AEPD, CNIL, BfDI, Garante, CNPD, AP, UODO, ANSPDCP, HDPA, UK ICO, or Swiss FDPIC).',
+                            'United States (CCPA/CPRA & State Privacy Laws — CA, VA, CO, CT, UT, TX, OR, MT, DE, IA, NE, NH, NJ, TN, MN, MD, etc.): US residents have the right to know/access personal information, request deletion, correct inaccuracies, obtain a portable copy, appeal denied requests, and receive non-discriminatory treatment. Finsay DOES NOT "sell" personal information and DOES NOT "share" it for cross-context behavioral advertising.',
+                            'Brazil (LGPD — Law No. 13.709/2018): Brazilian residents have the right to confirm processing, access, correct, anonymize/block/delete unnecessary data, portability, information on sharing, revoke consent, and petition the ANPD.',
+                            'Canada (PIPEDA & Quebec Law 25), Latin America (Mexico ARCO rights / LFPDPPP, Argentina, Colombia, Chile), Australia (APPs) & New Zealand: You may access, correct, delete/cancel your data, withdraw consent, request portability where applicable, and contact your local privacy regulator (OPC/CAI, INAI, OAIC, etc.).',
+                            'Exercising Rights: Use in-app tools or email support@finsayapp.com; we verify and respond within 15–30 days (always within the shorter statutory deadline of your jurisdiction).'
+                        ] },
+                        { h: '10. Children\'s Privacy & Policy Updates', ul: [
+                            'Children\'s Privacy: Finsay is not directed to children below the applicable digital consent age in their country (13 years in the US under COPPA, UK, and similar jurisdictions; 14–16 years across EU/EEA member states under GDPR Art. 8 and Quebec Law 25; or under 18 without verifiable parental/guardian consent where required under laws such as Brazil\'s LGPD Art. 14). We do not knowingly collect data from children; contact support@finsayapp.com for immediate deletion.',
+                            'Policy Updates: We may update this Privacy & Deletion Policy to reflect new features or legal requirements. Material changes will be notified in-app or on finsayapp.com.'
+                        ] }
+                    ]
+                },
+                el: {
+                    pageTitle: 'Πολιτική Απορρήτου & Διαγραφής Δεδομένων — Finsay',
+                    navHome: 'Αρχική (Finsay)',
+                    navPrivacy: 'Πολιτική Απορρήτου',
+                    navTerms: 'Όροι Χρήσης',
+                    navDelete: 'Διαγραφή Λογαριασμού',
+                    heading: 'Πολιτική Απορρήτου & Διαγραφής Δεδομένων',
+                    updatedLabel: 'Τελευταία ενημέρωση:',
+                    updatedDate: 'Νοέμβριος 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). Με επιφύλαξη παντός δικαιώματος.',
+                    sections: [
+                        { h: '1. Πεδίο Εφαρμογής & Υπεύθυνος Επεξεργασίας', p: ['Η παρούσα Πολιτική Απορρήτου & Διαγραφής Δεδομένων περιγράφει πώς η εφαρμογή Finsay (finsayapp.com, πακέτο Android com.kynigos.oikonomos) συλλέγει, επεξεργάζεται, αποθηκεύει, προστατεύει και διαγράφει τα προσωπικά και οικονομικά δεδομένα σας. Είναι σχεδιασμένη σε συμμόρφωση με τον Γενικό Κανονισμό Προστασίας Δεδομένων της ΕΕ (GDPR 2016/679) και τις εθνικές νομοθεσίες των κρατών-μελών της ΕΕ (συμπεριλαμβανομένων Ελλάδας Ν. 4624/2019, Ισπανίας LOPDGDD, Γαλλίας Loi Informatique et Libertés, Γερμανίας BDSG, Ιταλίας Codice Privacy, Πορτογαλίας Ν. 58/2019, Ολλανδίας UAVG, Πολωνίας UODO και Ρουμανίας Ν. 190/2018), το UK GDPR, τον Ελβετικό Νόμο FADP, την εφαρμοστέα ομοσπονδιακή και πολιτειακή νομοθεσία των ΗΠΑ (CCPA/CPRA, VCDPA, CPA, CTDPA, UCPA, TDPSA κ.ά.), τον νόμο LGPD της Βραζιλίας (Ν. 13.709/2018), τους νόμους PIPEDA & Quebec Law 25 του Καναδά, τις νομοθεσίες ιδιωτικότητας Λατινικής Αμερικής (Μεξικό LFPDPPP, Αργεντινή Ν. 25.326, Κολομβία Ν. 1581/2012, Χιλή Ν. 19.628), Αυστραλίας (Privacy Act 1988 / APPs), Νέας Ζηλανδίας (Privacy Act 2020) και τις Πολιτικές Προγραμματιστών του Google Play. Επικοινωνία Υπεύθυνου Επεξεργασίας / DPO: support@finsayapp.com.'] },
+                        { h: '2. Κατηγορίες Δεδομένων & Απομόνωση Ιδιωτικού Προφίλ', ul: [
+                            'Στοιχεία Λογαριασμού & Ταυτοποίησης: Όνομα, διεύθυνση email, μοναδικό αναγνωριστικό χρήστη (UID) και φωτογραφία προφίλ μέσω Google Sign-In (Android Credential Manager) ή Email/Κωδικού μέσω Firebase Authentication.',
+                            'Ευαίσθητα Στοιχεία Προφίλ (Αποκλειστικά Ιδιωτικά): Προαιρετικά πεδία όπως τηλέφωνο, ημερομηνία γέννησης, επάγγελμα και πόλη αποθηκεύονται απομονωμένα σε ιδιωτικό υπο-έγγραφο (/users/{uid}/private/profile) προσβάσιμο αποκλειστικά από τον ίδιο τον ταυτοποιημένο χρήστη. Δεν εκτίθενται ποτέ σε άλλους χρήστες κατά την αναζήτηση διαμοιρασμού εξοδολογίου.',
+                            'Οικονομικές Εγγραφές & Προϋπολογισμός: Ποσά, τίτλοι/περιγραφές, κατηγορίες, ημερομηνίες, τρόποι πληρωμής, νόμισμα εξοδολογίου, έσοδα, μηνιαία όρια, πάγιοι λογαριασμοί, στόχοι αποταμίευσης και επιμερισμοί/εκκαθαρίσεις μελών που καταχωρείτε εθελοντικά.',
+                            'Κοινά Εξοδολόγια & Ιστορικό Δραστηριότητας: Ψευδώνυμα μελών, ρόλοι (Δημιουργός, Συντάκτης, Καταχωρητής) και ιστορικό ενεργειών ορατό μόνο στα εξουσιοδοτημένα μέλη του εκάστοτε εξοδολογίου.',
+                            'Προτιμήσεις Συσκευής: Επιλεγμένη γλώσσα εφαρμογής (από τις 10 υποστηριζόμενες γλώσσες), θέμα εμφάνισης, ρυθμίσεις υπενθυμίσεων και τοπική μνήμη κατηγορίας εμπόρων.',
+                            'Καμία Αυτοματοποιημένη Κατάρτιση Προφίλ: Το Finsay δεν εκτελεί πιστοληπτική αξιολόγηση ή αυτοματοποιημένη λήψη αποφάσεων με έννομα ή ανάλογα σημαντικά αποτελέσματα.'
+                        ] },
+                        { h: '3. Ανάγνωση Τραπεζικών Ειδοποιήσεων Push (Προαιρετική, 100% Τοπικά)',
+                          callout: 'Σημαντική Γνωστοποίηση (Prominent Disclosure): Η λειτουργία αυτόματης ανίχνευσης τραπεζικών ειδοποιήσεων (Android NotificationListenerService) είναι απενεργοποιημένη από προεπιλογή και λειτουργεί 100% τοπικά στη συσκευή σας.',
+                          ul: [
+                            'Αυστηρά Προαιρετική (Opt-In): Ενεργοποιείται ΜΟΝΟ αφού διαβάσετε την εμφανή γνωστοποίηση (Prominent Disclosure) εντός εφαρμογής και δώσετε ρητά άδεια Πρόσβασης Ειδοποιήσεων στις Ρυθμίσεις Android.',
+                            'Αυστηρό Φιλτράρισμα & Τοπική Επεξεργασία: Το Finsay φιλτράρει αποκλειστικά αναγνωρισμένες τραπεζικές εφαρμογές και ψηφιακά πορτοφόλια παγκοσμίως (αγνοεί προσωπικά μηνύματα, συνομιλίες, SMS, email και κωδικούς OTP/2FA). Η εξαγωγή εμπόρου/αποστολέα και ποσού εκτελείται 100% τοπικά στη μνήμη της συσκευής.',
+                            'Μηδενική Μετάδοση & Ρητή Αποθήκευση: Το ακατέργαστο κείμενο των ειδοποιήσεων ΔΕΝ αποστέλλεται ποτέ σε διακομιστές του Finsay ούτε σε τρίτους. Δημιουργείται μόνο τοπικό προσχέδιο· μια εγγραφή αποθηκεύεται και συγχρονίζεται στο cloud ΜΟΝΟ αν πατήσετε εσείς Αποθήκευση/Επιβεβαίωση.',
+                            'Καμία Πρόσβαση σε e-Banking / Open Banking: Το Finsay δεν ζητά και δεν αποθηκεύει ποτέ κωδικούς e-Banking, PIN, αριθμούς καρτών ή διαπιστευτήρια Open Banking / PSD2 / Open Finance.',
+                            'Ανάκληση: Μπορείτε να την απενεργοποιήσετε ανά πάσα στιγμή από τις Ρυθμίσεις Εφαρμογής ή τις Ρυθμίσεις Android.'
+                        ] },
+                        { h: '4. Κάμερα, Σάρωση Αποδείξεων (OCR), Φορολογικά QR & Φωνητική Καταχώρηση', ul: [
+                            'Κάμερα (CAMERA) & Android Photo Picker: Χρησιμοποιούνται αποκλειστικά όταν σαρώνετε απόδειξη ή QR (ο επιλογέας Android Photo Picker δεν απαιτεί πρόσβαση σε όλη τη συλλογή). Η αναγνώριση κειμένου (OCR) και QR εκτελείται τοπικά στη συσκευή μέσω Google ML Kit· οι φωτογραφίες αποδείξεων δεν ανεβαίνουν σε servers του Finsay.',
+                            'Επαλήθευση Υποστηριζόμενων Φορολογικών QR: Όταν σαρώνετε υποστηριζόμενο περιφερειακό φορολογικό QR (όπως επίσημους φορολογικούς παρόχους π.χ. ΑΑΔΕ όπου εφαρμόζεται), η εφαρμογή ενδέχεται να πραγματοποιήσει απευθείας κλήση ανάγνωσης (HTTPS) αυστηρά σε εγκεκριμένα επίσημα domains αποκλειστικά για ανάκτηση επωνυμίας εμπόρου, φορολογικού αναγνωριστικού, ημερομηνίας και συνολικού ποσού.',
+                            'Πολύγλωσση Φωνητική Καταχώρηση (RECORD_AUDIO): Ενεργοποιείται μόνο όταν πατάτε το κουμπί Φωνής. Χρησιμοποιεί την ενσωματωμένη υπηρεσία SpeechRecognizer του Android στη γλώσσα που επιλέξατε (υπό τους όρους της συσκευής/Google) και το κείμενο αναλύεται τοπικά σε προσχέδιο εξόδου. Το Finsay ΔΕΝ ηχογραφεί, ΔΕΝ αποθηκεύει και ΔΕΝ αποστέλλει αρχεία ήχου.'
+                        ] },
+                        { h: '5. Βιομετρικό Κλείδωμα, Τοπική Μνήμη Εμπόρων & Λειτουργίες Συσκευής', ul: [
+                            'Προαιρετικό Κλείδωμα (Δακτυλικό Αποτύπωμα / PIN): Η βιομετρική ταυτοποίηση εκτελείται αποκλειστικά από το ασφαλές υλικό/λογισμικό του Android (BiometricPrompt). Το Finsay ΔΕΝ έχει πρόσβαση, ΔΕΝ συλλέγει και ΔΕΝ αποθηκεύει ποτέ βιομετρικά δεδομένα ή αποτυπώματα (συμμόρφωση με GDPR Άρθρο 9, LGPD Άρθρο 11, Quebec Law 25 και νόμους ΗΠΑ όπως Illinois BIPA / Texas CUBI). Ο προαιρετικός 4-ψήφιος κωδικός PIN αποθηκεύεται αποκλειστικά τοπικά ως salted PBKDF2-HMAC-SHA256 hash.',
+                            'Έξυπνη Μνήμη Κατηγορίας Εμπόρων: Οι αντιστοιχίσεις εμπόρου/φορολογικού αναγνωριστικού με κατηγορία αποθηκεύονται αποκλειστικά τοπικά στη συσκευή (SharedPreferences).',
+                            'Υπενθυμίσεις, Widget, Quick Tile & App Shortcuts: Οι τοπικές ειδοποιήσεις (POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, WAKE_LOCK, VIBRATE) εξυπηρετούν μόνο τις δικές σας υπενθυμίσεις και ειδοποιήσεις τοπικών προσχεδίων.'
+                        ] },
+                        { h: '6. Νομικές Βάσεις (GDPR / LGPD / Διεθνείς), Μηδενικές Διαφημίσεις & Μη Πώληση Δεδομένων', ul: [
+                            'Εκτέλεση Σύμβασης (GDPR Άρθρο 6(1)(β) / LGPD Άρθρο 7(V)): Παροχή καταγραφής εξόδων/εσόδων, πολλαπλών νομισμάτων, αναλυτικών γραφημάτων, συγχρονισμού cloud, κοινών εξοδολογίων και εξαγωγών.',
+                            'Συγκατάθεση (GDPR Άρθρο 6(1)(α) / LGPD Άρθρο 7(I) / PIPEDA & Quebec Law 25): Υποχρεωτική αποδοχή Όρων Χρήσης & Πολιτικής Απορρήτου (με καταγραφή έκδοσης και ημερομηνίας στο ιδιωτικό σας προφίλ), καθώς και προαιρετική ανάγνωση τραπεζικών ειδοποιήσεων, κάμερα/OCR, φωνητική καταχώρηση και υπενθυμίσεις (ανακαλείται οποτεδήποτε).',
+                            'Έννομο Συμφέρον (GDPR Άρθρο 6(1)(στ) / LGPD Άρθρο 7(IX)): Ασφάλεια συστημάτων, αποτροπή μη εξουσιοδοτημένης πρόσβασης μέσω Firebase Authentication και κανόνων Zero-Trust, και τεχνική αξιοπιστία.',
+                            'Μηδενικές Διαφημίσεις & Καμία Πώληση/Κοινοποίηση: Το Finsay δεν προβάλλει διαφημίσεις, ΔΕΝ πωλεί, ΔΕΝ ενοικιάζει και ΔΕΝ διαβιβάζει δεδομένα σε διαφημιστικά δίκτυα ή data brokers, ούτε αποστέλλει τα οικονομικά σας σε εξωτερικές cloud υπηρεσίες τεχνητής νοημοσύνης (AI/LLM).'
+                        ] },
+                        { h: '7. Υποδομή Cloud, Ασφάλεια, Διαγνωστικά & Διεθνείς Διαβιβάσεις', ul: [
+                            'Αποθήκευση & Ασφάλεια: Τα δεδομένα cloud φιλοξενούνται σε Google Cloud / Firebase Firestore με κρυπτογράφηση TLS κατά τη μεταφορά, AES-256 κατά την αποθήκευση, ταυτοποίηση Firebase Authentication και κανόνες Zero-Trust που περιορίζουν την πρόσβαση αποκλειστικά στα εξουσιοδοτημένα μέλη.',
+                            'Διεθνείς Διαβιβάσεις: Εφόσον η υποδομή Google Cloud / Firebase λειτουργεί παγκοσμίως (ΕΕ & ΗΠΑ), τυχόν διασυνοριακές διαβιβάσεις εκτός ΕΟΧ, ΗΒ, Ελβετίας, Βραζιλίας, Καναδά ή άλλων χωρών καλύπτονται από τις Τυποποιημένες Συμβατικές Ρήτρες της ΕΕ (SCCs), το UK International Data Transfer Addendum, το Ελβετικό FADP Addendum, τις εγγυήσεις του Άρθρου 33 του LGPD και την πιστοποίηση της Google LLC στα πλαίσια EU-US, UK-US και Swiss-US Data Privacy Framework.',
+                            'Υπηρεσίες Google Play: Οι συνδρομές Finsay Pro διεκπεραιώνονται αποκλειστικά μέσω Google Play Billing (δεν βλέπουμε ούτε αποθηκεύουμε στοιχεία καρτών). Ενδέχεται να χρησιμοποιούνται διακριτικά τα επίσημα APIs Google Play In-App Review και In-App Updates.',
+                            'Διαγνωστικά Σφαλμάτων & Απόδοσης (Firebase Crashlytics & Performance Monitoring): Συλλέγονται μόνο ανώνυμα τεχνικά διαγνωστικά (μοντέλο συσκευής, έκδοση Android, stack traces και χρόνοι εκκίνησης/συγχρονισμού) — ποτέ οικονομικές εγγραφές, ποσά, email ή προσωπικά αναγνωριστικά.'
+                        ] },
+                        { h: '8. Πολιτική Διατήρησης, Εξαγωγής & Οριστικής Διαγραφής Λογαριασμού', ul: [
+                            'Διατήρηση: Τα δεδομένα διατηρούνται μόνο όσο ο λογαριασμός σας είναι ενεργός ή μέχρι να διαγράψετε εγγραφές ή τον λογαριασμό σας.',
+                            'Φορητότητα Δεδομένων: Μπορείτε οποτεδήποτε να εξάγετε έξοδα, έσοδα, ισολογισμό και εκκαθάριση μελών τοπικά σε Excel (.xls), PDF (.pdf) ή CSV (.csv).',
+                            'Άμεση Αυτοεξυπηρετούμενη Διαγραφή (Εντός Εφαρμογής & Web): Μπορείτε να διαγράψετε οριστικά τον λογαριασμό σας ανά πάσα στιγμή από Μενού (☰) → Το Προφίλ μου → Διαγραφή Λογαριασμού ή μέσω https://finsayapp.com/delete-account.html (ακόμα και αν έχετε απεγκαταστήσει την εφαρμογή).',
+                            'Τι Διαγράφεται vs. Τι Διατηρείται: Η διαγραφή λογαριασμού διαγράφει άμεσα και οριστικά τα στοιχεία σύνδεσης (Firebase Auth), το ιδιωτικό προφίλ, τα δικά σας εξοδολόγια, έξοδα, έσοδα, όρια, υπενθυμίσεις, στόχους αποταμίευσης και τοπικά δεδομένα συσκευής. Εγγραφές που είχατε προσθέσει σε κοινό εξοδολόγιο άλλου δημιουργού ενδέχεται να παραμείνουν στο εξοδολόγιό του, ενώ τα παραστατικά πληρωμών Google Play διατηρούνται από την Google βάσει φορολογικής νομοθεσίας. Τυχόν κρυπτογραφημένα αντίγραφα ασφαλείας υποδομής εκκαθαρίζονται αυτόματα εντός 30 ημερών.',
+                            'Ενεργές Συνδρομές: Η διαγραφή λογαριασμού δεν ακυρώνει αυτόματα τυχόν ενεργή περιοδική συνδρομή στο Google Play — παρακαλούμε ακυρώστε την από τις Ρυθμίσεις του Google Play.'
+                        ] },
+                        { h: '9. Τα Δικαιώματά σας Παγκοσμίως', ul: [
+                            'ΕΕ/ΕΟΧ, ΗΒ & Ελβετία (GDPR / UK GDPR / FADP): Έχετε δικαίωμα πρόσβασης, διόρθωσης, διαγραφής, περιορισμού επεξεργασίας, φορητότητας, εναντίωσης, ανάκλησης συγκατάθεσης ανά πάσα στιγμή και υποβολής καταγγελίας στην εθνική Αρχή Προστασίας Δεδομένων της χώρας σας (π.χ. ΑΠΔΠΧ www.dpa.gr, AEPD, CNIL, BfDI, Garante, CNPD, AP, UODO, ANSPDCP, UK ICO, Swiss FDPIC).',
+                            'Ηνωμένες Πολιτείες (CCPA/CPRA & Πολιτειακοί Νόμοι ΗΠΑ): Οι κάτοικοι ΗΠΑ έχουν δικαίωμα γνώσης/πρόσβασης, διαγραφής, διόρθωσης, φορητότητας, προσφυγής κατά απόρριψης αιτήματος και μη διάκρισης. Το Finsay ΔΕΝ «πωλεί» και ΔΕΝ «κοινοποιεί» προσωπικές πληροφορίες για στοχευμένη διαφήμιση.',
+                            'Βραζιλία (LGPD — Ν. 13.709/2018): Δικαίωμα επιβεβαίωσης επεξεργασίας, πρόσβασης, διόρθωσης, ανωνυμοποίησης/διαγραφής, φορητότητας, ενημέρωσης διαμοιρασμού, ανάκλησης συγκατάθεσης και προσφυγής στην ANPD.',
+                            'Καναδάς (PIPEDA & Quebec Law 25), Λατινική Αμερική (ARCO Μεξικού / LFPDPPP, Αργεντινή, Κολομβία, Χιλή), Αυστραλία (APPs) & Νέα Ζηλανδία: Δικαίωμα πρόσβασης, διόρθωσης, διαγραφής, φορητότητας όπου ισχύει, ανάκλησης συγκατάθεσης και υποβολής καταγγελίας στην αρμόδια αρχή.',
+                            'Άσκηση Δικαιωμάτων: Μέσω των λειτουργιών της εφαρμογής ή με email στο support@finsayapp.com (απάντηση εντός 15–30 ημερών, πάντα εντός της συντομότερης νόμιμης προθεσμίας της χώρας σας).'
+                        ] },
+                        { h: '10. Προστασία Ανηλίκων & Τροποποιήσεις Πολιτικής', ul: [
+                            'Προστασία Ανηλίκων: Το Finsay δεν απευθύνεται σε παιδιά κάτω από το εκάστοτε νόμιμο όριο ψηφιακής συναίνεσης της χώρας τους (13 ετών σε ΗΠΑ/COPPA, ΗΒ κ.ά., 14–16 ετών στα κράτη-μέλη ΕΕ/ΕΟΧ βάσει GDPR Άρθρου 8 και Quebec Law 25, ή κάτω των 18 χωρίς επαληθεύσιμη γονική συναίνεση όπου απαιτείται π.χ. LGPD Βραζιλίας Άρθρο 14). Επικοινωνήστε στο support@finsayapp.com για άμεση διαγραφή.',
+                            'Τροποποιήσεις Πολιτικής: Ενδέχεται να ενημερώνουμε την παρούσα Πολιτική για νέες λειτουργίες ή νομικές απαιτήσεις, με σχετική ειδοποίηση εντός εφαρμογής ή στο finsayapp.com.'
+                        ] }
+                    ]
+                },
+                es: {
+                    pageTitle: 'Política de Privacidad y Eliminación de Datos — Finsay',
+                    navHome: 'Inicio (Finsay)',
+                    navPrivacy: 'Privacidad',
+                    navTerms: 'Términos de Uso',
+                    navDelete: 'Eliminar Cuenta',
+                    heading: 'Política de Privacidad y Eliminación de Datos',
+                    updatedLabel: 'Última actualización:',
+                    updatedDate: 'Noviembre 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). Todos los derechos reservados.',
+                    sections: [
+                        { h: '1. Alcance y responsable de datos', p: ['Esta Política de Privacidad y Eliminación de Datos explica cómo Finsay (finsayapp.com, paquete com.kynigos.oikonomos) recopila, trata, almacena, protege y elimina tus datos personales y financieros. Cumple con el RGPD de la UE (2016/679) y las leyes nacionales de los Estados miembros (incluida la LOPDGDD de España, Francia, Alemania, Italia, Portugal, Países Bajos, Polonia, Rumanía y Grecia), UK GDPR, la ley suiza FADP, las leyes federales y estatales de EE. UU. (CCPA/CPRA, VCDPA, CPA, CTDPA, UCPA, TDPSA), la LGPD de Brasil (Ley 13.709/2018), PIPEDA y Ley 25 de Quebec (Canadá), leyes de privacidad de Latinoamérica (México LFPDPPP, Argentina Ley 25.326, Colombia Ley 1581/2012, Chile Ley 19.628), Australia, Nueva Zelanda y las Políticas de Google Play. Contacto del responsable / DPO: support@finsayapp.com.'] },
+                        { h: '2. Categorías de datos recopilados y aislamiento del perfil', ul: [
+                            'Datos de cuenta y autenticación: nombre, correo electrónico, identificador único (UID) y foto de perfil obtenidos mediante Google Sign-In o correo/contraseña a través de Firebase Authentication.',
+                            'Perfil privado (solo propietario): campos opcionales como teléfono, fecha de nacimiento, profesión y ciudad se guardan en un subdocumento privado (/users/{uid}/private/profile) accesible exclusivamente por tu cuenta, nunca visible para otros usuarios.',
+                            'Registros financieros: importes, descripciones, categorías, fechas, moneda del libro, ingresos, presupuestos, facturas recurrentes, metas de ahorro y repartos registrados voluntariamente por ti.',
+                            'Libros compartidos: apodos de miembros, roles (Creador, Editor, Registrador) e historial de actividad visible solo para miembros autorizados.',
+                            'Preferencias locales: idioma seleccionado (entre 10 idiomas), tema, recordatorios y memoria local de comercios.',
+                            'Sin perfilado automatizado: Finsay no realiza calificación crediticia ni toma decisiones automatizadas con efectos jurídicos.'
+                        ] },
+                        { h: '3. Lector de notificaciones bancarias (Opcional, 100% local)',
+                          callout: 'Aviso destacado (Prominent Disclosure): el lector automático de notificaciones bancarias (Android NotificationListenerService) está desactivado por defecto y funciona 100% localmente en tu dispositivo.',
+                          ul: [
+                            'Activación voluntaria: el lector bancario (NotificationListenerService) está desactivado por defecto y solo se activa tras leer nuestro aviso destacado y conceder el permiso manualmente en Ajustes de Android.',
+                            'Filtrado estricto y análisis local: Finsay filtra únicamente apps bancarias y carteras digitales reconocidas en todo el mundo (ignorando mensajes, chats, SMS, correos y códigos OTP/2FA) y analiza importe y comercio/remitente 100% localmente.',
+                            'Cero envíos y confirmación explícita: el texto de las notificaciones nunca se sube ni comparte. Solo crea un borrador local que se guarda en la nube únicamente si pulsas Guardar/Confirmar.',
+                            'Sin credenciales bancarias ni Open Banking: Finsay nunca solicita claves bancarias, tarjetas, PIN ni tokens PSD2 / Open Finance.',
+                            'Revocación: puedes desactivarlo en cualquier momento en Ajustes.'
+                        ] },
+                        { h: '4. Cámara, OCR de recibos, QR fiscales y entrada por voz', ul: [
+                            'Cámara y selector de fotos: se usan solo cuando decides escanear un recibo o código QR. El OCR y la lectura de códigos se ejecutan localmente mediante Google ML Kit; las imágenes no se suben a servidores de Finsay.',
+                            'Verificación de QR fiscales regionales: al escanear un código QR fiscal o de factura electrónica admitido (por ejemplo, portales oficiales como AADE donde corresponda), la app puede realizar una consulta HTTPS de solo lectura a dominios oficiales autorizados solo para obtener comercio, identificación fiscal, fecha e importe.',
+                            'Entrada por voz multilingüe (RECORD_AUDIO): se utiliza solo al pulsar el botón Voz mediante el servicio nativo SpeechRecognizer de Android en tu idioma. Finsay no graba, guarda ni sube archivos de audio.'
+                        ] },
+                        { h: '5. Bloqueo biométrico, memoria local y funciones del dispositivo', ul: [
+                            'Bloqueo biométrico y PIN opcional: usa Android BiometricPrompt gestionado por el hardware seguro del sistema. Finsay nunca accede, recopila ni transmite datos biométricos (conforme a RGPD Art. 9, LGPD Art. 11, Ley 25 de Quebec y leyes BIPA/CUBI). El PIN opcional de 4 dígitos se guarda localmente como hash SHA-256 con sal.',
+                            'Memoria inteligente de comercios: tus correcciones de categoría por comercio o NIF se almacenan solo localmente para mejorar sugerencias.',
+                            'Recordatorios, widgets y accesos rápidos: las notificaciones locales y accesos directos funcionan íntegramente en el dispositivo.'
+                        ] },
+                        { h: '6. Bases legales (RGPD / LGPD / Global), sin anuncios ni venta de datos', ul: [
+                            'Ejecución de contrato (RGPD Art. 6.1.b / LGPD Art. 7.V): prestación de presupuestos, multimoneda, análisis, sincronización en la nube, libros compartidos y exportaciones.',
+                            'Consentimiento (RGPD Art. 6.1.a / LGPD Art. 7.I / PIPEDA y Ley 25 de Quebec): aceptación de estos Términos y Política (versión y fecha registradas en tu perfil privado) y funciones opcionales (lector bancario, cámara/OCR, voz y recordatorios), revocable en cualquier momento.',
+                            'Interés legítimo (RGPD Art. 6.1.f / LGPD Art. 7.IX): seguridad, prevención de accesos no autorizados mediante Firebase Authentication y reglas Zero-Trust en Firestore.',
+                            'Cero anuncios ni venta de datos: Finsay no muestra publicidad, no vende ni alquila datos personales, no los comparte para publicidad conductual ni los envía a servicios externos de IA.'
+                        ] },
+                        { h: '7. Infraestructura en la nube, seguridad y transferencias', ul: [
+                            'Seguridad: los datos en la nube se alojan en Google Cloud / Firebase Firestore con cifrado TLS en tránsito, AES-256 en reposo, Firebase Authentication y reglas Zero-Trust.',
+                            'Transferencias internacionales: las transferencias fuera del EEE, Reino Unido, Suiza, Brasil, Canadá u otras jurisdicciones están protegidas por las Cláusulas Contractuales Tipo de la UE (SCC), el Anexo de Reino Unido, el Anexo suizo FADP, garantías de la LGPD Art. 33 y la certificación Data Privacy Framework de Google LLC.',
+                            'Google Play: las compras de Finsay Pro se procesan exclusivamente mediante Google Play Billing (nunca vemos datos de tarjeta).',
+                            'Diagnóstico de fallos y rendimiento: Firebase Crashlytics y Performance Monitoring recopilan solo datos técnicos anónimos (modelo, versión Android, trazas de error y tiempos), nunca datos financieros ni identificadores personales.'
+                        ] },
+                        { h: '8. Retención, portabilidad y política de eliminación de cuenta', ul: [
+                            'Retención: conservamos tus datos solo mientras tu cuenta esté activa o hasta que los elimines.',
+                            'Portabilidad: puedes exportar gastos, ingresos, saldos y liquidaciones a Excel (.xls), PDF (.pdf) o CSV (.csv) en cualquier momento.',
+                            'Eliminación inmediata (en la app y en la web): puedes eliminar permanentemente tu cuenta desde Menú (☰) → Mi perfil → Eliminar cuenta o en https://finsayapp.com/delete-account.html (incluso si desinstalaste la app).',
+                            'Qué se elimina y qué se conserva: se borran de inmediato tus credenciales de Firebase Auth, perfil privado, libros propios, gastos, ingresos, presupuestos, recordatorios, metas y caché local. Las entradas añadidas a un libro compartido de otro creador pueden permanecer en dicho libro, y Google conserva registros fiscales de compras en Google Play. Las copias cifradas residuales se depuran automáticamente en hasta 30 días.',
+                            'Suscripciones activas: eliminar tu cuenta no cancela automáticamente una suscripción recurrente de Google Play; cancélala en los ajustes de Google Play.'
+                        ] },
+                        { h: '9. Tus derechos de privacidad en todo el mundo', ul: [
+                            'UE/EEE, Reino Unido y Suiza (RGPD / UK GDPR / FADP): derecho de acceso, rectificación, supresión, limitación, portabilidad, oposición, retirada del consentimiento y reclamación ante tu autoridad nacional (como AEPD, CNIL, BfDI, Garante, CNPD, AP, UODO, ANSPDCP, HDPA, UK ICO o FDPIC).',
+                            'Estados Unidos (CCPA/CPRA y leyes estatales): derecho a conocer/acceder, eliminar, corregir, obtener copia portable, apelar y recibir trato no discriminatorio. Finsay NO vende ni comparte datos para publicidad conductual.',
+                            'Brasil (LGPD — Ley 13.709/2018): derecho a confirmar tratamiento, acceder, corregir, anonimizar/eliminar, portabilidad, revocar consentimiento y acudir a la ANPD.',
+                            'Latinoamérica (derechos ARCO en México / LFPDPPP, Argentina, Colombia, Chile), Canadá (PIPEDA y Ley 25 de Quebec), Australia y Nueva Zelanda: acceso, rectificación, cancelación/supresión, revocación y reclamación ante la autoridad local (INAI, OPC/CAI, OAIC, etc.).',
+                            'Ejercicio de derechos: usa la app o escribe a support@finsayapp.com; respondemos en 15–30 días (siempre dentro del plazo legal aplicable).'
+                        ] },
+                        { h: '10. Privacidad de menores y cambios en la política', ul: [
+                            'Menores: Finsay no está dirigida a menores por debajo de la edad legal de consentimiento digital en su país (13 años en EE. UU./COPPA y Reino Unido; 14–16 años en la UE/EEE según RGPD Art. 8 —14 en España— y Ley 25 de Quebec; o menores de 18 sin consentimiento parental donde lo exija la ley, como LGPD Art. 14). Escribe a support@finsayapp.com para eliminación inmediata.',
+                            'Actualizaciones: podemos actualizar esta política por cambios legales o funcionales, notificándolos en la app o en finsayapp.com.'
+                        ] }
+                    ]
+                },
+                fr: {
+                    pageTitle: 'Politique de Confidentialité et de Suppression — Finsay',
+                    navHome: 'Accueil (Finsay)',
+                    navPrivacy: 'Confidentialité',
+                    navTerms: 'Conditions d’utilisation',
+                    navDelete: 'Supprimer le compte',
+                    heading: 'Politique de Confidentialité et de Suppression des Données',
+                    updatedLabel: 'Mise à jour :',
+                    updatedDate: 'Novembre 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). Tous droits réservés.',
+                    sections: [
+                        { h: '1. Portée et responsable du traitement', p: ['La présente Politique de confidentialité et de suppression explique comment Finsay (finsayapp.com, paquet Android com.kynigos.oikonomos) collecte, traite, stocke, protège et supprime vos données personnelles et financières. Elle est conçue conformément au RGPD de l\'UE (2016/679) et aux lois nationales des États membres (notamment la Loi Informatique et Libertés en France, l\'Espagne LOPDGDD, l\'Allemagne BDSG, l\'Italie Codice Privacy, le Portugal Loi 58/2019, les Pays-Bas UAVG, la Pologne UODO, la Roumanie Loi 190/2018 et la Grèce Loi 4624/2019), au UK GDPR, à la LPD suisse (FADP), aux lois fédérales et étatiques américaines (CCPA/CPRA, VCDPA, CPA, CTDPA, UCPA, TDPSA), à la LGPD du Brésil (Loi 13.709/2018), à la LPRPDE/PIPEDA et à la Loi 25 du Québec (Canada), aux lois d\'Amérique latine, d\'Australie, de Nouvelle-Zélande et aux Règles Google Play. Contact du responsable / DPO : support@finsayapp.com.'] },
+                        { h: '2. Catégories de données collectées et isolement du profil', ul: [
+                            'Données de compte et d\'authentification : nom, adresse e-mail, identifiant unique (UID) et photo de profil obtenus via Google Sign-In (Android Credential Manager) ou e-mail/mot de passe via Firebase Authentication.',
+                            'Profil privé (strictement réservé au propriétaire) : les champs facultatifs (téléphone, date de naissance, profession, ville) sont isolés dans un sous-document privé (/users/{uid}/private/profile) accessible uniquement par votre compte authentifié et jamais exposé aux autres utilisateurs.',
+                            'Enregistrements financiers et budgets : montants, descriptions, catégories, dates, sources de paiement, devise du carnet, revenus, budgets mensuels, factures récurrentes, objectifs d\'épargne et partages enregistrés volontairement par vous.',
+                            'Carnets partagés : pseudonymes des membres, rôles (Créateur, Éditeur, Enregistreur), liens de partage et journal d\'activité visible uniquement par les membres autorisés.',
+                            'Préférences locales : langue sélectionnée (parmi 10 langues prises en charge), thème, rappels et mémoire locale des commerçants.',
+                            'Aucun profilage automatisé : Finsay n\'effectue aucune notation de crédit ni prise de décision automatisée ayant des effets juridiques.'
+                        ] },
+                        { h: '3. Lecteur de notifications bancaires (Optionnel, 100 % local)',
+                          callout: 'Information importante (Prominent Disclosure) : le lecteur automatique de notifications bancaires (Android NotificationListenerService) est désactivé par défaut et fonctionne à 100 % localement sur votre appareil.',
+                          ul: [
+                            'Activation strictement volontaire : activé UNIQUEMENT après lecture de notre avis dans l\'application et autorisation manuelle de l\'accès aux notifications dans les paramètres Android.',
+                            'Filtrage strict et analyse locale : Finsay filtre uniquement les applications bancaires et portefeuilles numériques reconnus dans le monde (ignorant messages, chats, SMS, e-mails et codes OTP/2FA). Le nom du commerçant/expéditeur et le montant sont extraits à 100 % localement en mémoire.',
+                            'Zéro transmission et enregistrement explicite : le texte brut des notifications n\'est JAMAIS envoyé sur les serveurs de Finsay ni partagé avec des tiers. Il crée uniquement un brouillon local, synchronisé dans le cloud SEULEMENT si vous appuyez sur Enregistrer/Confirmer.',
+                            'Aucun identifiant bancaire ni Open Banking : Finsay ne collecte jamais vos identifiants bancaires, mots de passe, numéros de carte, codes PIN ou jetons Open Banking / DSP2 / Open Finance.',
+                            'Révocation : vous pouvez désactiver cette fonction à tout moment dans les paramètres de l\'application ou d\'Android.'
+                        ] },
+                        { h: '4. Caméra, OCR de reçus, QR fiscaux et saisie vocale', ul: [
+                            'Caméra (CAMERA) et sélecteur de photos Android : utilisés uniquement lorsque vous choisissez de scanner un reçu ou un code QR. L\'OCR et le décodage de codes s\'exécutent localement via Google ML Kit ; les images ne sont pas téléversées sur les serveurs de Finsay.',
+                            'Vérification de QR fiscaux régionaux : lorsque vous scannez un QR fiscal ou de facturation électronique pris en charge (par exemple des portails officiels autorisés tels qu\'AADE le cas échéant), l\'application peut effectuer une requête HTTPS en lecture seule strictement vers des domaines officiels autorisés pour récupérer nom du commerçant, identifiant fiscal, date et montant.',
+                            'Saisie vocale multilingue (RECORD_AUDIO) : utilisée uniquement lorsque vous appuyez sur le bouton Voix via le service natif SpeechRecognizer d\'Android dans la langue choisie. Finsay n\'enregistre, ne conserve et ne téléverse aucun fichier audio.'
+                        ] },
+                        { h: '5. Verrouillage biométrique, mémoire locale et fonctions de l\'appareil', ul: [
+                            'Verrouillage biométrique et PIN optionnel : utilise Android BiometricPrompt géré exclusivement par le matériel sécurisé de l\'OS. Finsay n\'accède, ne collecte ni ne transmet jamais de données ou modèles biométriques (conforme au RGPD Art. 9, LGPD Art. 11, Loi 25 du Québec et lois BIPA/CUBI). Le PIN optionnel à 4 chiffres est stocké localement sous forme de hachage PBKDF2-HMAC-SHA256 salé.',
+                            'Mémoire intelligente des commerçants : vos corrections de catégorie par commerçant/identifiant fiscal restent stockées localement sur l\'appareil (SharedPreferences).',
+                            'Rappels, widgets, vignette rapide et raccourcis : les notifications locales (POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, WAKE_LOCK, VIBRATE) servent uniquement à vos rappels et brouillons locaux.'
+                        ] },
+                        { h: '6. Bases légales (RGPD / LGPD / Global), zéro publicité et aucune vente de données', ul: [
+                            'Exécution du contrat (RGPD Art. 6(1)(b) / LGPD Art. 7(V)) : fourniture du suivi budgétaire, multidevise, analyses, synchronisation cloud, carnets partagés et exports.',
+                            'Consentement (RGPD Art. 6(1)(a) / LGPD Art. 7(I) / PIPEDA & Loi 25 du Québec) : acceptation obligatoire de ces Conditions et Politique (version et horodatage enregistrés dans votre profil privé), ainsi que fonctions optionnelles (lecteur bancaire, caméra/OCR, voix et rappels), révocable à tout moment.',
+                            'Intérêt légitime (RGPD Art. 6(1)(f) / LGPD Art. 7(IX)) : sécurité, prévention des accès non autorisés via Firebase Authentication et règles Zero-Trust Firestore, et fiabilité du service.',
+                            'Zéro publicité, aucun courtier de données et aucun envoi à une IA tierce : Finsay n\'affiche aucune publicité, ne vend ni ne loue vos données personnelles, ne les partage pas pour de la publicité comportementale et ne transmet pas vos finances à des services cloud d\'IA/LLM tiers.'
+                        ] },
+                        { h: '7. Infrastructure cloud, sécurité, diagnostics et transferts internationaux', ul: [
+                            'Stockage et sécurité : hébergement sur Google Cloud / Firebase Firestore avec chiffrement TLS en transit, AES-256 au repos, Firebase Authentication et règles de sécurité Zero-Trust.',
+                            'Transferts internationaux : les transferts hors EEE, Royaume-Uni, Suisse, Brésil, Canada ou autres pays sont encadrés par les Clauses Contractuelles Types de l\'UE (CCT/SCC), l\'avenant britannique, l\'avenant suisse LPD, les garanties LGPD Art. 33 et la certification Data Privacy Framework de Google LLC.',
+                            'Google Play Services : les achats Finsay Pro sont traités exclusivement par Google Play Billing (nous ne voyons jamais vos coordonnées bancaires).',
+                            'Diagnostics de plantage et performance : Firebase Crashlytics et Performance Monitoring collectent uniquement des données techniques anonymes (modèle, version Android, traces d\'erreur, temps de démarrage), jamais d\'écritures financières ni d\'identifiants personnels.'
+                        ] },
+                        { h: '8. Conservation, portabilité et politique de suppression de compte', ul: [
+                            'Conservation : nous conservons vos données tant que votre compte est actif ou jusqu\'à ce que vous supprimiez des entrées ou votre compte.',
+                            'Portabilité : vous pouvez exporter vos dépenses, revenus, soldes et bilans en Excel (.xls), PDF (.pdf) ou CSV (.csv) à tout moment.',
+                            'Suppression immédiate (dans l\'app et sur le web) : vous pouvez supprimer définitivement votre compte depuis Menu (☰) → Mon profil → Supprimer le compte ou sur https://finsayapp.com/delete-account.html (même si vous avez désinstallé l\'application).',
+                            'Données supprimées vs conservées : la suppression efface immédiatement vos identifiants Firebase Auth, votre profil privé, vos carnets, dépenses, revenus, budgets, rappels, objectifs d\'épargne et caches locaux. Les entrées ajoutées au carnet partagé d\'un autre créateur peuvent y rester sauf retrait, et Google conserve les justificatifs de facturation Google Play selon la loi fiscale. Les sauvegardes chiffrées résiduelles sont purgées automatiquement sous 30 jours maximum.',
+                            'Abonnements actifs : la suppression de votre compte Finsay n\'annule pas automatiquement un abonnement Google Play récurrent — annulez-le dans les paramètres Google Play.'
+                        ] },
+                        { h: '9. Vos droits de confidentialité dans le monde', ul: [
+                            'UE/EEE, Royaume-Uni et Suisse (RGPD / UK GDPR / LPD) : droit d\'accès, de rectification, d\'effacement, de limitation, de portabilité, d\'opposition, de retrait du consentement et de réclamation auprès de votre autorité nationale (CNIL, AEPD, BfDI, Garante, CNPD, AP, UODO, ANSPDCP, HDPA, UK ICO, PFPDT/FDPIC).',
+                            'États-Unis (CCPA/CPRA et lois étatiques) : droit d\'accès, de suppression, de rectification, de copie portable, de recours et de non-discrimination. Finsay NE vend PAS et NE partage PAS vos données pour de la publicité comportementale.',
+                            'Brésil (LGPD — Loi 13.709/2018) : confirmation du traitement, accès, rectification, anonymisation/suppression, portabilité, révocation du consentement et recours auprès de l\'ANPD.',
+                            'Canada (LPRPDE/PIPEDA et Loi 25 du Québec), Amérique latine (droits ARCO Mexique, Argentine, Colombie, Chili), Australie et Nouvelle-Zélande : accès, rectification, suppression, retrait du consentement, portabilité le cas échéant et réclamation auprès de l\'autorité locale (OPC/CAI, INAI, OAIC, etc.).',
+                            'Exercer vos droits : utilisez les outils de l\'application ou écrivez à support@finsayapp.com ; nous répondons sous 15 à 30 jours (toujours dans le délai légal le plus court applicable).'
+                        ] },
+                        { h: '10. Confidentialité des mineurs et mises à jour', ul: [
+                            'Protection des mineurs : Finsay ne s\'adresse pas aux enfants n\'ayant pas atteint l\'âge légal du consentement numérique dans leur pays (13 ans aux États-Unis/COPPA et Royaume-Uni ; 14 à 16 ans dans l\'UE/EEE selon l\'Art. 8 RGPD — 15 ans en France — et la Loi 25 du Québec ; ou moins de 18 ans sans consentement parental lorsque requis, par ex. LGPD Art. 14). Contactez support@finsayapp.com pour toute suppression immédiate.',
+                            'Mises à jour : nous pouvons actualiser cette politique en cas d\'évolution fonctionnelle ou légale, avec notification dans l\'application ou sur finsayapp.com.'
+                        ] }
+                    ]
+                },
+                de: {
+                    pageTitle: 'Datenschutz- und Löschrichtlinie — Finsay',
+                    navHome: 'Startseite (Finsay)',
+                    navPrivacy: 'Datenschutz',
+                    navTerms: 'Nutzungsbedingungen',
+                    navDelete: 'Konto löschen',
+                    heading: 'Datenschutz- und Löschrichtlinie',
+                    updatedLabel: 'Stand:',
+                    updatedDate: 'November 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). Alle Rechte vorbehalten.',
+                    sections: [
+                        { h: '1. Geltungsbereich & Verantwortlicher', p: ['Diese Datenschutz- und Löschrichtlinie erläutert, wie Finsay (finsayapp.com, Android-Paket com.kynigos.oikonomos) Ihre personenbezogenen und finanziellen Daten erhebt, verarbeitet, speichert, schützt und löscht. Sie entspricht der EU-DSGVO (2016/679) und nationalen Gesetzen der Mitgliedstaaten (u. a. Deutschland BDSG, Österreich DSG, Spanien LOPDGDD, Frankreich, Italien, Portugal, Niederlande, Polen, Rumänien, Griechenland), der UK GDPR, dem Schweizer DSG (FADP), US-Bundes- und Landesgesetzen (CCPA/CPRA, VCDPA, CPA, CTDPA, UCPA, TDPSA), dem brasilianischen LGPD (Gesetz 13.709/2018), dem kanadischen PIPEDA & Quebec Law 25, Gesetzen Lateinamerikas, Australiens, Neuseelands sowie den Google-Play-Richtlinien. Verantwortlicher / Datenschutz-Kontakt: support@finsayapp.com.'] },
+                        { h: '2. Erhobene Datenkategorien & Profil-Isolation', ul: [
+                            'Konto- & Authentifizierungsdaten: Name, E-Mail-Adresse, eindeutige Benutzer-ID (UID) und Profilbild über Google Sign-In (Android Credential Manager) oder E-Mail/Passwort via Firebase Authentication.',
+                            'Private Profildaten (nur Eigentümer): Optionale Angaben wie Telefonnummer, Geburtsdatum, Beruf und Stadt werden isoliert in einem privaten Unterdokument (/users/{uid}/private/profile) gespeichert, auf das ausschließlich Ihr authentifiziertes Konto zugreifen kann — niemals sichtbar für andere Nutzer.',
+                            'Finanz- & Budgetdaten: Freiwillig erfasste Beträge, Beschreibungen, Kategorien, Daten, Zahlungsquellen, Buchwährung, Einnahmen, Budgets, wiederkehrende Rechnungen, Sparziele und Aufteilungen.',
+                            'Geteilte Haushaltsbücher: Spitznamen, Rollen (Ersteller, Bearbeiter, Erfasser), Freigabelinks und ein Aktivitätsprotokoll, das nur berechtigten Mitgliedern angezeigt wird.',
+                            'Lokale Einstellungen: Gewählte App-Sprache (aus 10 Sprachen), Designmodus, Erinnerungen und lokales Händler-Kategorie-Gedächtnis.',
+                            'Kein automatisiertes Profiling: Finsay führt kein Credit Scoring und keine automatisierte Entscheidungsfindung mit rechtlicher Wirkung durch.'
+                        ] },
+                        { h: '3. Bank- & Wallet-Benachrichtigungsleser (Optional, 100 % lokal)',
+                          callout: 'Wichtiger Hinweis (Prominent Disclosure): Der optionale Bank-Benachrichtigungsleser (Android NotificationListenerService) ist standardmäßig deaktiviert und arbeitet zu 100 % lokal auf Ihrem Gerät.',
+                          ul: [
+                            'Striktes Opt-In: Wird NUR aktiviert, nachdem Sie unseren Hinweis in der App gelesen und den Benachrichtigungszugriff manuell in den Android-Systemeinstellungen erteilt haben.',
+                            'Strikte Filterung & lokale Analyse: Finsay filtert ausschließlich erkannte Banking-Apps und digitale Geldbörsen weltweit (ignoriert private Nachrichten, Chats, SMS, E-Mails und OTP/2FA-Codes). Händler/Absender und Betrag werden zu 100 % lokal im Gerätespeicher ausgewertet.',
+                            'Keine Übertragung & explizites Speichern: Rohe Benachrichtigungstexte werden NIEMALS an Finsay-Server gesendet oder an Dritte weitergegeben. Es entsteht nur ein lokaler Entwurf; eine Cloud-Speicherung erfolgt NUR, wenn Sie aktiv auf Speichern/Bestätigen tippen.',
+                            'Keine Bankzugangsdaten / kein Open Banking: Finsay erfasst niemals Zugangsdaten, Passwörter, Kartennummern, PINs oder Open-Banking-/PSD2-/Open-Finance-Tokens.',
+                            'Widerruf: Sie können diese Funktion jederzeit in den App- oder Android-Einstellungen deaktivieren.'
+                        ] },
+                        { h: '4. Kamera, Beleg-OCR, Steuer-QR & Spracheingabe', ul: [
+                            'Kamera (CAMERA) & Android Photo Picker: Werden nur genutzt, wenn Sie einen Beleg oder QR-Code scannen. OCR-Texterkennung und Code-Decodierung laufen lokal per Google ML Kit; Belegfotos werden nicht an Finsay-Server hochgeladen.',
+                            'Regionale Steuer-/E-Rechnungs-QR-Prüfung: Beim Scannen unterstützter regionaler Steuer-QR-Codes (z. B. freigegebener offizieller Steuerportale wie AADE, wo anwendbar) kann die App eine schreibgeschützte HTTPS-Abfrage ausschließlich an freigegebene offizielle Domains senden, um Händlername, Steuernummer, Datum und Gesamtbetrag abzurufen.',
+                            'Mehrsprachige Spracheingabe (RECORD_AUDIO): Wird nur beim Tippen auf die Sprachtaste über Androids nativen SpeechRecognizer in Ihrer gewählten Sprache genutzt. Finsay zeichnet keine Audiodateien auf und lädt sie weder hoch noch speichert sie.'
+                        ] },
+                        { h: '5. Biometrische App-Sperre, lokales Gedächtnis & Gerätefunktionen', ul: [
+                            'Optionale Biometrie- & PIN-Sperre: Fingerabdruck-/Gesichtserkennung nutzt Android BiometricPrompt ausschließlich über die sichere Betriebssystem-Hardware. Finsay greift NIEMALS auf biometrische Merkmale oder Templates zu (konform mit DSGVO Art. 9, LGPD Art. 11, Quebec Law 25, BIPA/CUBI). Eine optionale 4-stellige PIN wird nur lokal als gesalzener PBKDF2-HMAC-SHA256-Hash gespeichert.',
+                            'Händler-Kategorie-Gedächtnis: Kategoriekorrekturen bleiben rein lokal auf dem Gerät (SharedPreferences).',
+                            'Erinnerungen, Widgets, Quick Tile & App-Verknüpfungen: Lokale Benachrichtigungen (POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, WAKE_LOCK, VIBRATE) dienen nur Ihren eigenen Erinnerungen und lokalen Entwurfshinweisen.'
+                        ] },
+                        { h: '6. Rechtsgrundlagen (DSGVO / LGPD / Global), keine Werbung & kein Datenverkauf', ul: [
+                            'Vertragserfüllung (DSGVO Art. 6(1)(b) / LGPD Art. 7(V)): Bereitstellung von Budgetierung, Mehrwährungs-Tracking, Analysen, Cloud-Sync, geteilten Büchern und Exporten.',
+                            'Einwilligung (DSGVO Art. 6(1)(a) / LGPD Art. 7(I) / PIPEDA & Quebec Law 25): Akzeptanz dieser Bedingungen und Richtlinie (Version und Zeitstempel im privaten Profil gespeichert) sowie optionale Funktionen (Bankleser, Kamera/OCR, Sprache, Erinnerungen), jederzeit widerrufbar.',
+                            'Berechtigtes Interesse (DSGVO Art. 6(1)(f) / LGPD Art. 7(IX)): Sicherheit, Schutz vor unbefugtem Zugriff via Firebase Authentication und Zero-Trust-Firestore-Regeln sowie Betriebsstabilität.',
+                            'Keine Werbung, keine Datenhändler & keine Drittanbieter-KI: Finsay zeigt keine Werbung, verkauft oder vermietet keine Daten, teilt sie nicht für verhaltensbezogene Werbung und sendet keine Finanzdaten an externe Cloud-KI-/LLM-Dienste.'
+                        ] },
+                        { h: '7. Cloud-Infrastruktur, Sicherheit, Diagnose & internationale Transfers', ul: [
+                            'Speicherung & Sicherheit: Hosting auf Google Cloud / Firebase Firestore mit TLS-Transportverschlüsselung, AES-256-Speicherverschlüsselung, Firebase Authentication und Zero-Trust-Regeln.',
+                            'Internationale Datentransfers: Übermittlungen außerhalb des EWR, UK, der Schweiz, Brasiliens oder Kanadas sind durch EU-Standardvertragsklauseln (SCCs), das UK-Addendum, das Schweizer DSG-Addendum, LGPD Art. 33 und Google LLCs Data-Privacy-Framework-Zertifizierung geschützt.',
+                            'Google Play Services: Finsay-Pro-Käufe erfolgen ausschließlich über Google Play Billing (wir sehen oder speichern keine Zahlungskartendaten).',
+                            'Absturz- & Leistungsdiagnose: Firebase Crashlytics und Performance Monitoring erheben ausschließlich anonyme technische Daten (Gerätemodell, Android-Version, Stacktraces, Startzeiten) — niemals Finanzdaten, Beträge, E-Mails oder persönliche Kennungen.'
+                        ] },
+                        { h: '8. Speicherdauer, Datenübertragbarkeit & Kontolöschung', ul: [
+                            'Speicherdauer: Wir speichern Ihre Daten nur solange Ihr Konto aktiv ist oder bis Sie einzelne Einträge bzw. Ihr Konto löschen.',
+                            'Datenübertragbarkeit: Sie können Ausgaben, Einnahmen, Salden und Ausgleiche jederzeit lokal als Excel (.xls), PDF (.pdf) oder CSV (.csv) exportieren.',
+                            'Sofortige Selbstbedienungs-Löschung (App & Web): Löschen Sie Ihr Konto jederzeit direkt in der App (Menü (☰) → Mein Profil → Konto löschen) oder über https://finsayapp.com/delete-account.html (auch nach Deinstallation).',
+                            'Gelöschte vs. aufbewahrte Daten: Bei der Löschung werden Firebase-Auth-Daten, privates Profil, eigene Bücher, Ausgaben, Einnahmen, Budgets, Erinnerungen, Sparziele und lokale Caches sofort dauerhaft gelöscht. Einträge in geteilten Büchern anderer Ersteller können dort verbleiben, und Google Play bewahrt Kaufbelege gemäß Steuerrecht auf. Verschlüsselte Infrastruktur-Backups werden automatisch binnen maximal 30 Tagen bereinigt.',
+                            'Aktive Abonnements: Die Kontolöschung kündigt kein laufendes Google-Play-Abo — bitte kündigen Sie aktive Abos direkt in den Google-Play-Einstellungen.'
+                        ] },
+                        { h: '9. Ihre Datenschutzrechte weltweit', ul: [
+                            'EU/EWR, UK & Schweiz (DSGVO / UK GDPR / DSG): Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit, Widerspruch, Widerruf von Einwilligungen und Beschwerde bei Ihrer Datenschutzbehörde (z. B. BfDI/Landesbehörden, DSB Österreich, EDÖB Schweiz, AEPD, CNIL, Garante, CNPD, AP, UODO, ANSPDCP, HDPA, UK ICO).',
+                            'Vereinigte Staaten (CCPA/CPRA & Landesgesetze): Recht auf Auskunft, Löschung, Berichtigung, Datenkopie, Widerspruch und Nichtdiskriminierung. Finsay verkauft KEINE Daten und teilt sie NICHT für verhaltensbezogene Werbung.',
+                            'Brasilien (LGPD — Gesetz 13.709/2018): Bestätigung der Verarbeitung, Auskunft, Berichtigung, Anonymisierung/Löschung, Übertragbarkeit, Widerruf und Beschwerde bei der ANPD.',
+                            'Kanada (PIPEDA & Quebec Law 25), Lateinamerika (ARCO-Rechte Mexiko, Argentinien, Kolumbien, Chile), Australien & Neuseeland: Auskunft, Berichtigung, Löschung, Widerruf, Übertragbarkeit (sofern anwendbar) und Beschwerde bei der zuständigen Behörde.',
+                            'Rechte ausüben: Nutzen Sie die App oder schreiben Sie an support@finsayapp.com; wir antworten innerhalb von 15–30 Tagen (stets innerhalb der kürzeren gesetzlichen Frist Ihres Landes).'
+                        ] },
+                        { h: '10. Schutz von Kindern & Aktualisierungen', ul: [
+                            'Kinderschutz: Finsay richtet sich nicht an Kinder unter dem gesetzlichen Mindestalter für digitale Einwilligungen im jeweiligen Land (13 Jahre in den USA/COPPA und UK; 14–16 Jahre in der EU/EWR nach DSGVO Art. 8 — 16 in Deutschland, 14 in Österreich — und Quebec Law 25; oder unter 18 ohne elterliche Zustimmung wo vorgeschrieben, z. B. LGPD Art. 14). Kontaktieren Sie support@finsayapp.com für eine sofortige Löschung.',
+                            'Änderungen: Wir können diese Richtlinie bei neuen Funktionen oder gesetzlichen Vorgaben aktualisieren und informieren Sie in der App oder auf finsayapp.com.'
+                        ] }
+                    ]
+                },
+                it: {
+                    pageTitle: 'Informativa sulla Privacy e Cancellazione — Finsay',
+                    navHome: 'Home (Finsay)',
+                    navPrivacy: 'Privacy',
+                    navTerms: 'Termini di Servizio',
+                    navDelete: 'Elimina Account',
+                    heading: 'Informativa sulla Privacy e Cancellazione dei Dati',
+                    updatedLabel: 'Aggiornato:',
+                    updatedDate: 'Novembre 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). Tutti i diritti riservati.',
+                    sections: [
+                        { h: '1. Ambito e Titolare del trattamento', p: ['La presente Informativa sulla Privacy e Cancellazione spiega come Finsay (finsayapp.com, pacchetto Android com.kynigos.oikonomos) raccoglie, tratta, conserva, protegge ed elimina i tuoi dati personali e finanziari. È conforme al GDPR UE (2016/679) e alle leggi nazionali degli Stati membri (inclusi Codice Privacy italiano, Spagna LOPDGDD, Francia, Germania BDSG, Portogallo, Paesi Bassi, Polonia, Romania e Grecia), UK GDPR, legge svizzera LPD (FADP), leggi federali e statali USA (CCPA/CPRA, VCDPA, CPA, CTDPA, UCPA, TDPSA), LGPD del Brasile (Legge 13.709/2018), PIPEDA e Legge 25 del Québec (Canada), leggi di America Latina, Australia, Nuova Zelanda e Norme Google Play. Contatto Titolare / DPO: support@finsayapp.com.'] },
+                        { h: '2. Categorie di dati raccolti e isolamento del profilo', ul: [
+                            'Dati di account e autenticazione: nome, indirizzo email, identificativo univoco (UID) e foto profilo tramite Google Sign-In (Android Credential Manager) o Email/Password con Firebase Authentication.',
+                            'Profilo privato (esclusivo del proprietario): campi facoltativi come telefono, data di nascita, professione e città sono isolati in un sottodocumento privato (/users/{uid}/private/profile) accessibile solo dal tuo account autenticato e mai visibile ad altri utenti.',
+                            'Registrazioni finanziarie e budget: importi, titoli/descrizioni, categorie, date, metodi di pagamento, valuta del registro, entrate, budget mensili, spese ricorrenti, obiettivi di risparmio e ripartizioni inseriti volontariamente.',
+                            'Registri condivisi: nickname dei membri, ruoli (Creatore, Editor, Registratore), link condivisi e cronologia delle modifiche visibile solo ai membri autorizzati.',
+                            'Preferenze locali: lingua selezionata (tra 10 lingue supportate), tema, promemoria e memoria locale dei commercianti.',
+                            'Nessuna profilazione automatizzata: Finsay non effettua valutazioni del merito creditizio né decisioni automatizzate con effetti giuridici.'
+                        ] },
+                        { h: '3. Lettore notifiche bancarie e wallet (Facoltativo, 100% locale)',
+                          callout: 'Informativa in evidenza (Prominent Disclosure): il lettore automatico di notifiche bancarie (Android NotificationListenerService) è disattivato per impostazione predefinita e funziona al 100% localmente sul dispositivo.',
+                          ul: [
+                            'Attivazione strettamente volontaria: si attiva SOLO dopo aver letto l\'informativa in app e concesso manualmente l\'accesso alle notifiche nelle Impostazioni Android.',
+                            'Filtro rigoroso ed elaborazione locale: Finsay filtra solo app bancarie e portafogli digitali riconosciuti nel mondo (ignorando messaggi personali, chat, SMS, email e codici OTP/2FA). Commerciante/mittente e importo vengono estratti al 100% localmente in memoria.',
+                            'Zero trasmissioni e salvataggio esplicito: il testo grezzo delle notifiche non viene MAI caricato sui server di Finsay né condiviso con terzi. Crea solo una bozza locale, sincronizzata nel cloud SOLO se tocchi Salva/Conferma.',
+                            'Nessuna credenziale bancaria / No Open Banking: Finsay non richiede né raccoglie mai credenziali bancarie, password, numeri di carta, PIN o token Open Banking / PSD2 / Open Finance.',
+                            'Revoca: puoi disattivare la funzione in qualsiasi momento dalle Impostazioni dell\'app o di Android.'
+                        ] },
+                        { h: '4. Fotocamera, OCR scontrini, QR fiscali e inserimento vocale', ul: [
+                            'Fotocamera (CAMERA) e Android Photo Picker: usati solo quando scegli di scansionare uno scontrino o un QR. OCR e decodifica codici avvengono localmente sul dispositivo tramite Google ML Kit; le immagini non vengono caricate sui server di Finsay.',
+                            'Verifica QR fiscali regionali: quando scansioni un QR fiscale o di fatturazione elettronica supportato (ad es. portali ufficiali autorizzati come AADE ove applicabile), l\'app può eseguire una richiesta HTTPS in sola lettura esclusivamente verso domini ufficiali approvati per recuperare nome esercente, identificativo fiscale, data e totale.',
+                            'Inserimento vocale multilingue (RECORD_AUDIO): usato solo toccando il pulsante Voce tramite il servizio nativo SpeechRecognizer di Android nella tua lingua. Finsay non registra, salva né carica file audio.'
+                        ] },
+                        { h: '5. Blocco biometrico, memoria locale e funzioni del dispositivo', ul: [
+                            'Blocco biometrico e PIN facoltativo: usa Android BiometricPrompt gestito esclusivamente dall\'hardware sicuro del sistema operativo. Finsay non accede, raccoglie né trasmette mai dati o template biometrici (conforme a GDPR Art. 9, LGPD Art. 11, Legge 25 del Québec e leggi BIPA/CUBI). L\'eventuale PIN a 4 cifre è salvato solo localmente come hash PBKDF2-HMAC-SHA256 con salt.',
+                            'Memoria intelligente commercianti: le correzioni di categoria per esercente/codice fiscale restano memorizzate solo localmente (SharedPreferences).',
+                            'Promemoria, widget, riquadro rapido e scorciatoie: le notifiche locali (POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, WAKE_LOCK, VIBRATE) gestiscono solo i tuoi promemoria e gli avvisi di bozze locali.'
+                        ] },
+                        { h: '6. Basi giuridiche (GDPR / LGPD / Global), zero annunci e nessuna vendita di dati', ul: [
+                            'Esecuzione del contratto (GDPR Art. 6(1)(b) / LGPD Art. 7(V)): fornitura di budget, tracciamento multivaluta, analisi, sincronizzazione cloud, registri condivisi ed esportazioni.',
+                            'Consenso (GDPR Art. 6(1)(a) / LGPD Art. 7(I) / PIPEDA & Legge 25 del Québec): accettazione dei presenti Termini e Informativa (versione e data salvate nel profilo privato) e funzioni facoltative (lettore bancario, fotocamera/OCR, voce e promemoria), revocabile in ogni momento.',
+                            'Legittimo interesse (GDPR Art. 6(1)(f) / LGPD Art. 7(IX)): sicurezza, prevenzione di accessi non autorizzati tramite Firebase Authentication e regole Zero-Trust Firestore, affidabilità del servizio.',
+                            'Zero pubblicità, nessun broker di dati e nessun invio a IA di terze parti: Finsay non mostra annunci, non vende né affitta dati personali, non li condivide per pubblicità comportamentale e non invia dati finanziari a servizi cloud AI/LLM di terze parti.'
+                        ] },
+                        { h: '7. Infrastruttura cloud, sicurezza, diagnostica e trasferimenti internazionali', ul: [
+                            'Archiviazione e sicurezza: i dati cloud risiedono su Google Cloud / Firebase Firestore con crittografia TLS in transito, AES-256 a riposo, Firebase Authentication e regole Zero-Trust.',
+                            'Trasferimenti internazionali: i trasferimenti fuori da SEE, Regno Unito, Svizzera, Brasile o Canada sono tutelati dalle Clausole Contrattuali Tipo UE (SCC), dall\'Addendum UK, dall\'Addendum svizzero LPD, dalle garanzie LGPD Art. 33 e dalla certificazione Data Privacy Framework di Google LLC.',
+                            'Google Play Services: gli acquisti Finsay Pro sono gestiti esclusivamente da Google Play Billing (non vediamo né conserviamo dati delle carte).',
+                            'Diagnostica crash e prestazioni: Firebase Crashlytics e Performance Monitoring raccolgono solo dati tecnici anonimi (modello, versione Android, stack trace, tempi di avvio), mai voci finanziarie, importi, email o identificativi personali.'
+                        ] },
+                        { h: '8. Conservazione, portabilità e politica di cancellazione dell\'account', ul: [
+                            'Conservazione: conserviamo i tuoi dati solo finché l\'account rimane attivo o finché non elimini singole voci o l\'intero account.',
+                            'Portabilità: puoi esportare spese, entrate, saldi e riepiloghi in Excel (.xls), PDF (.pdf) o CSV (.csv) in qualsiasi momento.',
+                            'Eliminazione immediata (in app e web): puoi eliminare definitivamente il tuo account da Menu (☰) → Il mio profilo → Elimina account o su https://finsayapp.com/delete-account.html (anche dopo aver disinstallato l\'app).',
+                            'Cosa viene eliminato vs conservato: l\'eliminazione cancella subito credenziali Firebase Auth, profilo privato, registri propri, spese, entrate, budget, promemoria, obiettivi e cache locali. Le voci inserite nel registro condiviso di un altro creatore possono restarvi salvo rimozione, mentre Google conserva i dati fiscali di fatturazione Google Play. I backup cifrati residui vengono eliminati automaticamente entro 30 giorni.',
+                            'Abbonamenti attivi: eliminare l\'account Finsay non annulla automaticamente un abbonamento Google Play ricorrente — annullalo nelle Impostazioni di Google Play.'
+                        ] },
+                        { h: '9. I tuoi diritti sulla privacy nel mondo', ul: [
+                            'UE/SEE, Regno Unito e Svizzera (GDPR / UK GDPR / LPD): diritto di accesso, rettifica, cancellazione, limitazione, portabilità, opposizione, revoca del consenso e reclamo all\'autorità garante nazionale (Garante per la protezione dei dati personali, AEPD, CNIL, BfDI, CNPD, AP, UODO, ANSPDCP, HDPA, UK ICO, FDPIC).',
+                            'Stati Uniti (CCPA/CPRA e leggi statali): diritto di accesso, cancellazione, rettifica, copia portabile, ricorso e non discriminazione. Finsay NON vende e NON condivide dati per pubblicità comportamentale.',
+                            'Brasile (LGPD — Legge 13.709/2018): conferma del trattamento, accesso, correzione, anonimizzazione/cancellazione, portabilità, revoca del consenso e reclamo all\'ANPD.',
+                            'Canada (PIPEDA & Legge 25 del Québec), America Latina (diritti ARCO Messico, Argentina, Colombia, Cile), Australia e Nuova Zelanda: accesso, rettifica, cancellazione, revoca del consenso, portabilità ove prevista e reclamo all\'autorità locale.',
+                            'Esercizio dei diritti: usa l\'app o scrivi a support@finsayapp.com; rispondiamo entro 15–30 giorni (sempre nel termine legale più breve del tuo paese).'
+                        ] },
+                        { h: '10. Privacy dei minori e aggiornamenti', ul: [
+                            'Minori: Finsay non è destinata a minori al di sotto dell\'età minima legale per il consenso digitale nel proprio paese (13 anni in USA/COPPA e UK; 14–16 anni in UE/SEE ai sensi dell\'Art. 8 GDPR — 14 in Italia — e Legge 25 del Québec; o sotto i 18 anni senza consenso genitoriale ove richiesto, es. LGPD Art. 14). Contatta support@finsayapp.com per la rimozione immediata.',
+                            'Aggiornamenti: possiamo aggiornare questa informativa per nuove funzioni o obblighi di legge, con avviso in app o su finsayapp.com.'
+                        ] }
+                    ]
+                },
+                pt: {
+                    pageTitle: 'Política de Privacidade e Eliminação de Dados — Finsay',
+                    navHome: 'Início (Finsay)',
+                    navPrivacy: 'Privacidade',
+                    navTerms: 'Termos de Serviço',
+                    navDelete: 'Eliminar Conta',
+                    heading: 'Política de Privacidade e Eliminação de Dados',
+                    updatedLabel: 'Atualizado:',
+                    updatedDate: 'Novembro 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). Todos os direitos reservados.',
+                    sections: [
+                        { h: '1. Âmbito e Responsável / Controlador de Dados', p: ['Esta Política de Privacidade e Eliminação de Dados explica como o Finsay (finsayapp.com, pacote Android com.kynigos.oikonomos) recolhe, trata, armazena, protege e elimina os seus dados pessoais e financeiros. Foi concebida para cumprir o RGPD da UE (2016/679) e leis nacionais dos Estados-Membros (incluindo Portugal Lei 58/2019, Espanha LOPDGDD, França, Alemanha, Itália, Países Baixos, Polónia, Roménia e Grécia), UK GDPR, lei suíça FADP, leis federais e estaduais dos EUA (CCPA/CPRA, VCDPA, CPA, CTDPA, UCPA, TDPSA), a LGPD do Brasil (Lei n.º 13.709/2018), PIPEDA e Lei 25 do Quebeque (Canadá), leis da América Latina, Austrália, Nova Zelândia e Políticas do Google Play. Contacto do Controlador / Encarregado (DPO): support@finsayapp.com.'] },
+                        { h: '2. Categorias de dados recolhidos e isolamento do perfil', ul: [
+                            'Dados de conta e autenticação: nome, endereço de e-mail, identificador único (UID) e foto de perfil via Google Sign-In (Android Credential Manager) ou E-mail/Palavra-passe através do Firebase Authentication.',
+                            'Perfil privado (exclusivo do titular): campos opcionais como telefone, data de nascimento, profissão e cidade ficam isolados num subdocumento privado (/users/{uid}/private/profile), legível e gravável exclusivamente pela sua conta autenticada — nunca expostos a outros utilizadores.',
+                            'Registos financeiros e orçamentos: montantes, títulos/descrições, categorias, datas, meios de pagamento, moeda do livro, receitas, orçamentos mensais, contas recorrentes, metas de poupança e divisões inseridos voluntariamente.',
+                            'Livros partilhados: alcunhas dos membros, funções (Criador, Editor, Registador), links de partilha e registo de atividade visível apenas a membros autorizados.',
+                            'Preferências locais: idioma selecionado (entre 10 idiomas suportados), tema, lembretes e memória local de comerciantes.',
+                            'Sem definição de perfis automatizada: o Finsay não realiza pontuação de crédito nem decisões automatizadas com efeitos jurídicos.'
+                        ] },
+                        { h: '3. Leitor de notificações bancárias e carteiras (Opcional, 100% local)',
+                          callout: 'Divulgação em destaque (Prominent Disclosure): o leitor automático de notificações bancárias (Android NotificationListenerService) está desativado por predefinição e funciona 100% localmente no seu dispositivo.',
+                          ul: [
+                            'Estritamente opcional (Opt-In): ativado APENAS depois de ler o nosso aviso na aplicação e conceder manualmente o Acesso a Notificações nas Definições do Android.',
+                            'Filtragem rigorosa e análise local: o Finsay filtra apenas aplicações bancárias e carteiras digitais reconhecidas mundialmente (ignorando mensagens pessoais, chats, SMS, e-mails e códigos OTP/2FA). Comerciante/remetente e valor são processados 100% localmente na memória do dispositivo.',
+                            'Zero transmissão e gravação explícita: o texto bruto das notificações NUNCA é enviado para os servidores do Finsay nem partilhado com terceiros. Cria apenas um rascunho local, guardado na nuvem APENAS se tocar em Guardar/Confirmar.',
+                            'Sem credenciais bancárias / Sem Open Banking ou Open Finance: o Finsay nunca recolhe acessos bancários, senhas, números de cartão, PINs ou tokens PSD2 / Open Finance.',
+                            'Revogação: pode desativar esta funcionalidade a qualquer momento nas Definições da app ou do Android.'
+                        ] },
+                        { h: '4. Câmara, OCR de recibos, QR fiscal e entrada por voz', ul: [
+                            'Câmara (CAMERA) e Android Photo Picker: utilizados apenas quando opta por digitalizar um recibo ou código QR. O reconhecimento OCR e a leitura de QR decorrem localmente via Google ML Kit; as imagens não são carregadas para os servidores do Finsay.',
+                            'Verificação de QR fiscais regionais: ao digitalizar um QR fiscal ou de faturação eletrónica suportado (por exemplo, portais oficiais autorizados como AADE quando aplicável), a app pode realizar uma consulta HTTPS só de leitura estritamente para domínios oficiais autorizados para obter comerciante, NIF/identificação fiscal, data e total.',
+                            'Entrada por voz multilingue (RECORD_AUDIO): usada apenas ao tocar no botão Voz através do serviço nativo SpeechRecognizer do Android no idioma escolhido. O Finsay não grava, guarda nem carrega ficheiros de áudio.'
+                        ] },
+                        { h: '5. Bloqueio biométrico, memória local e funcionalidades do dispositivo', ul: [
+                            'Bloqueio biométrico e PIN opcional: usa o Android BiometricPrompt gerido exclusivamente pelo hardware seguro do sistema. O Finsay NUNCA acede, recolhe, armazena ou transmite dados ou modelos biométricos (em conformidade com RGPD Art. 9, LGPD Art. 11, Lei 25 do Quebeque e leis BIPA/CUBI). O PIN opcional de 4 dígitos é guardado apenas no dispositivo como hash PBKDF2-HMAC-SHA256 com salt.',
+                            'Memória inteligente de comerciantes: correções de categoria por comerciante/identificador fiscal ficam apenas localmente (SharedPreferences).',
+                            'Lembretes, widgets, mosaico rápido e atalhos: notificações locais (POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, WAKE_LOCK, VIBRATE) servem apenas para os seus lembretes e alertas de rascunhos locais.'
+                        ] },
+                        { h: '6. Bases legais (RGPD / LGPD / Global), zero anúncios e sem venda de dados', ul: [
+                            'Execução de contrato (RGPD Art. 6(1)(b) / LGPD Art. 7(V)): fornecimento de orçamentos, multimoeda, análises, sincronização na nuvem, livros partilhados e exportações.',
+                            'Consentimento (RGPD Art. 6(1)(a) / LGPD Art. 7(I) / PIPEDA & Lei 25 do Quebeque): aceitação obrigatória destes Termos e Política (versão e data registadas no seu perfil privado) e funcionalidades opcionais (leitor bancário, câmara/OCR, voz e lembretes), revogável a qualquer momento.',
+                            'Interesse legítimo (RGPD Art. 6(1)(f) / LGPD Art. 7(IX)): segurança, prevenção de acessos não autorizados via Firebase Authentication e regras Zero-Trust Firestore, e fiabilidade do serviço.',
+                            'Zero anúncios, sem corretores de dados e sem envio para IA de terceiros: o Finsay não exibe anúncios, NÃO vende nem aluga dados pessoais, NÃO os partilha para publicidade comportamental e NÃO envia dados financeiros para serviços cloud de IA/LLM externos.'
+                        ] },
+                        { h: '7. Infraestrutura na nuvem, segurança, diagnósticos e transferências internacionais', ul: [
+                            'Armazenamento e segurança: dados na nuvem alojados em Google Cloud / Firebase Firestore com encriptação TLS em trânsito, AES-256 em repouso, Firebase Authentication e regras Zero-Trust.',
+                            'Transferências internacionais: transferências fora do EEE, Reino Unido, Suíça, Brasil ou Canadá são protegidas pelas Cláusulas Contratuais-Tipo da UE (SCCs), Adenda do Reino Unido, Adenda suíça FADP, salvaguardas da LGPD Art. 33 e certificação Data Privacy Framework da Google LLC.',
+                            'Google Play Services: compras do Finsay Pro são processadas exclusivamente via Google Play Billing (nunca vemos nem guardamos dados de cartão).',
+                            'Diagnósticos de falhas e desempenho: Firebase Crashlytics e Performance Monitoring recolhem apenas dados técnicos anónimos (modelo, versão Android, stack traces, tempos de arranque), nunca registos financeiros, valores, e-mails ou identificadores pessoais.'
+                        ] },
+                        { h: '8. Retenção, portabilidade e política de eliminação de conta', ul: [
+                            'Retenção: mantemos os seus dados apenas enquanto a sua conta estiver ativa ou até eliminar registos específicos ou a conta inteira.',
+                            'Portabilidade: pode exportar despesas, receitas, saldos e acertos para Excel (.xls), PDF (.pdf) ou CSV (.csv) a qualquer momento.',
+                            'Eliminação imediata (na app e na web): pode eliminar permanentemente a sua conta em Menu (☰) → O Meu Perfil → Eliminar Conta ou em https://finsayapp.com/delete-account.html (mesmo depois de desinstalar a app).',
+                            'O que é eliminado vs. mantido: a eliminação apaga imediatamente credenciais Firebase Auth, perfil privado, livros próprios, despesas, receitas, orçamentos, lembretes, metas e caches locais. Registos adicionados a um livro partilhado de outro criador podem permanecer nesse livro, e a Google conserva comprovativos fiscais do Google Play. Cópias encriptadas residuais são purgadas automaticamente em até 30 dias.',
+                            'Subscrições ativas: eliminar a conta Finsay não cancela automaticamente uma subscrição recorrente do Google Play — cancele-a nas Definições do Google Play.'
+                        ] },
+                        { h: '9. Os seus direitos de privacidade em todo o mundo', ul: [
+                            'UE/EEE (Portugal), Reino Unido e Suíça (RGPD / UK GDPR / FADP): direito de acesso, retificação, apagamento, limitação, portabilidade, oposição, retirada do consentimento e reclamação junto da autoridade nacional (CNPD, AEPD, CNIL, BfDI, Garante, AP, UODO, ANSPDCP, HDPA, UK ICO, FDPIC).',
+                            'Brasil (LGPD — Lei n.º 13.709/2018): direito à confirmação da existência de tratamento, acesso, correção, anonimização/bloqueio/eliminação de dados desnecessários, portabilidade, informação sobre partilhas, revogação do consentimento e petição perante a ANPD.',
+                            'Estados Unidos (CCPA/CPRA e leis estaduais): direito de saber/aceder, eliminar, corrigir, obter cópia portátil, recorrer e não sofrer discriminação. O Finsay NÃO vende nem partilha dados para publicidade comportamental.',
+                            'Canadá (PIPEDA & Lei 25 do Quebeque), América Latina (direitos ARCO México, Argentina, Colômbia, Chile), Austrália e Nova Zelândia: acesso, correção, eliminação, revogação do consentimento, portabilidade quando aplicável e reclamação à autoridade local.',
+                            'Exercício de direitos: utilize a aplicação ou envie e-mail para support@finsayapp.com; respondemos em 15–30 dias (sempre dentro do prazo legal mais curto da sua jurisdição).'
+                        ] },
+                        { h: '10. Privacidade de menores e atualizações', ul: [
+                            'Menores: o Finsay não se destina a crianças abaixo da idade mínima legal de consentimento digital no seu país (13 anos nos EUA/COPPA, Reino Unido e Portugal; 14–16 anos noutros Estados-Membros da UE/EEE ao abrigo do Art. 8 do RGPD e Lei 25 do Quebeque; ou menores de 18 anos sem consentimento parental verificável quando exigido, como na LGPD Art. 14 do Brasil). Contacte support@finsayapp.com para eliminação imediata.',
+                            'Atualizações: podemos atualizar esta política para refletir novas funcionalidades ou requisitos legais, com aviso na app ou em finsayapp.com.'
+                        ] }
+                    ]
+                },
+                nl: {
+                    pageTitle: 'Privacy- en Gegevensverwijderingsbeleid — Finsay',
+                    navHome: 'Home (Finsay)',
+                    navPrivacy: 'Privacybeleid',
+                    navTerms: 'Gebruiksvoorwaarden',
+                    navDelete: 'Account verwijderen',
+                    heading: 'Privacy- en Gegevensverwijderingsbeleid',
+                    updatedLabel: 'Bijgewerkt:',
+                    updatedDate: 'November 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). Alle rechten voorbehouden.',
+                    sections: [
+                        { h: '1. Toepassingsgebied & Verwerkingsverantwoordelijke', p: ['Dit Privacy- en Gegevensverwijderingsbeleid legt uit hoe Finsay (finsayapp.com, Android-pakket com.kynigos.oikonomos) uw persoons- en financiële gegevens verzamelt, verwerkt, opslaat, beveiligt en verwijdert. Het is ontworpen conform de EU-AVG/GDPR (2016/679) en nationale wetgeving van lidstaten (waaronder Nederland UAVG, België, Spanje LOPDGDD, Frankrijk, Duitsland BDSG, Italië, Portugal, Polen, Roemenië en Griekenland), UK GDPR, Zwitserse FADP, Amerikaanse federale en staatswetten (CCPA/CPRA, VCDPA, CPA, CTDPA, UCPA, TDPSA), Braziliaanse LGPD (Wet 13.709/2018), Canadese PIPEDA & Quebec Law 25, wetten in Latijns-Amerika, Australië, Nieuw-Zeeland en Google Play-beleid. Contact Verwerkingsverantwoordelijke / DPO: support@finsayapp.com.'] },
+                        { h: '2. Categorieën verzamelde gegevens & Profielisolatie', ul: [
+                            'Account- en authenticatiegegevens: naam, e-mailadres, unieke gebruikers-ID (UID) en profielfoto via Google Sign-In (Android Credential Manager) of e-mail/wachtwoord via Firebase Authentication.',
+                            'Privéprofielgegevens (alleen voor eigenaar): optionele velden zoals telefoonnummer, geboortedatum, beroep en woonplaats staan geïsoleerd in een privé-subdocument (/users/{uid}/private/profile) dat uitsluitend voor uw geverifieerde account lees- en schrijfbaar is — nooit zichtbaar voor andere gebruikers.',
+                            'Financiële en budgetgegevens: vrijwillig geregistreerde bedragen, omschrijvingen, categorieën, data, betaalbronnen, gekozen valuta, inkomsten, maandbudgetten, terugkerende rekeningen, spaardoelen en verdelingen.',
+                            'Gedeelde huishoudboeken: bijnamen van leden, rollen (Maker, Bewerker, Invoerder), deellinks en een activiteitenlogboek dat alleen zichtbaar is voor bevoegde leden.',
+                            'Lokale voorkeuren: gekozen app-taal (uit 10 ondersteunde talen), thema, herinneringen en lokaal winkel-categoriegeheugen.',
+                            'Geen geautomatiseerde profilering: Finsay voert geen kredietscoring of geautomatiseerde besluitvorming met rechtsgevolgen uit.'
+                        ] },
+                        { h: '3. Bank- & Wallet-meldingslezer (Optioneel, 100% op het apparaat)',
+                          callout: 'Belangrijke melding (Prominent Disclosure): de optionele automatische bankmeldingslezer (Android NotificationListenerService) staat standaard uit en werkt 100% lokaal op uw apparaat.',
+                          ul: [
+                            'Strikt opt-in: wordt PAS geactiveerd nadat u onze in-app melding hebt gelezen en handmatig Meldingstoegang hebt verleend in de Android-systeeminstellingen.',
+                            'Strikte filtering & lokale analyse: Finsay filtert uitsluitend herkende bankapps en digitale wallets wereldwijd (negeert persoonlijke berichten, chats, sms, e-mails en OTP/2FA-codes). Winkel/afzender en bedrag worden 100% lokaal in het geheugen uitgelezen.',
+                            'Geen verzending & expliciet opslaan: ruwe meldingstekst wordt NOOIT geüpload naar Finsay-servers of gedeeld met derden. Er wordt alleen een lokaal concept gemaakt; pas wanneer u op Opslaan/Bevestigen tikt wordt een boeking opgeslagen en gesynchroniseerd.',
+                            'Geen bankinloggegevens / geen Open Banking: Finsay verzamelt nooit bankwachtwoorden, kaartnummers, pincodes of Open Banking / PSD2 / Open Finance-tokens.',
+                            'Intrekken: u kunt deze functie altijd uitschakelen in de app- of Android-instellingen.'
+                        ] },
+                        { h: '4. Camera, bon-OCR, fiscale QR & spraakinvoer', ul: [
+                            'Camera (CAMERA) & Android Photo Picker: alleen gebruikt wanneer u een kassabon of QR-code scant. OCR-tekstherkenning en QR-decodering verlopen lokaal via Google ML Kit; bonfoto\'s worden niet naar Finsay-servers geüpload.',
+                            'Regionale fiscale / e-factuur QR-controle: bij het scannen van een ondersteunde regionale fiscale QR-code (bijv. officiële belastingportalen zoals AADE waar van toepassing) kan de app een directe alleen-lezen HTTPS-aanvraag sturen naar strikt goedgekeurde officiële domeinen om handelaar, fiscaal nummer, datum en totaalbedrag op te halen.',
+                            'Meertalige spraakinvoer (RECORD_AUDIO): alleen gebruikt wanneer u op de Spraakknop tikt via Androids eigen SpeechRecognizer in uw gekozen taal. Finsay neemt geen audiobestanden op en slaat of uploadt ze niet.'
+                        ] },
+                        { h: '5. Biometrische app-vergrendeling, lokaal geheugen & apparaatfuncties', ul: [
+                            'Optionele biometrische & pincode-vergrendeling: vingerafdruk-/gezichtsherkenning gebruikt Android BiometricPrompt via de beveiligde OS-hardware. Finsay heeft NOOIT toegang tot biometrische gegevens of sjablonen (conform AVG Art. 9, LGPD Art. 11, Quebec Law 25, BIPA/CUBI). Een optionele 4-cijferige pincode wordt uitsluitend lokaal opgeslagen als gezouten PBKDF2-HMAC-SHA256-hash.',
+                            'Slim winkelgeheugen: categoriecorrecties per handelaar/fiscaal nummer blijven lokaal op het apparaat (SharedPreferences).',
+                            'Herinneringen, widgets, snelle tegel & snelkoppelingen: lokale meldingen (POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, WAKE_LOCK, VIBRATE) tonen alleen uw eigen herinneringen en lokale conceptmeldingen.'
+                        ] },
+                        { h: '6. Rechtsgrondslagen (AVG / LGPD / Globaal), geen advertenties & geen verkoop', ul: [
+                            'Uitvoering van overeenkomst (AVG Art. 6(1)(b) / LGPD Art. 7(V)): leveren van budgetbeheer, meerdere valuta, analyses, cloudsynchronisatie, gedeelde boeken en exports.',
+                            'Toestemming (AVG Art. 6(1)(a) / LGPD Art. 7(I) / PIPEDA & Quebec Law 25): aanvaarding van deze Voorwaarden en Beleid (versie en tijdstip vastgelegd in uw privéprofiel) en optionele functies (banklezer, camera/OCR, spraak en herinneringen), altijd intrekbaar.',
+                            'Gerechtvaardigd belang (AVG Art. 6(1)(f) / LGPD Art. 7(IX)): beveiliging, voorkomen van ongeoorloofde toegang via Firebase Authentication en Zero-Trust Firestore-regels, en betrouwbaarheid.',
+                            'Geen advertenties, geen datahandelaren & geen externe AI-uploads: Finsay toont geen advertenties, verkoopt of verhuurt geen persoonsgegevens, deelt ze niet voor gedragsgerichte advertenties en stuurt uw financiële gegevens niet naar externe cloud-AI/LLM-diensten.'
+                        ] },
+                        { h: '7. Cloudinfrastructuur, beveiliging, diagnostiek & internationale doorgifte', ul: [
+                            'Opslag & beveiliging: cloudgegevens staan op Google Cloud / Firebase Firestore met TLS-versleuteling tijdens verzending, AES-256 bij opslag, Firebase Authentication en Zero-Trust-beveiligingsregels.',
+                            'Internationale doorgifte: doorgiften buiten de EER, VK, Zwitserland, Brazilië of Canada worden beschermd door EU-standaardcontractbepalingen (SCC\'s), het UK-addendum, het Zwitserse FADP-addendum, LGPD Art. 33 en Google LLC\'s Data Privacy Framework-certificering.',
+                            'Google Play Services: Finsay Pro-aankopen verlopen uitsluitend via Google Play Billing (wij zien of bewaren nooit betaalkaartgegevens).',
+                            'Crash- & prestatiediagnostiek: Firebase Crashlytics en Performance Monitoring verzamelen alleen anonieme technische gegevens (toestelmodel, Android-versie, stacktraces, opstarttijden) — nooit financiële boekingen, bedragen, e-mails of persoonlijke gegevens.'
+                        ] },
+                        { h: '8. Bewaartermijn, overdraagbaarheid & accountverwijderingsbeleid', ul: [
+                            'Bewaartermijn: we bewaren uw gegevens alleen zolang uw account actief is of totdat u items of uw account verwijdert.',
+                            'Gegevensoverdraagbaarheid: u kunt uitgaven, inkomsten, saldi en afrekeningen altijd lokaal exporteren naar Excel (.xls), PDF (.pdf) of CSV (.csv).',
+                            'Directe zelfbedieningsverwijdering (in-app & web): u kunt uw account op elk moment definitief verwijderen via Menu (☰) → Mijn profiel → Account verwijderen of via https://finsayapp.com/delete-account.html (ook als u de app hebt verwijderd).',
+                            'Wat wordt verwijderd vs. bewaard: accountverwijdering wist onmiddellijk Firebase Auth-gegevens, privéprofiel, eigen boeken, uitgaven, inkomsten, budgetten, herinneringen, spaardoelen en lokale caches. Boekingen in een gedeeld boek van een andere maker kunnen daar blijven staan, en Google bewaart Google Play-aankoopgegevens volgens belastingwetgeving. Versleutelde infrastructuurback-ups worden automatisch binnen maximaal 30 dagen gewist.',
+                            'Actieve abonnementen: het verwijderen van uw Finsay-account zegt een doorlopend Google Play-abonnement niet automatisch op — annuleer actieve abonnementen in de Google Play-instellingen.'
+                        ] },
+                        { h: '9. Uw privacyrechten wereldwijd', ul: [
+                            'EU/EER (Nederland/België), VK & Zwitserland (AVG / UK GDPR / FADP): recht op inzage, rectificatie, wissing, beperking, overdraagbaarheid, bezwaar, intrekken van toestemming en klacht bij uw toezichthouder (Autoriteit Persoonsgegevens AP, GBA België, AEPD, CNIL, BfDI, Garante, CNPD, UODO, ANSPDCP, HDPA, UK ICO, FDPIC).',
+                            'Verenigde Staten (CCPA/CPRA & staatswetten): recht op inzage, verwijdering, correctie, draagbare kopie, beroep en gelijke behandeling. Finsay verkoopt GEEN persoonsgegevens en deelt ze NIET voor gedragsgerichte advertenties.',
+                            'Brazilië (LGPD — Wet 13.709/2018): bevestiging van verwerking, inzage, correctie, anonimisering/verwijdering, overdraagbaarheid, intrekken van toestemming en klacht bij de ANPD.',
+                            'Canada (PIPEDA & Quebec Law 25), Latijns-Amerika (ARCO-rechten Mexico, Argentinië, Colombia, Chili), Australië & Nieuw-Zeeland: inzage, correctie, verwijdering, intrekking van toestemming en klacht bij de lokale toezichthouder.',
+                            'Rechten uitoefenen: gebruik de app of mail support@finsayapp.com; wij reageren binnen 15–30 dagen (altijd binnen de kortere wettelijke termijn van uw land).'
+                        ] },
+                        { h: '10. Privacy van kinderen & wijzigingen', ul: [
+                            'Kinderen: Finsay is niet gericht op kinderen onder de wettelijke minimumleeftijd voor digitale toestemming in hun land (13 jaar in VS/COPPA, VK en België; 14–16 jaar in de EU/EER op grond van AVG Art. 8 — 16 in Nederland — en Quebec Law 25; of jonger dan 18 zonder ouderlijke toestemming waar vereist, zoals LGPD Art. 14). Mail support@finsayapp.com voor directe verwijdering.',
+                            'Updates: we kunnen dit beleid bijwerken bij nieuwe functies of wettelijke eisen, met melding in de app of op finsayapp.com.'
+                        ] }
+                    ]
+                },
+                pl: {
+                    pageTitle: 'Polityka Prywatności i Usuwania Danych — Finsay',
+                    navHome: 'Strona główna (Finsay)',
+                    navPrivacy: 'Prywatność',
+                    navTerms: 'Regulamin',
+                    navDelete: 'Usuń konto',
+                    heading: 'Polityka Prywatności i Usuwania Danych',
+                    updatedLabel: 'Aktualizacja:',
+                    updatedDate: 'Listopad 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). Wszelkie prawa zastrzeżone.',
+                    sections: [
+                        { h: '1. Zakres i Administrator Danych', p: ['Niniejsza Polityka Prywatności i Usuwania Danych wyjaśnia, w jaki sposób Finsay (finsayapp.com, pakiet Android com.kynigos.oikonomos) zbiera, przetwarza, przechowuje, chroni i usuwa Twoje dane osobowe oraz finansowe. Jest zgodna z RODO/GDPR UE (2016/679) oraz przepisami krajowymi państw członkowskich (w tym polską ustawą o ochronie danych osobowych / UODO, Hiszpania LOPDGDD, Francja, Niemcy BDSG, Włochy, Portugalia, Holandia, Rumunia i Grecja), UK GDPR, szwajcarską FADP, amerykańskimi przepisami federalnymi i stanowymi (CCPA/CPRA, VCDPA, CPA, CTDPA, UCPA, TDPSA), brazylijską LGPD (Ustawa 13.709/2018), kanadyjskimi PIPEDA i Quebec Law 25, przepisami Ameryki Łacińskiej, Australii, Nowej Zelandii oraz Zasadami Google Play. Kontakt z Administratorem / IOD: support@finsayapp.com.'] },
+                        { h: '2. Kategorie zbieranych danych i izolacja profilu', ul: [
+                            'Dane konta i uwierzytelniania: imię, adres e-mail, unikalny identyfikator użytkownika (UID) i zdjęcie profilowe uzyskane przez Google Sign-In (Android Credential Manager) lub E-mail/Hasło w Firebase Authentication.',
+                            'Prywatne dane profilu (wyłącznie dla właściciela): opcjonalne pola (telefon, data urodzenia, zawód, miasto) są odizolowane w prywatnym poddokumencie (/users/{uid}/private/profile) dostępnym wyłącznie dla Twojego zalogowanego konta — nigdy nie są udostępniane innym użytkownikom.',
+                            'Zapisy finansowe i budżetowe: dobrowolnie wprowadzone kwoty, tytuły/opisy, kategorie, daty, źródła płatności, waluta księgi, przychody, budżety miesięczne, rachunki cykliczne, cele oszczędnościowe i podziały kosztów.',
+                            'Wspólne budżety domowe: pseudonimy członków, role (Twórca, Edytor, Rejestrator), linki udostępniania i dziennik aktywności widoczny tylko dla uprawnionych członków.',
+                            'Ustawienia lokalne: wybrany język aplikacji (spośród 10 obsługiwanych), motyw, harmonogram przypomnień i lokalna pamięć kategorii sprzedawców.',
+                            'Brak automatycznego profilowania: Finsay nie wykonuje scoringu kredytowego ani zautomatyzowanego podejmowania decyzji wywołujących skutki prawne.'
+                        ] },
+                        { h: '3. Czytnik powiadomień bankowych i portfeli (Opcjonalny, 100% lokalnie)',
+                          callout: 'Ważna informacja (Prominent Disclosure): opcjonalny automatyczny czytnik powiadomień bankowych (Android NotificationListenerService) jest domyślnie całkowicie wyłączony i działa w 100% lokalnie na urządzeniu.',
+                          ul: [
+                            'Wyłącznie za świadomą zgodą (Opt-In): uruchamiany DOPIERO po zapoznaniu się z komunikatem w aplikacji i ręcznym przyznaniu dostępu do powiadomień w Ustawieniach Androida.',
+                            'Ścisłe filtrowanie i analiza lokalna: Finsay filtruje wyłącznie rozpoznane aplikacje bankowe i portfele cyfrowe z całego świata (ignoruje wiadomości prywatne, czaty, SMS-y, e-maile oraz kody OTP/2FA). Nazwa sprzedawcy/nadawcy i kwota są przetwarzane w 100% lokalnie w pamięci urządzenia.',
+                            'Zero przesyłania i jawny zapis: surowa treść powiadomień NIGDY nie jest wysyłana na serwery Finsay ani udostępniana osobom trzecim. Tworzony jest tylko lokalny szkic; zapis i synchronizacja w chmurze następują WYŁĄCZNIE po kliknięciu Zapisz/Potwierdź.',
+                            'Brak danych logowania do banku / brak Open Banking: Finsay nigdy nie zbiera loginów bankowych, haseł, numerów kart, kodów PIN ani tokenów Open Banking / PSD2 / Open Finance.',
+                            'Cofnięcie zgody: funkcję można wyłączyć w dowolnym momencie w Ustawieniach aplikacji lub Androida.'
+                        ] },
+                        { h: '4. Aparat, OCR paragonów, kody QR fiskalne i głos', ul: [
+                            'Aparat (CAMERA) i Android Photo Picker: używane wyłącznie podczas skanowania paragonu lub kodu QR. Rozpoznawanie tekstu OCR i dekodowanie kodów odbywa się lokalnie przez Google ML Kit; zdjęcia paragonów nie są przesyłane na serwery Finsay.',
+                            'Weryfikacja regionalnych kodów QR fiskalnych: podczas skanowania obsługiwanego regionalnego kodu QR fiskalnego lub e-faktury (np. zatwierdzonych oficjalnych portali podatkowych takich jak AADE tam, gdzie mają zastosowanie) aplikacja może wykonać bezpośrednie zapytanie HTTPS tylko do odczytu wyłącznie do dozwolonych oficjalnych domen w celu pobrania nazwy sprzedawcy, NIP/ID, daty i kwoty.',
+                            'Wielojęzyczne wprowadzanie głosowe (RECORD_AUDIO): używane tylko po naciśnięciu przycisku Głos za pośrednictwem natywnej usługi Android SpeechRecognizer w wybranym języku. Finsay nie nagrywa, nie zapisuje ani nie przesyła plików audio.'
+                        ] },
+                        { h: '5. Blokada biometryczna, pamięć lokalna i funkcje urządzenia', ul: [
+                            'Opcjonalna blokada biometryczna i PIN: odcisk palca/rozpoznawanie twarzy korzysta z Android BiometricPrompt obsługiwanego wyłącznie przez bezpieczny sprzęt systemu. Finsay NIGDY nie uzyskuje dostępu, nie zbiera ani nie przesyła danych biometrycznych (zgodnie z RODO Art. 9, LGPD Art. 11, Quebec Law 25, BIPA/CUBI). Opcjonalny 4-cyfrowy PIN jest przechowywany wyłącznie lokalnie jako solony hash PBKDF2-HMAC-SHA256.',
+                            'Inteligentna pamięć kategorii sprzedawców: poprawki kategorii dla sprzedawców/identyfikatorów podatkowych pozostają wyłącznie lokalnie na urządzeniu (SharedPreferences).',
+                            'Przypomnienia, widżety, kafelek i skróty: lokalne powiadomienia (POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, WAKE_LOCK, VIBRATE) dostarczają wyłącznie skonfigurowane przez Ciebie przypomnienia i powiadomienia o szkicach.'
+                        ] },
+                        { h: '6. Podstawy prawne (RODO / LGPD / Globalne), brak reklam i sprzedaży danych', ul: [
+                            'Wykonanie umowy (RODO Art. 6(1)(b) / LGPD Art. 7(V)): świadczenie usług budżetowania, wielu walut, analiz, synchronizacji w chmurze, wspólnych ksiąg i eksportów.',
+                            'Zgoda (RODO Art. 6(1)(a) / LGPD Art. 7(I) / PIPEDA & Quebec Law 25): obowiązkowa akceptacja Regulaminu i Polityki (wersja i data zapisane w prywatnym profilu) oraz opcjonalne funkcje (czytnik bankowy, aparat/OCR, głos, przypomnienia), możliwa do wycofania w dowolnym momencie.',
+                            'Prawnie uzasadniony interes (RODO Art. 6(1)(f) / LGPD Art. 7(IX)): bezpieczeństwo, ochrona przed nieautoryzowanym dostępem przez Firebase Authentication i reguły Zero-Trust Firestore oraz niezawodność usługi.',
+                            'Zero reklam, brak brokerów danych i brak przesyłania do zewnętrznego AI: Finsay nie wyświetla reklam, NIE sprzedaje ani nie wynajmuje danych osobowych, NIE udostępnia ich do reklamy behawioralnej i NIE przesyła danych finansowych do zewnętrznych usług chmurowych AI/LLM.'
+                        ] },
+                        { h: '7. Infrastruktura chmurowa, bezpieczeństwo, diagnostyka i transfery międzynarodowe', ul: [
+                            'Przechowywanie i bezpieczeństwo: dane w chmurze są hostowane w Google Cloud / Firebase Firestore z szyfrowaniem TLS w tranzycie, AES-256 w spoczynku, Firebase Authentication i regułami Zero-Trust.',
+                            'Międzynarodowe przekazywanie danych: transfery poza EOG, UK, Szwajcarię, Brazylię czy Kanadę są zabezpieczone Standardowymi Klauzulami Umownymi UE (SCC), aneksem UK, szwajcarskim aneksem FADP, zabezpieczeniami LGPD Art. 33 oraz certyfikacją Data Privacy Framework firmy Google LLC.',
+                            'Google Play Services: zakupy Finsay Pro są przetwarzane wyłącznie przez Google Play Billing (nigdy nie widzimy ani nie przechowujemy danych kart płatniczych).',
+                            'Diagnostyka awarii i wydajności: Firebase Crashlytics i Performance Monitoring zbierają wyłącznie anonimowe dane techniczne (model urządzenia, wersja Androida, ślady stosu, czasy uruchamiania) — nigdy wpisów finansowych, kwot, e-maili ani identyfikatorów osobowych.'
+                        ] },
+                        { h: '8. Okres przechowywania, przenoszenie danych i usuwanie konta', ul: [
+                            'Przechowywanie: przechowujemy dane wyłącznie tak długo, jak Twoje konto pozostaje aktywne lub do czasu usunięcia wpisów bądź konta.',
+                            'Przenoszenie danych: w każdej chwili możesz lokalnie wyeksportować wydatki, przychody, salda i rozliczenia do Excela (.xls), PDF (.pdf) lub CSV (.csv).',
+                            'Natychmiastowe samodzielne usunięcie (w aplikacji i w sieci): możesz trwale usunąć konto w Menu (☰) → Mój profil → Usuń konto lub na stronie https://finsayapp.com/delete-account.html (nawet po odinstalowaniu aplikacji).',
+                            'Co jest usuwane, a co zachowywane: usunięcie konta natychmiast i trwale kasuje dane Firebase Auth, prywatny profil, własne księgi, wydatki, przychody, budżety, przypomnienia, cele i lokalną pamięć podręczną. Wpisy dodane do wspólnej księgi innego twórcy mogą pozostać jej częścią, a Google zachowuje zapisy rozliczeniowe Google Play zgodnie z prawem podatkowym. Szyfrowane kopie zapasowe infrastruktury są automatycznie usuwane w ciągu maksymalnie 30 dni.',
+                            'Aktywne subskrypcje: usunięcie konta Finsay nie anuluje automatycznie cyklicznej subskrypcji Google Play — anuluj ją w ustawieniach Google Play.'
+                        ] },
+                        { h: '9. Twoje prawa prywatności na świecie', ul: [
+                            'UE/EOG (Polska), UK i Szwajcaria (RODO / UK GDPR / FADP): prawo dostępu, sprostowania, usunięcia, ograniczenia przetwarzania, przenoszenia danych, sprzeciwu, wycofania zgody oraz wniesienia skargi do organu nadzorczego (Prezes UODO, AEPD, CNIL, BfDI, Garante, CNPD, AP, ANSPDCP, HDPA, UK ICO, FDPIC).',
+                            'Stany Zjednoczone (CCPA/CPRA i przepisy stanowe): prawo dostępu, usunięcia, poprawienia, uzyskania kopii, odwołania i niedyskryminacji. Finsay NIE sprzedaje ani NIE udostępnia danych do reklamy behawioralnej.',
+                            'Brazylia (LGPD — Ustawa 13.709/2018): potwierdzenie przetwarzania, dostęp, sprostowanie, anonimizacja/usunięcie, przenoszenie, cofnięcie zgody i skarga do ANPD.',
+                            'Kanada (PIPEDA & Quebec Law 25), Ameryka Łacińska (prawa ARCO Meksyk, Argentyna, Kolumbia, Chile), Australia i Nowa Zelandia: dostęp, korekta, usunięcie, cofnięcie zgody i skarga do lokalnego organu.',
+                            'Realizacja praw: skorzystaj z narzędzi w aplikacji lub napisz na support@finsayapp.com; odpowiadamy w ciągu 15–30 dni (zawsze w krótszym ustawowym terminie obowiązującym w Twoim kraju).'
+                        ] },
+                        { h: '10. Prywatność dzieci i aktualizacje polityki', ul: [
+                            'Ochrona dzieci: Finsay nie jest kierowany do dzieci poniżej ustawowego wieku zgody cyfrowej w danym kraju (13 lat w USA/COPPA i UK; 14–16 lat w państwach UE/EOG zgodnie z Art. 8 RODO — 16 lat w Polsce — i Quebec Law 25; lub poniżej 18 lat bez zgody rodzica tam, gdzie wymaga tego prawo, np. LGPD Art. 14). Napisz na support@finsayapp.com w celu natychmiastowego usunięcia.',
+                            'Aktualizacje: możemy aktualizować niniejszą Politykę wraz z nowymi funkcjami lub wymogami prawa, informując w aplikacji lub na finsayapp.com.'
+                        ] }
+                    ]
+                },
+                ro: {
+                    pageTitle: 'Politica de Confidențialitate și Ștergere a Datelor — Finsay',
+                    navHome: 'Acasă (Finsay)',
+                    navPrivacy: 'Confidențialitate',
+                    navTerms: 'Termeni de Utilizare',
+                    navDelete: 'Ștergere Cont',
+                    heading: 'Politica de Confidențialitate și Ștergere a Datelor',
+                    updatedLabel: 'Actualizat:',
+                    updatedDate: 'Noiembrie 2026',
+                    footRights: '© 2026 Finsay (finsayapp.com). Toate drepturile rezervate.',
+                    sections: [
+                        { h: '1. Domeniu de aplicare și Operator de date', p: ['Prezenta Politică de Confidențialitate și Ștergere explică modul în care Finsay (finsayapp.com, pachet Android com.kynigos.oikonomos) colectează, prelucrează, stochează, protejează și șterge datele tale personale și financiare. Este concepută în conformitate cu RGPD/GDPR al UE (2016/679) și legile naționale ale statelor membre (inclusiv România Legea 190/2018, Spania LOPDGDD, Franța, Germania BDSG, Italia, Portugalia, Țările de Jos, Polonia și Grecia), UK GDPR, legea elvețiană FADP, legile federale și statale ale SUA (CCPA/CPRA, VCDPA, CPA, CTDPA, UCPA, TDPSA), LGPD Brazilia (Legea 13.709/2018), PIPEDA și Legea 25 din Quebec (Canada), legile din America Latină, Australia, Noua Zeelandă și Politicile Google Play. Contact Operator / DPO: support@finsayapp.com.'] },
+                        { h: '2. Categorii de date colectate și izolarea profilului', ul: [
+                            'Date de cont și autentificare: nume, adresă de e-mail, identificator unic (UID) și fotografie de profil obținute prin Google Sign-In (Android Credential Manager) sau E-mail/Parolă prin Firebase Authentication.',
+                            'Profil privat (exclusiv pentru titular): câmpuri opționale (telefon, data nașterii, ocupație, oraș) sunt izolate într-un subdocument privat (/users/{uid}/private/profile), accesibil și editabil exclusiv de contul tău autentificat — niciodată expus altor utilizatori.',
+                            'Înregistrări financiare și buget: sume, titluri/descrieri, categorii, date, metode de plată, moneda registrului, venituri, bugete lunare, facturi recurente, obiective de economisire și împărțiri introduse voluntar.',
+                            'Registre partajate: poreclele membrilor, roluri (Creator, Editor, Operator), linkuri de partajare și un jurnal de activitate vizibil doar membrilor autorizați.',
+                            'Preferințe locale: limba selectată (dintre cele 10 limbi suportate), tema, mementourile și memoria locală a comercianților.',
+                            'Fără profilare automată: Finsay nu efectuează scoring de credit și nu ia decizii automatizate cu efecte juridice.'
+                        ] },
+                        { h: '3. Cititor notificări bancare și portofele (Opțional, 100% local)',
+                          callout: 'Informare vizibilă (Prominent Disclosure): cititorul automat de notificări bancare (Android NotificationListenerService) este dezactivat implicit și funcționează 100% local pe dispozitivul tău.',
+                          ul: [
+                            'Strict opțional (Opt-In): se activează DOAR după ce citești informarea din aplicație și acorzi manual Acces la Notificări în Setările Android.',
+                            'Filtrare strictă și analiză locală: Finsay filtrează exclusiv aplicații bancare și portofele digitale recunoscute la nivel global (ignorând mesaje personale, chat-uri, SMS-uri, e-mailuri și coduri OTP/2FA). Comerciantul/expeditorul și suma sunt procesate 100% local în memoria dispozitivului.',
+                            'Zero transmitere și salvare explicită: textul brut al notificărilor nu este NICIODATĂ încărcat pe serverele Finsay sau partajat cu terți. Se creează doar o ciornă locală; o înregistrare se salvează și sincronizează în cloud DOAR dacă apeși Salvează/Confirmă.',
+                            'Fără date bancare / Fără Open Banking: Finsay nu colectează niciodată parole bancare, numere de card, PIN-uri sau jetoane Open Banking / PSD2 / Open Finance.',
+                            'Revocare: poți dezactiva această funcție oricând din Setările aplicației sau Setările Android.'
+                        ] },
+                        { h: '4. Cameră, OCR bonuri, QR fiscal și introducere vocală', ul: [
+                            'Cameră (CAMERA) și Android Photo Picker: utilizate doar când alegi să scanezi un bon sau un cod QR. Recunoașterea OCR și decodarea QR rulează local prin Google ML Kit; imaginile bonurilor nu sunt încărcate pe serverele Finsay.',
+                            'Verificarea codurilor QR fiscale regionale: la scanarea unui cod QR fiscal sau de e-facturare regional suportat (de ex. portaluri fiscale oficiale aprobate precum AADE unde se aplică), aplicația poate efectua o cerere HTTPS doar pentru citire strict către domenii oficiale aprobate pentru a prelua comerciantul, codul fiscal, data și totalul.',
+                            'Introducere vocală multilingvă (RECORD_AUDIO): folosită doar când apeși butonul Voce, prin serviciul nativ Android SpeechRecognizer în limba aleasă. Finsay nu înregistrează, nu salvează și nu încarcă fișiere audio.'
+                        ] },
+                        { h: '5. Blocare biometrică, memorie locală și funcții ale dispozitivului', ul: [
+                            'Blocare biometrică și PIN opțional: amprenta/recunoașterea facială utilizează Android BiometricPrompt gestionat exclusiv de hardware-ul securizat al sistemului. Finsay nu accesează, nu colectează și nu transmite NICIODATĂ date sau șabloane biometrice (conform GDPR Art. 9, LGPD Art. 11, Quebec Law 25, BIPA/CUBI). PIN-ul opțional din 4 cifre este stocat strict local ca hash PBKDF2-HMAC-SHA256 cu salt.',
+                            'Memorie inteligentă a comercianților: corecțiile de categorie pe comerciant/cod fiscal rămân exclusiv local (SharedPreferences).',
+                            'Mementouri, widget-uri, dală rapidă și comenzi rapide: notificările locale (POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, WAKE_LOCK, VIBRATE) livrează doar mementourile tale și alertele de ciorne locale.'
+                        ] },
+                        { h: '6. Temeiuri legale (GDPR / LGPD / Global), zero reclame și fără vânzare de date', ul: [
+                            'Executarea contractului (GDPR Art. 6(1)(b) / LGPD Art. 7(V)): furnizarea bugetării, multi-valută, analize, sincronizare cloud, registre partajate și exporturi.',
+                            'Consimțământ (GDPR Art. 6(1)(a) / LGPD Art. 7(I) / PIPEDA & Quebec Law 25): acceptarea obligatorie a Termenilor și Politicii (versiunea și data salvate în profilul tău privat) și funcțiile opționale (cititor bancar, cameră/OCR, voce, mementouri), revocabil oricând.',
+                            'Interes legitim (GDPR Art. 6(1)(f) / LGPD Art. 7(IX)): securitate, prevenirea accesului neautorizat prin Firebase Authentication și reguli Zero-Trust Firestore, fiabilitatea serviciului.',
+                            'Zero reclame, fără brokeri de date și fără trimitere către AI terț: Finsay nu afișează reclame, NU vinde și NU închiriază date personale, NU le partajează pentru publicitate comportamentală și NU transmite datele tale financiare către servicii cloud AI/LLM terțe.'
+                        ] },
+                        { h: '7. Infrastructură cloud, securitate, diagnostic și transferuri internaționale', ul: [
+                            'Stocare și securitate: datele cloud sunt găzduite pe Google Cloud / Firebase Firestore cu criptare TLS în tranzit, AES-256 în repaus, Firebase Authentication și reguli de securitate Zero-Trust.',
+                            'Transferuri internaționale: transferurile în afara SEE, UK, Elveția, Brazilia sau Canada sunt protejate prin Clauzele Contractuale Standard UE (SCC), Actul adițional UK, Actul adițional elvețian FADP, garanțiile LGPD Art. 33 și certificarea Data Privacy Framework a Google LLC.',
+                            'Google Play Services: achizițiile Finsay Pro sunt procesate exclusiv prin Google Play Billing (nu vedem și nu stocăm datele cardurilor).',
+                            'Diagnostic erori și performanță: Firebase Crashlytics și Performance Monitoring colectează doar date tehnice anonime (model dispozitiv, versiune Android, stack traces, timpi de pornire) — niciodată înregistrări financiare, sume, e-mailuri sau identificatori personali.'
+                        ] },
+                        { h: '8. Păstrare, portabilitate și politica de ștergere a contului', ul: [
+                            'Păstrare: păstrăm datele doar cât timp contul tău este activ sau până când ștergi înregistrări specifice ori întregul cont.',
+                            'Portabilitatea datelor: poți exporta oricând cheltuieli, venituri, solduri și decontări local în Excel (.xls), PDF (.pdf) sau CSV (.csv).',
+                            'Ștergere imediată (în aplicație și pe web): îți poți șterge permanent contul din Meniu (☰) → Profilul meu → Șterge contul sau pe https://finsayapp.com/delete-account.html (chiar dacă ai dezinstalat aplicația).',
+                            'Ce se șterge vs. ce se păstrează: ștergerea contului elimină imediat și definitiv datele Firebase Auth, profilul privat, registrele proprii, cheltuielile, veniturile, bugetele, mementourile, obiectivele și cache-ul local. Intrările adăugate în registrul partajat al altui creator pot rămâne acolo, iar Google păstrează evidențele fiscale Google Play. Copiile de rezervă criptate reziduale sunt eliminate automat în cel mult 30 de zile.',
+                            'Abonamente active: ștergerea contului Finsay nu anulează automat un abonament recurent Google Play — anulează-l din Setările Google Play.'
+                        ] },
+                        { h: '9. Drepturile tale privind confidențialitatea la nivel mondial', ul: [
+                            'UE/SEE (România), UK și Elveția (GDPR / UK GDPR / FADP): drept de acces, rectificare, ștergere, restricționare, portabilitate, opoziție, retragerea consimțământului și plângere la autoritatea națională (ANSPDCP, AEPD, CNIL, BfDI, Garante, CNPD, AP, UODO, HDPA, UK ICO, FDPIC).',
+                            'Statele Unite (CCPA/CPRA și legi statale): drept de acces, ștergere, corectare, copie portabilă, apel și nediscriminare. Finsay NU vinde și NU partajează date pentru publicitate comportamentală.',
+                            'Brazilia (LGPD — Legea 13.709/2018): confirmarea prelucrării, acces, corectare, anonimizare/ștergere, portabilitate, revocarea consimțământului și petiție la ANPD.',
+                            'Canada (PIPEDA & Quebec Law 25), America Latină (drepturi ARCO Mexic, Argentina, Columbia, Chile), Australia și Noua Zeelandă: acces, rectificare, ștergere, retragerea consimțământului și plângere la autoritatea locală.',
+                            'Exercitarea drepturilor: folosește aplicația sau scrie la support@finsayapp.com; răspundem în 15–30 de zile (întotdeauna în termenul legal mai scurt din țara ta).'
+                        ] },
+                        { h: '10. Confidențialitatea minorilor și actualizări', ul: [
+                            'Protecția copiilor: Finsay nu se adresează copiilor sub vârsta legală de consimțământ digital din țara lor (13 ani în SUA/COPPA și UK; 14–16 ani în statele membre UE/SEE conform Art. 8 GDPR — 16 ani în România — și Quebec Law 25; sau sub 18 ani fără acord parental unde este cerut, ex. LGPD Art. 14). Contactează support@finsayapp.com pentru ștergere imediată.',
+                            'Actualizări: putem actualiza această politică pentru funcții noi sau cerințe legale, notificând în aplicație sau pe finsayapp.com.'
+                        ] }
+                    ]
+                }
+            };
+
+            function appendRichText(parent, text, lang) {
+                var tokenRegex = /(support@finsayapp\.com|https:\/\/finsayapp\.com\/delete-account\.html)/g;
+                var parts = text.split(tokenRegex);
+                for (var i = 0; i < parts.length; i++) {
+                    var part = parts[i];
+                    if (part === 'support@finsayapp.com') {
+                        var mail = document.createElement('a');
+                        mail.href = 'mailto:support@finsayapp.com';
+                        mail.textContent = part;
+                        parent.appendChild(mail);
+                    } else if (part === 'https://finsayapp.com/delete-account.html') {
+                        var del = document.createElement('a');
+                        del.href = '/delete-account.html?lang=' + encodeURIComponent(lang);
+                        del.textContent = part;
+                        parent.appendChild(del);
+                    } else if (part) {
+                        parent.appendChild(document.createTextNode(part));
+                    }
+                }
+            }
+
+            function appendLabeledItem(container, text, lang) {
+                var colonIdx = text.indexOf(':');
+                if (colonIdx > 0 && colonIdx < 95) {
+                    var strong = document.createElement('strong');
+                    strong.textContent = text.slice(0, colonIdx + 1);
+                    container.appendChild(strong);
+                    appendRichText(container, text.slice(colonIdx + 1), lang);
+                } else {
+                    appendRichText(container, text, lang);
+                }
+            }
+
+            function renderContent(t, lang) {
+                var root = document.getElementById('legalContent');
+                while (root.firstChild) root.removeChild(root.firstChild);
+
+                var h1 = document.createElement('h1');
+                h1.textContent = t.heading;
+                root.appendChild(h1);
+
+                var meta = document.createElement('p');
+                var metaStrong = document.createElement('strong');
+                metaStrong.textContent = t.updatedLabel + ' ';
+                meta.appendChild(metaStrong);
+                meta.appendChild(document.createTextNode(t.updatedDate));
+                root.appendChild(meta);
+
+                for (var i = 0; i < t.sections.length; i++) {
+                    var sec = t.sections[i];
+                    var h2 = document.createElement('h2');
+                    h2.textContent = sec.h;
+                    root.appendChild(h2);
+
+                    if (sec.callout) {
+                        var callout = document.createElement('div');
+                        callout.className = 'callout';
+                        appendLabeledItem(callout, sec.callout, lang);
+                        root.appendChild(callout);
+                    }
+                    if (sec.p) {
+                        for (var j = 0; j < sec.p.length; j++) {
+                            var p = document.createElement('p');
+                            appendRichText(p, sec.p[j], lang);
+                            root.appendChild(p);
+                        }
+                    }
+                    if (sec.ul) {
+                        var ul = document.createElement('ul');
+                        for (var k = 0; k < sec.ul.length; k++) {
+                            var li = document.createElement('li');
+                            appendLabeledItem(li, sec.ul[k], lang);
+                            ul.appendChild(li);
+                        }
+                        root.appendChild(ul);
+                    }
+                }
+            }
+
+            function detectLang() {
+                var params = new URLSearchParams(window.location.search);
+                var q = (params.get('lang') || '').toLowerCase().slice(0, 2);
+                if (SUPPORTED.indexOf(q) !== -1) return q;
+                try {
+                    var saved = (localStorage.getItem('finsay_lang') || '').toLowerCase().slice(0, 2);
+                    if (SUPPORTED.indexOf(saved) !== -1) return saved;
+                } catch (e) {}
+                var navLangs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || 'en'];
+                for (var i = 0; i < navLangs.length; i++) {
+                    var code = String(navLangs[i] || '').toLowerCase().slice(0, 2);
+                    if (SUPPORTED.indexOf(code) !== -1) return code;
+                }
+                return 'en';
+            }
+
+            function updateInternalLinks(lang) {
+                var links = document.querySelectorAll('a[data-internal-link]');
+                for (var i = 0; i < links.length; i++) {
+                    var base = links[i].getAttribute('data-internal-link');
+                    links[i].setAttribute('href', base + '?lang=' + encodeURIComponent(lang));
+                }
+            }
+
+            function applyLang(lang, pushUrl) {
+                if (SUPPORTED.indexOf(lang) === -1) lang = 'en';
+                var t = I18N[lang];
+                document.documentElement.lang = lang;
+                document.title = t.pageTitle;
+                document.getElementById('langSelect').value = lang;
+                document.getElementById('navHome').textContent = t.navHome;
+                document.getElementById('navPrivacy').textContent = t.navPrivacy;
+                document.getElementById('navTerms').textContent = t.navTerms;
+                document.getElementById('navDelete').textContent = t.navDelete;
+                document.getElementById('footRights').textContent = t.footRights;
+                renderContent(t, lang);
+                updateInternalLinks(lang);
+                try { localStorage.setItem('finsay_lang', lang); } catch (e) {}
+                if (pushUrl && window.history && window.history.replaceState) {
+                    var url = new URL(window.location.href);
+                    url.searchParams.set('lang', lang);
+                    window.history.replaceState({}, '', url.toString());
+                }
+            }
+
+            var select = document.getElementById('langSelect');
+            select.addEventListener('change', function () {
+                applyLang(select.value, true);
+            });
+            applyLang(detectLang(), false);
         })();
     </script>
 </body>

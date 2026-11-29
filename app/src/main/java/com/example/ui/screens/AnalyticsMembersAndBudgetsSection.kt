@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -13,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,8 +27,6 @@ import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -40,9 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,9 +49,16 @@ import com.example.data.entity.ExpenseCategory
 import com.example.data.entity.FamilyMember
 import com.example.data.entity.SavingsGoal
 import com.example.ui.components.CategoryIconHelper
+import com.example.ui.components.FinsayAmountText
+import com.example.ui.components.FinsayBadgePill
+import com.example.ui.components.FinsayBadgeTone
+import com.example.ui.components.FinsayCard
+import com.example.ui.components.FinsayCustomIcons
 import com.example.ui.components.FinsayMotion
-import com.example.ui.theme.Emerald100
-import com.example.ui.theme.Emerald700
+import com.example.ui.components.FinsaySegmentedControl
+import com.example.ui.theme.FinsayTextStyles
+import com.example.ui.theme.TABULAR_NUMBERS_FEATURE
+import com.example.ui.theme.finsayColors
 import com.example.util.AnalyticsSpecialFilter
 import com.example.util.HomeDrillDownRequest
 import com.example.util.LocalCurrencySymbol
@@ -78,131 +83,97 @@ internal fun AnalyticsMembersBreakdownCard(
     onChartTypeMembersChange: (Int) -> Unit,
     onDrillDownToHome: (HomeDrillDownRequest) -> Unit
 ) {
+    val colors = MaterialTheme.finsayColors
     val currencySymbol = LocalCurrencySymbol.current
-    Card(
+
+    FinsayCard(
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        contentPadding = PaddingValues(18.dp)
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-            AnalyticsSectionHeader(
-                icon = Icons.Default.Groups,
-                iconTint = Emerald700,
-                iconContainerColor = Emerald100,
-                title = Localization.breakdownByMember(lang),
-                trailing = {
-                    ChartTypeToggle(
-                        selectedType = chartTypeMembers,
-                        onSelectType = onChartTypeMembersChange,
-                        activeColor = Emerald700,
-                        appLanguage = appLanguage
-                    )
-                }
+        AnalyticsSectionHeader(
+            icon = FinsayCustomIcons.StatsMembers,
+            iconTint = colors.brand,
+            iconContainerColor = colors.brandSoft,
+            title = Localization.breakdownByMember(lang),
+            trailing = {
+                ChartTypeToggle(
+                    selectedType = chartTypeMembers,
+                    onSelectType = onChartTypeMembersChange,
+                    activeColor = colors.brand,
+                    appLanguage = appLanguage
+                )
+            }
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        val availableModes = if (hasFamilyWithKids) {
+            listOf(
+                0 to Localization.individualMode(lang),
+                1 to Localization.parentsMode(lang),
+                2 to Localization.kidsMode(lang),
+                3 to Localization.tr(lang, "Who Paid", "Ποιος Πλήρωσε")
             )
+        } else {
+            listOf(
+                0 to Localization.individualMode(lang),
+                3 to Localization.tr(lang, "Who Paid", "Ποιος Πλήρωσε")
+            )
+        }
 
-            Spacer(modifier = Modifier.height(12.dp))
+        val selectedTabIdx = availableModes.indexOfFirst { it.first == splitMode }.coerceAtLeast(0)
+        FinsaySegmentedControl(
+            options = availableModes.map { it.second },
+            selectedIndex = selectedTabIdx,
+            onSelect = { idx -> onSplitModeChange(availableModes[idx].first) },
+            activeContainerColor = colors.brand,
+            activeContentColor = Color.White,
+            itemTestTags = availableModes.map { "split_mode_tab_${it.first}" }
+        )
 
-            val availableModes = if (hasFamilyWithKids) {
-                listOf(
-                    0 to Localization.individualMode(lang),
-                    1 to Localization.parentsMode(lang),
-                    2 to Localization.kidsMode(lang),
-                    3 to Localization.tr(lang, "Who Paid", "Ποιος Πλήρωσε")
+        Spacer(modifier = Modifier.height(14.dp))
+
+        val triggerMemberBreakdownDrillDown: (FamilyMember) -> Unit = { member ->
+            val req = when (splitMode) {
+                3 -> HomeDrillDownRequest(
+                    periodKey = activeDrillDownPeriodKey,
+                    typeFilter = "EXPENSE",
+                    specialFilter = AnalyticsSpecialFilter(
+                        badgeLabel = "${Localization.tr(lang, "Paid by", "Πλήρωσε")}: ${member.name}",
+                        payerMemberId = member.id
+                    )
                 )
-            } else {
-                listOf(
-                    0 to Localization.individualMode(lang),
-                    3 to Localization.tr(lang, "Who Paid", "Ποιος Πλήρωσε")
+                2 -> HomeDrillDownRequest(
+                    periodKey = activeDrillDownPeriodKey,
+                    typeFilter = "EXPENSE",
+                    memberId = member.id,
+                    specialFilter = AnalyticsSpecialFilter(
+                        badgeLabel = member.name,
+                        exactMemberId = member.id
+                    )
+                )
+                else -> HomeDrillDownRequest(
+                    periodKey = activeDrillDownPeriodKey,
+                    typeFilter = "EXPENSE",
+                    memberId = member.id
                 )
             }
+            onDrillDownToHome(req)
+        }
 
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(modifier = Modifier.padding(3.dp)) {
-                    availableModes.forEach { (modeIndex, title) ->
-                        val isSelected = splitMode == modeIndex
-                        val bgColor by animateColorAsState(
-                            targetValue = if (isSelected) Emerald700 else Color.Transparent,
-                            animationSpec = tween(220),
-                            label = "split_tab_bg_$modeIndex"
-                        )
-                        val textColor by animateColorAsState(
-                            targetValue = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                            animationSpec = tween(220),
-                            label = "split_tab_text_$modeIndex"
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(11.dp),
-                            color = bgColor,
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { onSplitModeChange(modeIndex) }
-                                .testTag("split_mode_tab_$modeIndex")
-                        ) {
-                            Text(
-                                text = title,
-                                fontSize = 11.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = textColor,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 2.dp),
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            val triggerMemberBreakdownDrillDown: (FamilyMember) -> Unit = { member ->
-                val req = when (splitMode) {
-                    3 -> HomeDrillDownRequest(
-                        periodKey = activeDrillDownPeriodKey,
-                        typeFilter = "EXPENSE",
-                        specialFilter = AnalyticsSpecialFilter(
-                            badgeLabel = "${Localization.tr(lang, "Paid by", "Πλήρωσε")}: ${member.name}",
-                            payerMemberId = member.id
-                        )
-                    )
-                    2 -> HomeDrillDownRequest(
-                        periodKey = activeDrillDownPeriodKey,
-                        typeFilter = "EXPENSE",
-                        memberId = member.id,
-                        specialFilter = AnalyticsSpecialFilter(
-                            badgeLabel = member.name,
-                            exactMemberId = member.id
-                        )
-                    )
-                    else -> HomeDrillDownRequest(
-                        periodKey = activeDrillDownPeriodKey,
-                        typeFilter = "EXPENSE",
-                        memberId = member.id
-                    )
-                }
-                onDrillDownToHome(req)
-            }
-
-            if (displayedMembers.isEmpty()) {
-                Text(
-                    text = if (splitMode == 2) Localization.noKidsRegisteredHint(lang) else Localization.noMembersInCategoryHint(lang),
-                    fontSize = 12.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 12.dp)
-                )
-            } else {
-                AnimatedContent(
-                    targetState = chartTypeMembers,
-                    transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
-                    label = "members_chart_type"
-                ) { activeChart ->
+        if (displayedMembers.isEmpty()) {
+            Text(
+                text = if (splitMode == 2) Localization.noKidsRegisteredHint(lang) else Localization.noMembersInCategoryHint(lang),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                modifier = Modifier.padding(vertical = 12.dp)
+            )
+        } else {
+            AnimatedContent(
+                targetState = chartTypeMembers,
+                transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
+                label = "members_chart_type"
+            ) { activeChart ->
                 if (activeChart == 1) {
                     val memberSlices = displayedMembers.map { m ->
                         PieChartSlice(
@@ -222,116 +193,122 @@ internal fun AnalyticsMembersBreakdownCard(
                 } else {
                     val safeMax = memberSpendMap.values.maxOrNull()?.coerceAtLeast(1.0) ?: 1.0
 
-                    Column {
-                    displayedMembers.forEach { member ->
-                        val spend = memberSpendMap[member] ?: 0.0
-                        val ind = individualSpendMap[member] ?: 0.0
-                        val com = (spend - ind).coerceAtLeast(0.0)
-                        val progress by animateFloatAsState(
-                            targetValue = (spend / safeMax).toFloat().coerceIn(0f, 1f),
-                            animationSpec = FinsayMotion.ProgressSpec,
-                            label = "member_spend_progress_${member.id}"
-                        )
-                        val avatarColor = Color(member.avatarColorHex)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        displayedMembers.forEach { member ->
+                            val spend = memberSpendMap[member] ?: 0.0
+                            val ind = individualSpendMap[member] ?: 0.0
+                            val com = (spend - ind).coerceAtLeast(0.0)
+                            val progress by animateFloatAsState(
+                                targetValue = (spend / safeMax).toFloat().coerceIn(0f, 1f),
+                                animationSpec = FinsayMotion.ProgressSpec,
+                                label = "member_spend_progress_${member.id}"
+                            )
+                            val avatarColor = Color(member.avatarColorHex)
 
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable { triggerMemberBreakdownDrillDown(member) }
-                                .padding(vertical = 7.dp, horizontal = 2.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { triggerMemberBreakdownDrillDown(member) }
+                                    .padding(vertical = 6.dp, horizontal = 4.dp)
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .clip(CircleShape)
-                                            .background(avatarColor),
-                                        contentAlignment = Alignment.Center
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f).padding(end = 8.dp)
                                     ) {
-                                        Text(
-                                            text = member.name.take(1),
-                                            color = Color.White,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Column {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(30.dp)
+                                                .clip(CircleShape)
+                                                .background(avatarColor),
+                                            contentAlignment = Alignment.Center
+                                        ) {
                                             Text(
-                                                text = member.name,
-                                                fontSize = 13.sp,
+                                                text = member.name.take(1).uppercase(),
+                                                color = Color.White,
+                                                fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold
                                             )
-                                            val mPaid = payerSpendMap[member] ?: 0.0
-                                            val mInc = memberIncomeMap[member] ?: 0.0
-                                            if (mPaid > mInc && (mPaid > 0.0 || mInc > 0.0)) {
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Surface(
-                                                    shape = RoundedCornerShape(4.dp),
-                                                    color = Color(0xFFEF4444).copy(alpha = 0.12f)
-                                                ) {
-                                                    Text(
+                                        }
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Column {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Text(
+                                                    text = member.name,
+                                                    style = FinsayTextStyles.rowTitle,
+                                                    fontSize = 14.sp,
+                                                    color = colors.textPrimary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f, fill = false)
+                                                )
+                                                val mPaid = payerSpendMap[member] ?: 0.0
+                                                val mInc = memberIncomeMap[member] ?: 0.0
+                                                if (mPaid > mInc && (mPaid > 0.0 || mInc > 0.0)) {
+                                                    FinsayBadgePill(
                                                         text = Localization.expensesExceedIncomeTag(lang),
-                                                        fontSize = 9.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = Color(0xFFDC2626),
-                                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
+                                                        tone = FinsayBadgeTone.EXPENSE
                                                     )
                                                 }
                                             }
-                                        }
-                                        val subtitle = when (splitMode) {
-                                            0 -> if (com > 0.01) {
-                                                Localization.trFormat(
-                                                    lang,
-                                                    "Direct: %1\$s • Shared: %2\$s",
-                                                    "Ατομικά: %1\$s • Κοινό: %2\$s",
-                                                    "${String.format(Locale.US, "%.1f", ind)}$currencySymbol",
-                                                    "${String.format(Locale.US, "%.1f", com)}$currencySymbol"
-                                                )
-                                            } else {
-                                                Localization.translateRole(member.role, lang)
+                                            val subtitle = when (splitMode) {
+                                                0 -> if (com > 0.01) {
+                                                    Localization.trFormat(
+                                                        lang,
+                                                        "Direct: %1\$s • Shared: %2\$s",
+                                                        "Ατομικά: %1\$s • Κοινό: %2\$s",
+                                                        "${String.format(Locale.US, "%.1f", ind)}$currencySymbol",
+                                                        "${String.format(Locale.US, "%.1f", com)}$currencySymbol"
+                                                    )
+                                                } else {
+                                                    Localization.translateRole(member.role, lang)
+                                                }
+                                                else -> Localization.translateRole(member.role, lang)
                                             }
-                                            else -> Localization.translateRole(member.role, lang)
+                                            Text(
+                                                text = subtitle,
+                                                style = FinsayTextStyles.rowSubtitle.copy(
+                                                    fontFeatureSettings = TABULAR_NUMBERS_FEATURE
+                                                ),
+                                                fontSize = 11.sp,
+                                                color = colors.textSecondary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
                                         }
-                                        Text(
-                                            text = subtitle,
-                                            fontSize = 10.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
                                     }
+
+                                    FinsayAmountText(
+                                        amount = spend,
+                                        currencySymbol = currencySymbol,
+                                        style = FinsayTextStyles.rowAmount.copy(fontSize = 14.5.sp),
+                                        color = colors.textPrimary
+                                    )
                                 }
 
-                                Text(
-                                    text = "${String.format(Locale.US, "%.2f", spend)} $currencySymbol",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                Spacer(modifier = Modifier.height(7.dp))
+
+                                LinearProgressIndicator(
+                                    progress = { progress },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(5.dp)
+                                        .clip(CircleShape),
+                                    color = avatarColor,
+                                    trackColor = colors.elevatedSurface,
+                                    strokeCap = StrokeCap.Round
                                 )
                             }
-
-                            Spacer(modifier = Modifier.height(6.dp))
-
-                            LinearProgressIndicator(
-                                progress = { progress },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(6.dp)
-                                    .clip(CircleShape),
-                                color = avatarColor,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant
-                            )
                         }
                     }
-                    }
-                }
                 }
             }
         }
@@ -348,70 +325,68 @@ internal fun AnalyticsCategoryBudgetsCard(
     lang: Localization.Language,
     onDrillDownToHome: (HomeDrillDownRequest) -> Unit
 ) {
+    val colors = MaterialTheme.finsayColors
     val currencySymbol = LocalCurrencySymbol.current
-    Card(
+
+    FinsayCard(
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        contentPadding = PaddingValues(18.dp)
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-            val scopeSubtitle = if (budgetMultiplier > 1) {
-                if (filterScope == "YEAR") {
-                    Localization.tr(lang, "Yearly (x12 months)", "Ετήσιο (x12 μήνες)")
-                } else {
-                    Localization.trFormat(lang, "Total (x%1\$d months)", "Σύνολο (x%1\$d μήνες)", budgetMultiplier)
-                }
-            } else null
-
-            AnalyticsSectionHeader(
-                icon = Icons.Default.AccountBalanceWallet,
-                iconTint = Emerald700,
-                iconContainerColor = Emerald100,
-                title = Localization.budgetMonitoring(lang),
-                subtitle = scopeSubtitle,
-                subtitleColor = Emerald700,
-                trailing = {
-                    Text(
-                        text = Localization.categoriesCount(categories.size, lang),
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            val activeCategories = categories
-                .filter { (categorySpendMap[it] ?: 0.0) > 0.01 || it.monthlyBudget > 0.01 }
-                .sortedWith(
-                    compareByDescending<ExpenseCategory> { cat ->
-                        val spent = categorySpendMap[cat] ?: 0.0
-                        val budget = cat.monthlyBudget * budgetMultiplier
-                        if (budget > 0.0) spent / budget else 0.0
-                    }.thenByDescending { categorySpendMap[it] ?: 0.0 }
-                )
-            val displayedCats = if (activeCategories.isNotEmpty()) {
-                activeCategories
+        val scopeSubtitle = if (budgetMultiplier > 1) {
+            if (filterScope == "YEAR") {
+                Localization.tr(lang, "Yearly (x12 months)", "Ετήσιο (x12 μήνες)")
             } else {
-                categories.sortedWith(
-                    compareByDescending<ExpenseCategory> { cat ->
-                        val spent = categorySpendMap[cat] ?: 0.0
-                        val budget = cat.monthlyBudget * budgetMultiplier
-                        if (budget > 0.0) spent / budget else 0.0
-                    }.thenByDescending { categorySpendMap[it] ?: 0.0 }
-                ).take(6)
+                Localization.trFormat(lang, "Total (x%1\$d months)", "Σύνολο (x%1\$d μήνες)", budgetMultiplier)
             }
+        } else null
 
-            if (displayedCats.isEmpty()) {
-                Text(
-                    text = Localization.tr(lang, "No expenses recorded for this period.", "Δεν υπάρχουν καταγεγραμμένα έξοδα για αυτή την περίοδο."),
-                    fontSize = 12.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 12.dp)
+        AnalyticsSectionHeader(
+            icon = FinsayCustomIcons.StatsWalletBudget,
+            iconTint = colors.brand,
+            iconContainerColor = colors.brandSoft,
+            title = Localization.budgetMonitoring(lang),
+            subtitle = scopeSubtitle,
+            subtitleColor = colors.brand,
+            trailing = {
+                FinsayBadgePill(
+                    text = Localization.categoriesCount(categories.size, lang),
+                    tone = FinsayBadgeTone.NEUTRAL
                 )
-            } else {
+            }
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        val activeCategories = categories
+            .filter { (categorySpendMap[it] ?: 0.0) > 0.01 || it.monthlyBudget > 0.01 }
+            .sortedWith(
+                compareByDescending<ExpenseCategory> { cat ->
+                    val spent = categorySpendMap[cat] ?: 0.0
+                    val budget = cat.monthlyBudget * budgetMultiplier
+                    if (budget > 0.0) spent / budget else 0.0
+                }.thenByDescending { categorySpendMap[it] ?: 0.0 }
+            )
+        val displayedCats = if (activeCategories.isNotEmpty()) {
+            activeCategories
+        } else {
+            categories.sortedWith(
+                compareByDescending<ExpenseCategory> { cat ->
+                    val spent = categorySpendMap[cat] ?: 0.0
+                    val budget = cat.monthlyBudget * budgetMultiplier
+                    if (budget > 0.0) spent / budget else 0.0
+                }.thenByDescending { categorySpendMap[it] ?: 0.0 }
+            ).take(6)
+        }
+
+        if (displayedCats.isEmpty()) {
+            Text(
+                text = Localization.tr(lang, "No expenses recorded for this period.", "Δεν υπάρχουν καταγεγραμμένα έξοδα για αυτή την περίοδο."),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                modifier = Modifier.padding(vertical = 12.dp)
+            )
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 displayedCats.forEach { cat ->
                     val spent = categorySpendMap[cat] ?: 0.0
                     val budget = cat.monthlyBudget * budgetMultiplier
@@ -427,15 +402,20 @@ internal fun AnalyticsCategoryBudgetsCard(
                     val isWarning = budget > 0 && !isExact && !isExceeded && ratio >= 0.75
 
                     val barColor = when {
-                        isExceeded -> Color(0xFFEF4444)
-                        isWarning -> Color(0xFFF59E0B)
-                        else -> Emerald700
+                        isExceeded -> colors.expense
+                        isWarning -> colors.warning
+                        else -> colors.brand
+                    }
+                    val badgeTone = when {
+                        isExceeded -> FinsayBadgeTone.EXPENSE
+                        isWarning -> FinsayBadgeTone.WARNING
+                        else -> FinsayBadgeTone.BRAND
                     }
 
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable {
                                 onDrillDownToHome(
                                     HomeDrillDownRequest(
@@ -445,34 +425,39 @@ internal fun AnalyticsCategoryBudgetsCard(
                                     )
                                 )
                             }
-                            .padding(vertical = 5.dp, horizontal = 2.dp)
+                            .padding(vertical = 6.dp, horizontal = 4.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp)
+                            ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(26.dp)
-                                        .clip(RoundedCornerShape(7.dp))
-                                        .background(Color(cat.colorHex).copy(alpha = 0.15f)),
+                                        .size(30.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(cat.colorHex).copy(alpha = 0.14f)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = CategoryIconHelper.getIcon(cat.iconKey),
                                         contentDescription = null,
                                         tint = Color(cat.colorHex),
-                                        modifier = Modifier.size(15.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(10.dp))
                                 Text(
                                     text = Localization.translateCategory(cat.name, lang),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    style = FinsayTextStyles.rowTitle,
+                                    fontSize = 13.5.sp,
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
 
@@ -481,36 +466,30 @@ internal fun AnalyticsCategoryBudgetsCard(
                                     val budgetFormatted = if (budget % 1.0 == 0.0) "${String.format(Locale.US, "%.0f", budget)}$currencySymbol" else "${String.format(Locale.US, "%.2f", budget)}$currencySymbol"
                                     Text(
                                         text = "${String.format(Locale.US, "%.2f", spent)}$currencySymbol / $budgetFormatted",
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        style = FinsayTextStyles.compactAmount.copy(
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Medium
+                                        ),
+                                        color = colors.textSecondary
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = barColor.copy(alpha = 0.12f)
-                                    ) {
-                                        Text(
-                                            text = "${(ratio * 100).toInt()}%",
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = barColor,
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                        )
-                                    }
+                                    FinsayBadgePill(
+                                        text = "${(ratio * 100).toInt()}%",
+                                        tone = badgeTone
+                                    )
                                 } else {
-                                    Text(
-                                        text = "${String.format(Locale.US, "%.2f", spent)} $currencySymbol",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Emerald700
+                                    FinsayAmountText(
+                                        amount = spent,
+                                        currencySymbol = currencySymbol,
+                                        style = FinsayTextStyles.compactAmount,
+                                        color = colors.textPrimary
                                     )
                                 }
                             }
                         }
 
                         if (budget > 0) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
                             LinearProgressIndicator(
                                 progress = { progress },
                                 modifier = Modifier
@@ -518,7 +497,8 @@ internal fun AnalyticsCategoryBudgetsCard(
                                     .height(5.dp)
                                     .clip(CircleShape),
                                 color = barColor,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                                trackColor = colors.elevatedSurface,
+                                strokeCap = StrokeCap.Round
                             )
                         }
                     }
@@ -538,6 +518,7 @@ internal fun AnalyticsSavingsGoalsCard(
     onOpenSavingsGoals: () -> Unit,
     onDrillDownToHome: (HomeDrillDownRequest) -> Unit
 ) {
+    val colors = MaterialTheme.finsayColors
     val currencySymbol = LocalCurrencySymbol.current
     val savingsCategory = SavingsGoalExpenseLinkHelper.findSavingsCategory(categories)
     val periodGoalDeposits = periodExpenses.filter { exp ->
@@ -548,145 +529,138 @@ internal fun AnalyticsSavingsGoalsCard(
     val totalSavedAcrossGoals = savingsGoals.sumOf { it.currentAmount.coerceAtLeast(0.0) }
     val totalTargetAcrossGoals = savingsGoals.sumOf { it.targetAmount.coerceAtLeast(0.0) }
 
-    Card(
+    FinsayCard(
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("analytics_savings_goals_card")
+        contentPadding = PaddingValues(18.dp),
+        modifier = Modifier.testTag("analytics_savings_goals_card")
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-            AnalyticsSectionHeader(
-                icon = Icons.Default.Savings,
-                iconTint = Emerald700,
-                iconContainerColor = Emerald100,
-                title = Localization.tr(lang, "Savings Goals", "Στόχοι Αποταμίευσης"),
-                subtitle = if (totalTargetAcrossGoals > 0.0) {
-                    "${String.format(Locale.US, "%.0f", totalSavedAcrossGoals)}$currencySymbol / ${String.format(Locale.US, "%.0f", totalTargetAcrossGoals)}$currencySymbol"
-                } else null,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable { onOpenSavingsGoals() }
-                    .padding(vertical = 2.dp),
-                trailing = {
-                    Icon(
-                        imageVector = Icons.Default.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
+        AnalyticsSectionHeader(
+            icon = FinsayCustomIcons.StatsSavingsTarget,
+            iconTint = colors.brand,
+            iconContainerColor = colors.brandSoft,
+            title = Localization.tr(lang, "Savings Goals", "Στόχοι Αποταμίευσης"),
+            subtitle = if (totalTargetAcrossGoals > 0.0) {
+                "${String.format(Locale.US, "%.0f", totalSavedAcrossGoals)}$currencySymbol / ${String.format(Locale.US, "%.0f", totalTargetAcrossGoals)}$currencySymbol"
+            } else null,
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .clickable { onOpenSavingsGoals() }
+                .padding(vertical = 2.dp),
+            trailing = {
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = colors.textTertiary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = colors.brandSoft,
+            border = BorderStroke(1.dp, colors.brand.copy(alpha = 0.2f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(enabled = periodDepositedTotal > 0.0) {
+                    onDrillDownToHome(
+                        HomeDrillDownRequest(
+                            periodKey = activeDrillDownPeriodKey,
+                            typeFilter = "EXPENSE",
+                            categoryId = savingsCategory?.id
+                        )
                     )
                 }
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Period deposits pill (tappable -> drills down to Home expenses)
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Emerald700.copy(alpha = 0.08f),
-                border = BorderStroke(1.dp, Emerald700.copy(alpha = 0.22f)),
+        ) {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(enabled = periodDepositedTotal > 0.0) {
-                        onDrillDownToHome(
-                            HomeDrillDownRequest(
-                                periodKey = activeDrillDownPeriodKey,
-                                typeFilter = "EXPENSE",
-                                categoryId = savingsCategory?.id
-                            )
-                        )
-                    }
+                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = Localization.tr(lang, "Deposits to goals (period)", "Καταθέσεις σε στόχους (περίοδος)"),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = if (periodGoalDeposits.isNotEmpty()) {
-                                Localization.trFormat(lang, "%1\$d deposits", "%1\$d καταθέσεις", periodGoalDeposits.size)
-                            } else {
-                                Localization.tr(lang, "No deposits", "Καμία κατάθεση")
-                            },
-                            fontSize = 10.5.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "${String.format(Locale.US, "%.2f", periodDepositedTotal)}$currencySymbol",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Emerald700
+                        text = Localization.tr(lang, "Deposits to goals (period)", "Καταθέσεις σε στόχους (περίοδος)"),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontSize = 13.sp,
+                        color = colors.textPrimary
+                    )
+                    Text(
+                        text = if (periodGoalDeposits.isNotEmpty()) {
+                            Localization.trFormat(lang, "%1\$d deposits", "%1\$d καταθέσεις", periodGoalDeposits.size)
+                        } else {
+                            Localization.tr(lang, "No deposits", "Καμία κατάθεση")
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary
                     )
                 }
+                Spacer(modifier = Modifier.width(8.dp))
+                FinsayAmountText(
+                    amount = periodDepositedTotal,
+                    currencySymbol = currencySymbol,
+                    style = FinsayTextStyles.rowAmount,
+                    color = colors.brand
+                )
             }
+        }
 
-            if (savingsGoals.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    savingsGoals.forEach { goal ->
-                        val target = goal.targetAmount.coerceAtLeast(0.0)
-                        val saved = goal.currentAmount.coerceAtLeast(0.0)
-                        val ratio = if (target > 0.0) (saved / target).toFloat().coerceIn(0f, 1f) else 0f
-                        val animatedRatio by animateFloatAsState(
-                            targetValue = ratio,
-                            animationSpec = FinsayMotion.ProgressSpec,
-                            label = "goal_progress_${goal.id}"
-                        )
-                        val pct = (ratio * 100f).toInt().coerceIn(0, 100)
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable { onOpenSavingsGoals() }
-                                .padding(vertical = 3.dp, horizontal = 2.dp)
+        if (savingsGoals.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                savingsGoals.forEach { goal ->
+                    val target = goal.targetAmount.coerceAtLeast(0.0)
+                    val saved = goal.currentAmount.coerceAtLeast(0.0)
+                    val ratio = if (target > 0.0) (saved / target).toFloat().coerceIn(0f, 1f) else 0f
+                    val animatedRatio by animateFloatAsState(
+                        targetValue = ratio,
+                        animationSpec = FinsayMotion.ProgressSpec,
+                        label = "goal_progress_${goal.id}"
+                    )
+                    val pct = (ratio * 100f).toInt().coerceIn(0, 100)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onOpenSavingsGoals() }
+                            .padding(vertical = 3.dp, horizontal = 2.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = goal.title,
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "${String.format(Locale.US, "%.0f", saved)}$currencySymbol / ${String.format(Locale.US, "%.0f", target)}$currencySymbol ($pct%)",
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Emerald700
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            LinearProgressIndicator(
-                                progress = { animatedRatio },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(5.dp)
-                                    .clip(CircleShape),
-                                color = Emerald700,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            Text(
+                                text = goal.title,
+                                style = FinsayTextStyles.rowTitle,
+                                fontSize = 13.5.sp,
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "${String.format(Locale.US, "%.0f", saved)}$currencySymbol / ${String.format(Locale.US, "%.0f", target)}$currencySymbol ($pct%)",
+                                style = FinsayTextStyles.compactAmount.copy(fontSize = 12.sp),
+                                color = colors.brand
                             )
                         }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        LinearProgressIndicator(
+                            progress = { animatedRatio },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(5.dp)
+                                .clip(CircleShape),
+                            color = colors.brand,
+                            trackColor = colors.elevatedSurface,
+                            strokeCap = StrokeCap.Round
+                        )
                     }
                 }
             }

@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Account Deletion / Διαγραφή Λογαριασμού - Finsay</title>
+    <title>Account &amp; Data Deletion — Finsay</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             line-height: 1.65;
             color: #1e293b;
-            max-width: 820px;
+            max-width: 860px;
             margin: 0 auto;
             padding: 24px;
             background-color: #f8fafc;
@@ -20,13 +20,20 @@
             border-radius: 16px;
             box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
         }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #e2e8f0;
+        }
         .nav {
             display: flex;
             flex-wrap: wrap;
             gap: 14px;
-            margin-bottom: 20px;
-            padding-bottom: 14px;
-            border-bottom: 1px solid #e2e8f0;
             font-size: 14px;
         }
         .nav a {
@@ -35,6 +42,17 @@
             font-weight: 600;
         }
         .nav a:hover { text-decoration: underline; }
+        .lang-select {
+            appearance: auto;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 9999px;
+            padding: 5px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #065f46;
+            cursor: pointer;
+        }
         h1 { color: #047857; font-size: 26px; margin-bottom: 8px; }
         h2 { color: #0f172a; font-size: 18px; margin-top: 24px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
         p, li { font-size: 14.5px; color: #334155; }
@@ -56,6 +74,14 @@
             padding: 16px 20px;
             margin: 16px 0;
         }
+        .warn {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 12px;
+            padding: 14px 18px;
+            margin: 16px 0;
+            font-size: 14px;
+        }
         .footer {
             margin-top: 32px;
             font-size: 12.5px;
@@ -66,54 +92,404 @@
 </head>
 <body>
     <div class="container">
-        <div class="nav">
-            <a href="/">Αρχική / Home</a>
-            <a href="/privacy-policy.html">Πολιτική Απορρήτου / Privacy</a>
-            <a href="/terms-of-service.html">Όροι Χρήσης / Terms</a>
-            <a href="/delete-account.html">Διαγραφή Λογαριασμού / Delete Account</a>
+        <div class="topbar">
+            <div class="nav">
+                <a href="/" data-internal-link="/" id="navHome">Home (Finsay)</a>
+                <a href="/privacy-policy.html" data-internal-link="/privacy-policy.html" id="navPrivacy">Privacy Policy</a>
+                <a href="/terms-of-service.html" data-internal-link="/terms-of-service.html" id="navTerms">Terms of Service</a>
+                <a href="/delete-account.html" data-internal-link="/delete-account.html" id="navDelete">Delete Account</a>
+            </div>
+            <select id="langSelect" class="lang-select" aria-label="Language">
+                <option value="en">English</option>
+                <option value="el">Ελληνικά</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+                <option value="it">Italiano</option>
+                <option value="pt">Português</option>
+                <option value="nl">Nederlands</option>
+                <option value="pl">Polski</option>
+                <option value="ro">Română</option>
+            </select>
         </div>
 
-        <span class="badge">GDPR • Google Play Data Safety Account Deletion</span>
-        <h1>Διαγραφή Λογαριασμού &amp; Δεδομένων — Finsay</h1>
-        <p>Η εφαρμογή <strong>Finsay</strong> σέβεται πλήρως το δικαίωμά σας στον έλεγχο και τη διαγραφή των προσωπικών σας δεδομένων.</p>
+        <span class="badge">GDPR • LGPD • CCPA/CPRA • PIPEDA • Google Play Account Deletion</span>
+        <h1 id="pageHeading">Account &amp; Data Deletion — Finsay</h1>
+        <p id="introText">Finsay (com.kynigos.oikonomos) fully supports your right to permanently delete your account and associated personal data worldwide (GDPR, UK GDPR, Swiss FADP, US CCPA/CPRA &amp; state laws, Brazil LGPD, Canada PIPEDA/Quebec Law 25, LatAm, Australia &amp; New Zealand).</p>
 
-        <h2>Τρόπος 1: Άμεση Διαγραφή μέσα από την Εφαρμογή</h2>
+        <h2 id="opt1Title">Option 1: Immediate Self-Service Deletion In-App</h2>
         <div class="box">
             <ol>
-                <li>Ανοίξτε την εφαρμογή <strong>Finsay</strong> στο κινητό σας.</li>
-                <li>Μεταβείτε στο <strong>Μενού (☰) → Το Προφίλ μου</strong>.</li>
-                <li>Επιλέξτε <strong>«Διαγραφή Λογαριασμού»</strong> στο κάτω μέρος της σελίδας και επιβεβαιώστε.</li>
+                <li id="opt1Step1">Open the Finsay mobile app on your device.</li>
+                <li id="opt1Step2">Navigate to Menu (☰) → My Profile.</li>
+                <li id="opt1Step3">Tap "Delete Account" at the bottom of the screen and confirm.</li>
             </ol>
-            <p style="margin-bottom:0;">Ο λογαριασμός σας (Firebase Auth) και όλα τα τοπικά και cloud δεδομένα σας διαγράφονται άμεσα και οριστικά.</p>
+            <p id="opt1Note" style="margin-bottom:0;">Your Firebase Authentication account and associated cloud and local records are immediately and permanently erased.</p>
         </div>
 
-        <h2>Τρόπος 2: Αίτημα Οριστικής Διαγραφής μέσω Email</h2>
-        <p>Εάν έχετε απεγκαταστήσει την εφαρμογή ή επιθυμείτε οριστική διαγραφή του λογαριασμού Firebase Auth και όλων των cloud δεδομένων σας:</p>
+        <h2 id="opt2Title">Option 2: Web / Email Deletion Request (If You Uninstalled the App)</h2>
+        <p id="opt2Intro">If you have uninstalled the app or prefer to request permanent deletion of your Firebase Auth account and cloud data by email:</p>
         <ul>
-            <li>Στείλτε email στο <strong><a href="mailto:support@finsayapp.com?subject=Finsay%20Account%20Deletion%20Request">support@finsayapp.com</a></strong> από τη διεύθυνση email με την οποία έχετε συνδεθεί.</li>
-            <li>Θέμα μηνύματος: <code>Finsay Account Deletion Request</code></li>
-            <li>Το αίτημά σας ολοκληρώνεται εντός <strong>7 εργάσιμων ημερών</strong> (και το αργότερο εντός 30 ημερών βάσει GDPR) και λαμβάνετε επιβεβαίωση.</li>
+            <li><span id="opt2MailPrefix">Send an email to </span><strong><a href="mailto:support@finsayapp.com?subject=Finsay%20Account%20Deletion%20Request">support@finsayapp.com</a></strong><span id="opt2MailSuffix"> from your registered Finsay email address.</span></li>
+            <li><span id="opt2SubjectLabel">Subject line: </span><code>Finsay Account Deletion Request</code></li>
+            <li id="opt2Timeline">Requests are verified and completed within 7 business days (always within the shorter 15–30 day statutory deadline of your jurisdiction), followed by email confirmation.</li>
         </ul>
 
-        <h2>Ποια Δεδομένα Διαγράφονται</h2>
+        <h2 id="dataTitle">What Data Is Deleted vs. Retained</h2>
         <ul>
-            <li>Στοιχεία λογαριασμού (όνομα, email, αναγνωριστικό Firebase Auth).</li>
-            <li>Όλα τα καταχωρημένα έξοδα, προϋπολογισμοί, πάγιες υπενθυμίσεις και στόχοι αποταμίευσης του προσωπικού σας εξοδολογίου.</li>
-            <li>Τοπικά δεδομένα συσκευής (Room database &amp; προτιμήσεις).</li>
+            <li><strong id="deletedLabel">Permanently Deleted: </strong><span id="deletedText">Firebase Authentication credentials (name, email, UID, photo), private owner-only profile (/users/{uid}/private/profile), owned ledgers, expenses, incomes, categories, monthly budgets, recurring bills, reminders, savings goals, and on-device caches (Room database, local PIN hash, and preferences).</span></li>
+            <li><strong id="retainedLabel">Retained / Backup Purge: </strong><span id="retainedText">Entries you previously contributed to another user's shared household ledger may remain part of that creator's ledger unless removed. Google Play Billing purchase/tax records are retained solely by Google as required by tax and accounting law. Residual encrypted infrastructure backups are automatically purged within up to 30 days.</span></li>
         </ul>
-        <p><em>Σημείωση:</em> Τυχόν παραστατικά συνδρομών διατηρούνται αποκλειστικά από το Google Play Store σύμφωνα με τη φορολογική νομοθεσία.</p>
 
-        <hr style="border:none;border-top:1px solid #e2e8f0;margin:28px 0;">
-
-        <h2>Account &amp; Data Deletion (English)</h2>
-        <p>Users of the <strong>Finsay</strong> mobile app can permanently delete their account and associated data at any time:</p>
-        <ul>
-            <li><strong>In-App:</strong> Open <em>Finsay → Menu (☰) → My Profile → Delete Account</em> and confirm.</li>
-            <li><strong>By Email:</strong> Email <strong><a href="mailto:support@finsayapp.com?subject=Finsay%20Account%20Deletion%20Request">support@finsayapp.com</a></strong> from your registered email address with the subject <em>"Finsay Account Deletion Request"</em>. All associated user account records, budgets, expenses, and reminders stored in Firebase Firestore &amp; Auth are permanently deleted within 7 business days.</li>
-        </ul>
+        <div class="warn">
+            <strong id="warnLabel">Active Google Play Subscriptions: </strong><span id="warnText">Deleting your Finsay account does not automatically cancel an active recurring Finsay Pro subscription on Google Play. Please cancel any active subscription in Google Play Store Settings to prevent future renewals.</span>
+        </div>
     </div>
-    <div class="footer">
+    <div class="footer" id="footRights">
         &copy; 2026 Finsay (finsayapp.com). All rights reserved.
     </div>
+    <script>
+        (function () {
+            var SUPPORTED = ['en','el','es','fr','de','it','pt','nl','pl','ro'];
+            var I18N = {
+                en: {
+                    pageTitle: 'Account & Data Deletion — Finsay',
+                    navHome: 'Home (Finsay)',
+                    navPrivacy: 'Privacy Policy',
+                    navTerms: 'Terms of Service',
+                    navDelete: 'Delete Account',
+                    pageHeading: 'Account & Data Deletion — Finsay',
+                    introText: 'Finsay (com.kynigos.oikonomos) fully supports your right to permanently delete your account and associated personal data worldwide (GDPR, UK GDPR, Swiss FADP, US CCPA/CPRA & state laws, Brazil LGPD, Canada PIPEDA/Quebec Law 25, LatAm, Australia & New Zealand).',
+                    opt1Title: 'Option 1: Immediate Self-Service Deletion In-App',
+                    opt1Step1: 'Open the Finsay mobile app on your device.',
+                    opt1Step2: 'Navigate to Menu (☰) → My Profile.',
+                    opt1Step3: 'Tap "Delete Account" at the bottom of the screen and confirm.',
+                    opt1Note: 'Your Firebase Authentication account and associated cloud and local records are immediately and permanently erased.',
+                    opt2Title: 'Option 2: Web / Email Deletion Request (If You Uninstalled the App)',
+                    opt2Intro: 'If you have uninstalled the app or prefer to request permanent deletion of your Firebase Auth account and cloud data by email:',
+                    opt2MailPrefix: 'Send an email to ',
+                    opt2MailSuffix: ' from your registered Finsay email address.',
+                    opt2SubjectLabel: 'Subject line: ',
+                    opt2Timeline: 'Requests are verified and completed within 7 business days (always within the shorter 15–30 day statutory deadline of your jurisdiction), followed by email confirmation.',
+                    dataTitle: 'What Data Is Deleted vs. Retained',
+                    deletedLabel: 'Permanently Deleted: ',
+                    deletedText: 'Firebase Authentication credentials (name, email, UID, photo), private owner-only profile (/users/{uid}/private/profile), owned ledgers, expenses, incomes, categories, monthly budgets, recurring bills, reminders, savings goals, and on-device caches (Room database, local PIN hash, and preferences).',
+                    retainedLabel: 'Retained / Backup Purge: ',
+                    retainedText: 'Entries you previously contributed to another user\'s shared household ledger may remain part of that creator\'s ledger unless removed. Google Play Billing purchase/tax records are retained solely by Google as required by tax and accounting law. Residual encrypted infrastructure backups are automatically purged within up to 30 days.',
+                    warnLabel: 'Active Google Play Subscriptions: ',
+                    warnText: 'Deleting your Finsay account does not automatically cancel an active recurring Finsay Pro subscription on Google Play. Please cancel any active subscription in Google Play Store Settings to prevent future renewals.',
+                    footRights: '© 2026 Finsay (finsayapp.com). All rights reserved.'
+                },
+                el: {
+                    pageTitle: 'Διαγραφή Λογαριασμού & Δεδομένων — Finsay',
+                    navHome: 'Αρχική (Finsay)',
+                    navPrivacy: 'Πολιτική Απορρήτου',
+                    navTerms: 'Όροι Χρήσης',
+                    navDelete: 'Διαγραφή Λογαριασμού',
+                    pageHeading: 'Διαγραφή Λογαριασμού & Δεδομένων — Finsay',
+                    introText: 'Η εφαρμογή Finsay (com.kynigos.oikonomos) σέβεται πλήρως το δικαίωμά σας στον έλεγχο και την οριστική διαγραφή των προσωπικών σας δεδομένων παγκοσμίως (GDPR, UK GDPR, FADP, CCPA/CPRA, LGPD, PIPEDA/Quebec Law 25 κ.ά.).',
+                    opt1Title: 'Τρόπος 1: Άμεση Διαγραφή μέσα από την Εφαρμογή',
+                    opt1Step1: 'Ανοίξτε την εφαρμογή Finsay στο κινητό σας.',
+                    opt1Step2: 'Μεταβείτε στο Μενού (☰) → Το Προφίλ μου.',
+                    opt1Step3: 'Επιλέξτε «Διαγραφή Λογαριασμού» στο κάτω μέρος της σελίδας και επιβεβαιώστε.',
+                    opt1Note: 'Ο λογαριασμός σας (Firebase Authentication) και όλα τα τοπικά και cloud δεδομένα σας διαγράφονται άμεσα και οριστικά.',
+                    opt2Title: 'Τρόπος 2: Αίτημα Οριστικής Διαγραφής μέσω Email (Χωρίς την Εφαρμογή)',
+                    opt2Intro: 'Εάν έχετε απεγκαταστήσει την εφαρμογή ή επιθυμείτε οριστική διαγραφή του λογαριασμού Firebase Auth και όλων των cloud δεδομένων σας:',
+                    opt2MailPrefix: 'Στείλτε email στο ',
+                    opt2MailSuffix: ' από τη διεύθυνση email με την οποία έχετε συνδεθεί.',
+                    opt2SubjectLabel: 'Θέμα μηνύματος: ',
+                    opt2Timeline: 'Το αίτημά σας ολοκληρώνεται εντός 7 εργάσιμων ημερών (και πάντα εντός της συντομότερης νόμιμης προθεσμίας 15–30 ημερών βάσει GDPR, UK GDPR, FADP, CCPA/CPRA, LGPD, PIPEDA κ.ά.) και λαμβάνετε γραπτή επιβεβαίωση.',
+                    dataTitle: 'Τι Διαγράφεται vs. Τι Διατηρείται',
+                    deletedLabel: 'Διαγράφονται άμεσα & οριστικά: ',
+                    deletedText: 'Τα διαπιστευτήρια σύνδεσης (Firebase Auth), το ιδιωτικό προφίλ (/users/{uid}/private/profile), τα δικά σας εξοδολόγια, έξοδα, έσοδα, κατηγορίες, μηνιαία όρια, πάγιοι λογαριασμοί, υπενθυμίσεις, στόχοι αποταμίευσης και τα τοπικά δεδομένα συσκευής (βάση Room, hash κωδικού PIN & προτιμήσεις).',
+                    retainedLabel: 'Τι ενδέχεται να διατηρηθεί / Εκκαθάριση αντιγράφων: ',
+                    retainedText: 'Εγγραφές που είχατε προσθέσει σε κοινό εξοδολόγιο άλλου δημιουργού ενδέχεται να παραμείνουν στο εξοδολόγιό του (εκτός αν αφαιρεθούν), ενώ τα παραστατικά αγορών Google Play Billing διατηρούνται αποκλειστικά από την Google βάσει φορολογικής/λογιστικής νομοθεσίας. Τυχόν κρυπτογραφημένα αντίγραφα ασφαλείας υποδομής εκκαθαρίζονται αυτόματα εντός έως 30 ημερών.',
+                    warnLabel: 'Ενεργές Συνδρομές Google Play: ',
+                    warnText: 'Η διαγραφή του λογαριασμού Finsay δεν ακυρώνει αυτόματα τυχόν ενεργή περιοδική συνδρομή Finsay Pro στο Google Play. Παρακαλούμε ακυρώστε τη συνδρομή σας από τις Ρυθμίσεις του Google Play Store για να αποφύγετε μελλοντικές ανανεώσεις.',
+                    footRights: '© 2026 Finsay (finsayapp.com). Με επιφύλαξη παντός δικαιώματος.'
+                },
+                es: {
+                    pageTitle: 'Eliminación de Cuenta y Datos — Finsay',
+                    navHome: 'Inicio (Finsay)',
+                    navPrivacy: 'Privacidad',
+                    navTerms: 'Términos de Uso',
+                    navDelete: 'Eliminar Cuenta',
+                    pageHeading: 'Eliminación de Cuenta y Datos — Finsay',
+                    introText: 'Finsay (com.kynigos.oikonomos) respalda plenamente tu derecho a eliminar de forma permanente tu cuenta y datos personales en todo el mundo (RGPD, UK GDPR, FADP, CCPA/CPRA, LGPD, PIPEDA/Ley 25 de Quebec, Latinoamérica, Australia y Nueva Zelanda).',
+                    opt1Title: 'Opción 1: Eliminación inmediata desde la aplicación',
+                    opt1Step1: 'Abre la aplicación Finsay en tu dispositivo.',
+                    opt1Step2: 'Ve a Menú (☰) → Mi perfil.',
+                    opt1Step3: 'Pulsa «Eliminar cuenta» en la parte inferior de la pantalla y confirma.',
+                    opt1Note: 'Tu cuenta de Firebase Authentication y todos tus registros en la nube y locales se eliminan inmediata y permanentemente.',
+                    opt2Title: 'Opción 2: Solicitud por correo electrónico (si desinstalaste la app)',
+                    opt2Intro: 'Si has desinstalado la app o prefieres solicitar por correo electrónico la eliminación permanente de tu cuenta y datos en la nube:',
+                    opt2MailPrefix: 'Envía un correo a ',
+                    opt2MailSuffix: ' desde la dirección de correo registrada en Finsay.',
+                    opt2SubjectLabel: 'Asunto: ',
+                    opt2Timeline: 'Verificamos y completamos las solicitudes en un plazo de 7 días laborables (siempre dentro del plazo legal más breve de 15–30 días en tu jurisdicción), con confirmación por correo.',
+                    dataTitle: 'Qué datos se eliminan y cuáles se conservan',
+                    deletedLabel: 'Eliminado permanentemente: ',
+                    deletedText: 'Credenciales de Firebase Authentication (nombre, correo, UID, foto), perfil privado (/users/{uid}/private/profile), libros propios, gastos, ingresos, categorías, presupuestos mensuales, facturas recurrentes, recordatorios, metas de ahorro y cachés locales (base Room, hash de PIN local y preferencias).',
+                    retainedLabel: 'Conservado / Depuración de copias: ',
+                    retainedText: 'Las entradas que hayas aportado a un libro compartido de otro creador pueden permanecer en ese libro salvo que se retiren. Google conserva exclusivamente los registros fiscales/de compras de Google Play Billing según la ley. Las copias cifradas residuales de infraestructura se purgan automáticamente en hasta 30 días.',
+                    warnLabel: 'Suscripciones activas de Google Play: ',
+                    warnText: 'Eliminar tu cuenta de Finsay no cancela automáticamente una suscripción recurrente activa de Finsay Pro en Google Play. Cancela cualquier suscripción activa en los ajustes de Google Play Store para evitar futuros cobros.',
+                    footRights: '© 2026 Finsay (finsayapp.com). Todos los derechos reservados.'
+                },
+                fr: {
+                    pageTitle: 'Suppression de Compte et de Données — Finsay',
+                    navHome: 'Accueil (Finsay)',
+                    navPrivacy: 'Confidentialité',
+                    navTerms: 'Conditions d’utilisation',
+                    navDelete: 'Supprimer le compte',
+                    pageHeading: 'Suppression de Compte et de Données — Finsay',
+                    introText: 'Finsay (com.kynigos.oikonomos) respecte pleinement votre droit à la suppression définitive de votre compte et de vos données personnelles dans le monde entier (RGPD, UK GDPR, nLPD, CCPA/CPRA, LGPD, LPRPDE/Loi 25 du Québec, etc.).',
+                    opt1Title: 'Option 1 : Suppression immédiate dans l’application',
+                    opt1Step1: 'Ouvrez l’application Finsay sur votre appareil.',
+                    opt1Step2: 'Allez dans Menu (☰) → Mon profil.',
+                    opt1Step3: 'Appuyez sur « Supprimer le compte » en bas de l’écran puis confirmez.',
+                    opt1Note: 'Votre compte Firebase Authentication ainsi que toutes vos données cloud et locales sont effacés immédiatement et définitivement.',
+                    opt2Title: 'Option 2 : Demande par e-mail (si vous avez désinstallé l’application)',
+                    opt2Intro: 'Si vous avez désinstallé l’app ou souhaitez demander par e-mail la suppression définitive de votre compte et de vos données cloud :',
+                    opt2MailPrefix: 'Envoyez un e-mail à ',
+                    opt2MailSuffix: ' depuis l’adresse e-mail utilisée sur votre compte Finsay.',
+                    opt2SubjectLabel: 'Objet : ',
+                    opt2Timeline: 'Votre demande est vérifiée et exécutée sous 7 jours ouvrés (toujours dans le délai légal le plus court de 15 à 30 jours applicable), suivie d’une confirmation par e-mail.',
+                    dataTitle: 'Données supprimées vs conservées',
+                    deletedLabel: 'Supprimé définitivement : ',
+                    deletedText: 'Identifiants Firebase Authentication (nom, e-mail, UID, photo), profil privé (/users/{uid}/private/profile), carnets propres, dépenses, revenus, catégories, budgets mensuels, factures récurrentes, rappels, objectifs d’épargne et caches locaux (base Room, hash PIN local et préférences).',
+                    retainedLabel: 'Conservé / Purge des sauvegardes : ',
+                    retainedText: 'Les écritures que vous avez ajoutées dans le carnet partagé d’un autre créateur peuvent y demeurer sauf suppression. Les justificatifs fiscaux Google Play Billing sont conservés uniquement par Google conformément à la loi. Les sauvegardes chiffrées résiduelles sont purgées automatiquement sous 30 jours maximum.',
+                    warnLabel: 'Abonnements Google Play actifs : ',
+                    warnText: 'Supprimer votre compte Finsay ne résilie pas automatiquement un abonnement Finsay Pro récurrent sur Google Play. Veuillez résilier tout abonnement actif dans les paramètres du Google Play Store pour éviter les renouvellements.',
+                    footRights: '© 2026 Finsay (finsayapp.com). Tous droits réservés.'
+                },
+                de: {
+                    pageTitle: 'Konto- & Datenlöschung — Finsay',
+                    navHome: 'Startseite (Finsay)',
+                    navPrivacy: 'Datenschutz',
+                    navTerms: 'Nutzungsbedingungen',
+                    navDelete: 'Konto löschen',
+                    pageHeading: 'Konto- & Datenlöschung — Finsay',
+                    introText: 'Finsay (com.kynigos.oikonomos) unterstützt vollständig dein Recht auf dauerhafte Löschung deines Kontos und deiner personenbezogenen Daten weltweit (DSGVO, UK GDPR, Schweizer revDSG, US CCPA/CPRA, LGPD, PIPEDA/Quebec Law 25 u. a.).',
+                    opt1Title: 'Option 1: Sofortige Selbst-Löschung in der App',
+                    opt1Step1: 'Öffne die Finsay-App auf deinem Smartphone.',
+                    opt1Step2: 'Gehe zu Menü (☰) → Mein Profil.',
+                    opt1Step3: 'Tippe ganz unten auf „Konto löschen“ und bestätige.',
+                    opt1Note: 'Dein Firebase-Authentication-Konto sowie alle Cloud- und lokalen Daten werden sofort und unwiderruflich gelöscht.',
+                    opt2Title: 'Option 2: Löschantrag per E-Mail (falls App deinstalliert)',
+                    opt2Intro: 'Falls du die App bereits deinstalliert hast oder die vollständige Löschung deines Kontos per E-Mail beantragen möchtest:',
+                    opt2MailPrefix: 'Sende eine E-Mail an ',
+                    opt2MailSuffix: ' von deiner bei Finsay registrierten E-Mail-Adresse.',
+                    opt2SubjectLabel: 'Betreff: ',
+                    opt2Timeline: 'Anträge werden innerhalb von 7 Werktagen (immer innerhalb der kürzeren gesetzlichen Frist von 15–30 Tagen) geprüft, vollständig ausgeführt und per E-Mail bestätigt.',
+                    dataTitle: 'Welche Daten gelöscht vs. aufbewahrt werden',
+                    deletedLabel: 'Dauerhaft gelöscht: ',
+                    deletedText: 'Firebase-Authentication-Zugangsdaten (Name, E-Mail, UID, Foto), privates Profil (/users/{uid}/private/profile), eigene Bücher, Ausgaben, Einnahmen, Kategorien, Monatsbudgets, wiederkehrende Rechnungen, Erinnerungen, Sparziele und lokale Caches (Room-Datenbank, lokaler PIN-Hash und Einstellungen).',
+                    retainedLabel: 'Aufbewahrt / Backup-Bereinigung: ',
+                    retainedText: 'Einträge, die du zu einem geteilten Buch eines anderen Erstellers beigetragen hast, können dort verbleiben, sofern sie nicht entfernt werden. Google Play Billing-Kauf- und Steuerbelege bewahrt ausschließlich Google gemäß Steuerrecht auf. Verschlüsselte Infrastruktur-Backups werden innerhalb von bis zu 30 Tagen automatisch bereinigt.',
+                    warnLabel: 'Aktive Google-Play-Abonnements: ',
+                    warnText: 'Das Löschen deines Finsay-Kontos kündigt ein aktives wiederkehrendes Finsay-Pro-Abo bei Google Play nicht automatisch. Bitte kündige laufende Abos direkt in den Google-Play-Store-Einstellungen.',
+                    footRights: '© 2026 Finsay (finsayapp.com). Alle Rechte vorbehalten.'
+                },
+                it: {
+                    pageTitle: 'Eliminazione Account e Dati — Finsay',
+                    navHome: 'Home (Finsay)',
+                    navPrivacy: 'Privacy',
+                    navTerms: 'Termini di Servizio',
+                    navDelete: 'Elimina Account',
+                    pageHeading: 'Eliminazione Account e Dati — Finsay',
+                    introText: 'Finsay (com.kynigos.oikonomos) garantisce pienamente il tuo diritto alla cancellazione definitiva del tuo account e dei dati personali in tutto il mondo (GDPR, UK GDPR, LPD svizzera, CCPA/CPRA, LGPD, PIPEDA/Quebec Law 25 ecc.).',
+                    opt1Title: 'Opzione 1: Cancellazione immediata dall’app',
+                    opt1Step1: 'Apri l’app Finsay sul tuo dispositivo.',
+                    opt1Step2: 'Vai su Menu (☰) → Il mio profilo.',
+                    opt1Step3: 'Tocca «Elimina account» in fondo alla schermata e conferma.',
+                    opt1Note: 'Il tuo account Firebase Authentication e tutti i dati cloud e locali vengono eliminati immediatamente e definitivamente.',
+                    opt2Title: 'Opzione 2: Richiesta via e-mail (se hai disinstallato l’app)',
+                    opt2Intro: 'Se hai disinstallato l’app o preferisci richiedere la cancellazione definitiva del tuo account e dei dati cloud via e-mail:',
+                    opt2MailPrefix: 'Invia un’e-mail a ',
+                    opt2MailSuffix: ' dall’indirizzo e-mail registrato su Finsay.',
+                    opt2SubjectLabel: 'Oggetto: ',
+                    opt2Timeline: 'Le richieste vengono verificate e completate entro 7 giorni lavorativi (sempre entro il termine di legge più breve di 15–30 giorni), seguite da conferma via e-mail.',
+                    dataTitle: 'Dati eliminati e dati conservati',
+                    deletedLabel: 'Eliminati definitivamente: ',
+                    deletedText: 'Credenziali Firebase Authentication (nome, e-mail, UID, foto), profilo privato (/users/{uid}/private/profile), registri di tua proprietà, spese, entrate, categorie, budget mensili, bollette ricorrenti, promemoria, obiettivi di risparmio e cache locali (database Room, hash PIN locale e preferenze).',
+                    retainedLabel: 'Conservati / Pulizia backup: ',
+                    retainedText: 'Le voci inserite nel registro condiviso di un altro creatore possono rimanervi salvo rimozione. I documenti fiscali degli acquisti Google Play Billing sono conservati esclusivamente da Google per obblighi di legge. I backup cifrati residui dell’infrastruttura vengono eliminati automaticamente entro 30 giorni.',
+                    warnLabel: 'Abbonamenti Google Play attivi: ',
+                    warnText: 'L’eliminazione dell’account Finsay non annulla automaticamente un abbonamento ricorrente Finsay Pro su Google Play. Annulla eventuali abbonamenti attivi nelle impostazioni del Google Play Store per evitare rinnovi futuri.',
+                    footRights: '© 2026 Finsay (finsayapp.com). Tutti i diritti riservati.'
+                },
+                pt: {
+                    pageTitle: 'Eliminação de Conta e Dados — Finsay',
+                    navHome: 'Início (Finsay)',
+                    navPrivacy: 'Privacidade',
+                    navTerms: 'Termos de Serviço',
+                    navDelete: 'Eliminar Conta',
+                    pageHeading: 'Eliminação de Conta e Dados — Finsay',
+                    introText: 'O Finsay (com.kynigos.oikonomos) respeita integralmente o seu direito de eliminar definitivamente a sua conta e os seus dados pessoais em todo o mundo (RGPD, LGPD do Brasil, UK GDPR, FADP, CCPA/CPRA, PIPEDA/Lei 25 do Quebeque, etc.).',
+                    opt1Title: 'Opção 1: Eliminação imediata na aplicação',
+                    opt1Step1: 'Abra a aplicação Finsay no seu telemóvel.',
+                    opt1Step2: 'Vá a Menu (☰) → O Meu Perfil.',
+                    opt1Step3: 'Toque em «Eliminar Conta» no fundo do ecrã e confirme.',
+                    opt1Note: 'A sua conta Firebase Authentication e todos os registos locais e na nuvem são eliminados imediata e definitivamente.',
+                    opt2Title: 'Opção 2: Pedido por e-mail (se desinstalou a aplicação)',
+                    opt2Intro: 'Se desinstalou a aplicação ou prefere solicitar a eliminação definitiva da conta e dados na nuvem por e-mail:',
+                    opt2MailPrefix: 'Envie um e-mail para ',
+                    opt2MailSuffix: ' a partir do endereço de e-mail registado no Finsay.',
+                    opt2SubjectLabel: 'Assunto: ',
+                    opt2Timeline: 'Os pedidos são verificados e concluídos no prazo de 7 dias úteis (sempre dentro do prazo legal mais curto de 15–30 dias, incluindo os 15 dias da LGPD), com confirmação por e-mail.',
+                    dataTitle: 'O que é eliminado vs. o que é mantido',
+                    deletedLabel: 'Eliminado definitivamente: ',
+                    deletedText: 'Credenciais Firebase Authentication (nome, e-mail, UID, foto), perfil privado (/users/{uid}/private/profile), livros próprios, despesas, receitas, categorias, orçamentos mensais, contas recorrentes, lembretes, metas de poupança e caches locais (base Room, hash de PIN local e preferências).',
+                    retainedLabel: 'Mantido / Purga de backups: ',
+                    retainedText: 'Registos adicionados anteriormente a um livro partilhado de outro criador podem permanecer nesse livro salvo remoção. Os registos fiscais/de compra do Google Play Billing são mantidos exclusivamente pela Google por obrigação legal. Backups encriptados residuais da infraestrutura são purgados automaticamente em até 30 dias.',
+                    warnLabel: 'Subscrições ativas no Google Play: ',
+                    warnText: 'Eliminar a sua conta Finsay não cancela automaticamente uma subscrição recorrente Finsay Pro no Google Play. Cancele qualquer subscrição ativa nas definições da Google Play Store para evitar futuras renovações.',
+                    footRights: '© 2026 Finsay (finsayapp.com). Todos os direitos reservados.'
+                },
+                nl: {
+                    pageTitle: 'Account- & Gegevensverwijdering — Finsay',
+                    navHome: 'Home (Finsay)',
+                    navPrivacy: 'Privacybeleid',
+                    navTerms: 'Gebruiksvoorwaarden',
+                    navDelete: 'Account verwijderen',
+                    pageHeading: 'Account- & Gegevensverwijdering — Finsay',
+                    introText: 'Finsay (com.kynigos.oikonomos) ondersteunt volledig jouw recht om je account en bijbehorende persoonsgegevens wereldwijd definitief te verwijderen (AVG/GDPR, UK GDPR, Zwitserse FADP, CCPA/CPRA, LGPD, PIPEDA/Quebec Law 25 e.a.).',
+                    opt1Title: 'Optie 1: Direct zelf verwijderen in de app',
+                    opt1Step1: 'Open de Finsay-app op je toestel.',
+                    opt1Step2: 'Ga naar Menu (☰) → Mijn profiel.',
+                    opt1Step3: 'Tik onderaan op "Account verwijderen" en bevestig.',
+                    opt1Note: 'Je Firebase Authentication-account en alle bijbehorende cloud- en lokale gegevens worden direct en definitief gewist.',
+                    opt2Title: 'Optie 2: Verzoek per e-mail (als je de app hebt verwijderd)',
+                    opt2Intro: 'Als je de app hebt gede-installeerd of verwijdering van je account en cloudgegevens liever per e-mail aanvraagt:',
+                    opt2MailPrefix: 'Stuur een e-mail naar ',
+                    opt2MailSuffix: ' vanaf het e-mailadres waarmee je bij Finsay bent geregistreerd.',
+                    opt2SubjectLabel: 'Onderwerp: ',
+                    opt2Timeline: 'Verzoeken worden binnen 7 werkdagen (altijd binnen de kortere wettelijke termijn van 15–30 dagen) geverifieerd, uitgevoerd en per e-mail bevestigd.',
+                    dataTitle: 'Welke gegevens worden verwijderd vs. bewaard',
+                    deletedLabel: 'Definitief verwijderd: ',
+                    deletedText: 'Firebase Authentication-gegevens (naam, e-mail, UID, foto), privéprofiel (/users/{uid}/private/profile), eigen boeken, uitgaven, inkomsten, categorieën, maandbudgetten, terugkerende rekeningen, herinneringen, spaardoelen en lokale caches (Room-database, lokale PIN-hash en voorkeuren).',
+                    retainedLabel: 'Bewaard / Opschoning van back-ups: ',
+                    retainedText: 'Invoer die je eerder toevoegde aan een gedeeld boek van een andere maker kan daar blijven staan tenzij verwijderd. Aankoop- en factuurgegevens van Google Play Billing worden uitsluitend door Google bewaard op grond van fiscale wetgeving. Versleutelde infrastructuur-back-ups worden binnen maximaal 30 dagen automatisch gewist.',
+                    warnLabel: 'Lopende Google Play-abonnementen: ',
+                    warnText: 'Het verwijderen van je Finsay-account annuleert niet automatisch een actief Finsay Pro-abonnement bij Google Play. Annuleer lopende abonnementen in de instellingen van de Google Play Store om verlengingen te voorkomen.',
+                    footRights: '© 2026 Finsay (finsayapp.com). Alle rechten voorbehouden.'
+                },
+                pl: {
+                    pageTitle: 'Usuwanie Konta i Danych — Finsay',
+                    navHome: 'Strona główna (Finsay)',
+                    navPrivacy: 'Prywatność',
+                    navTerms: 'Regulamin',
+                    navDelete: 'Usuń konto',
+                    pageHeading: 'Usuwanie Konta i Danych — Finsay',
+                    introText: 'Finsay (com.kynigos.oikonomos) w pełni wspiera Twoje prawo do trwałego usunięcia konta i powiązanych danych osobowych na całym świecie (RODO, UK GDPR, szwajcarska FADP, CCPA/CPRA, LGPD, PIPEDA/Quebec Law 25 i inne).',
+                    opt1Title: 'Opcja 1: Natychmiastowe usunięcie w aplikacji',
+                    opt1Step1: 'Otwórz aplikację Finsay na swoim urządzeniu.',
+                    opt1Step2: 'Przejdź do Menu (☰) → Mój profil.',
+                    opt1Step3: 'Stuknij „Usuń konto” u dołu ekranu i potwierdź.',
+                    opt1Note: 'Twoje konto Firebase Authentication oraz wszystkie powiązane dane w chmurze i na urządzeniu zostaną natychmiast i trwale usunięte.',
+                    opt2Title: 'Opcja 2: Żądanie usunięcia przez e-mail (po odinstalowaniu aplikacji)',
+                    opt2Intro: 'Jeśli odinstalowałeś aplikację lub chcesz poprosić o trwałe usunięcie konta i danych w chmurze drogą mailową:',
+                    opt2MailPrefix: 'Wyślij wiadomość na adres ',
+                    opt2MailSuffix: ' z adresu e-mail zarejestrowanego w Finsay.',
+                    opt2SubjectLabel: 'Temat wiadomości: ',
+                    opt2Timeline: 'Zgłoszenia weryfikujemy i realizujemy w ciągu 7 dni roboczych (zawsze w krótszym ustawowym terminie 15–30 dni), wysyłając pisemne potwierdzenie.',
+                    dataTitle: 'Jakie dane są usuwane, a jakie zachowywane',
+                    deletedLabel: 'Trwale usuwane: ',
+                    deletedText: 'Dane uwierzytelniania Firebase Auth (imię, e-mail, UID, zdjęcie), profil prywatny (/users/{uid}/private/profile), własne budżety, wydatki, przychody, kategorie, limity miesięczne, rachunki cykliczne, przypomnienia, cele oszczędnościowe i lokalna pamięć podręczna (baza Room, lokalny hash PIN i preferencje).',
+                    retainedLabel: 'Zachowywane / Czyszczenie kopii zapasowych: ',
+                    retainedText: 'Wpisy dodane wcześniej do współdzielonego budżetu innego twórcy mogą tam pozostać, jeśli nie zostaną usunięte. Dokumenty zakupów Google Play Billing przechowuje wyłącznie Google zgodnie z prawem podatkowym. Zaszyfrowane kopie zapasowe infrastruktury są automatycznie usuwane w ciągu maksymalnie 30 dni.',
+                    warnLabel: 'Aktywne subskrypcje Google Play: ',
+                    warnText: 'Usunięcie konta Finsay nie anuluje automatycznie aktywnej subskrypcji Finsay Pro w Google Play. Anuluj aktywną subskrypcję w ustawieniach Sklepu Google Play, aby uniknąć kolejnych opłat.',
+                    footRights: '© 2026 Finsay (finsayapp.com). Wszelkie prawa zastrzeżone.'
+                },
+                ro: {
+                    pageTitle: 'Ștergerea Contului și a Datelor — Finsay',
+                    navHome: 'Acasă (Finsay)',
+                    navPrivacy: 'Confidențialitate',
+                    navTerms: 'Termeni de Utilizare',
+                    navDelete: 'Ștergere Cont',
+                    pageHeading: 'Ștergerea Contului și a Datelor — Finsay',
+                    introText: 'Finsay (com.kynigos.oikonomos) respectă pe deplin dreptul tău de a șterge definitiv contul și datele personale asociate la nivel mondial (RGPD, UK GDPR, FADP, CCPA/CPRA, LGPD, PIPEDA/Quebec Law 25 etc.).',
+                    opt1Title: 'Opțiunea 1: Ștergere imediată din aplicație',
+                    opt1Step1: 'Deschide aplicația Finsay pe dispozitivul tău.',
+                    opt1Step2: 'Accesează Meniu (☰) → Profilul meu.',
+                    opt1Step3: 'Atinge „Șterge contul” din partea de jos a ecranului și confirmă.',
+                    opt1Note: 'Contul tău Firebase Authentication și toate datele asociate din cloud și de pe dispozitiv sunt șterse imediat și definitiv.',
+                    opt2Title: 'Opțiunea 2: Solicitare prin e-mail (dacă ai dezinstalat aplicația)',
+                    opt2Intro: 'Dacă ai dezinstalat aplicația sau preferi să soliciți prin e-mail ștergerea definitivă a contului și datelor din cloud:',
+                    opt2MailPrefix: 'Trimite un e-mail la ',
+                    opt2MailSuffix: ' de pe adresa de e-mail înregistrată în Finsay.',
+                    opt2SubjectLabel: 'Subiect: ',
+                    opt2Timeline: 'Solicitările sunt verificate și finalizate în termen de 7 zile lucrătoare (întotdeauna în termenul legal mai scurt de 15–30 de zile), urmate de confirmare prin e-mail.',
+                    dataTitle: 'Ce date sunt șterse vs. ce se păstrează',
+                    deletedLabel: 'Șterse definitiv: ',
+                    deletedText: 'Credențialele Firebase Authentication (nume, e-mail, UID, fotografie), profilul privat (/users/{uid}/private/profile), registrele proprii, cheltuielile, veniturile, categoriile, bugetele lunare, facturile recurente, mementourile, obiectivele de economisire și datele locale (baza Room, hash-ul PIN local și preferințele).',
+                    retainedLabel: 'Păstrate / Curățarea copiilor de rezervă: ',
+                    retainedText: 'Intrările adăugate anterior în registrul partajat al unui alt creator pot rămâne acolo dacă nu sunt eliminate. Documentele fiscale ale achizițiilor Google Play Billing sunt păstrate exclusiv de Google conform legislației fiscale. Copiile de rezervă criptate reziduale sunt șterse automat în cel mult 30 de zile.',
+                    warnLabel: 'Abonamente Google Play active: ',
+                    warnText: 'Ștergerea contului Finsay nu anulează automat un abonament recurent Finsay Pro activ în Google Play. Te rugăm să anulezi orice abonament activ din setările Google Play Store pentru a evita reînnoirile viitoare.',
+                    footRights: '© 2026 Finsay (finsayapp.com). Toate drepturile rezervate.'
+                }
+            };
+
+            function detectLang() {
+                var params = new URLSearchParams(window.location.search);
+                var q = (params.get('lang') || '').toLowerCase().slice(0, 2);
+                if (SUPPORTED.indexOf(q) !== -1) return q;
+                try {
+                    var saved = (localStorage.getItem('finsay_lang') || '').toLowerCase().slice(0, 2);
+                    if (SUPPORTED.indexOf(saved) !== -1) return saved;
+                } catch (e) {}
+                var navLangs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || 'en'];
+                for (var i = 0; i < navLangs.length; i++) {
+                    var code = String(navLangs[i] || '').toLowerCase().slice(0, 2);
+                    if (SUPPORTED.indexOf(code) !== -1) return code;
+                }
+                return 'en';
+            }
+
+            function updateInternalLinks(lang) {
+                var links = document.querySelectorAll('a[data-internal-link]');
+                for (var i = 0; i < links.length; i++) {
+                    var base = links[i].getAttribute('data-internal-link');
+                    links[i].setAttribute('href', base + '?lang=' + encodeURIComponent(lang));
+                }
+            }
+
+            function applyLang(lang, pushUrl) {
+                if (SUPPORTED.indexOf(lang) === -1) lang = 'en';
+                var t = I18N[lang];
+                document.documentElement.lang = lang;
+                document.title = t.pageTitle;
+                document.getElementById('langSelect').value = lang;
+                var ids = [
+                    'navHome','navPrivacy','navTerms','navDelete','pageHeading','introText',
+                    'opt1Title','opt1Step1','opt1Step2','opt1Step3','opt1Note',
+                    'opt2Title','opt2Intro','opt2MailPrefix','opt2MailSuffix','opt2SubjectLabel','opt2Timeline',
+                    'dataTitle','deletedLabel','deletedText','retainedLabel','retainedText',
+                    'warnLabel','warnText','footRights'
+                ];
+                for (var i = 0; i < ids.length; i++) {
+                    var el = document.getElementById(ids[i]);
+                    if (el) el.textContent = t[ids[i]];
+                }
+                updateInternalLinks(lang);
+                try { localStorage.setItem('finsay_lang', lang); } catch (e) {}
+                if (pushUrl && window.history && window.history.replaceState) {
+                    var url = new URL(window.location.href);
+                    url.searchParams.set('lang', lang);
+                    window.history.replaceState({}, '', url.toString());
+                }
+            }
+
+            var select = document.getElementById('langSelect');
+            select.addEventListener('change', function () {
+                applyLang(select.value, true);
+            });
+            applyLang(detectLang(), false);
+        })();
+    </script>
 </body>
 </html>
