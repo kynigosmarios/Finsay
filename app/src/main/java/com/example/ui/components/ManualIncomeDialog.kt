@@ -228,7 +228,7 @@ fun ManualIncomeDialog(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .verticalScroll(rememberScrollState())
+                    .gentleVerticalScroll(rememberScrollState())
             ) {
                 // Title Input
                 OutlinedTextField(
@@ -513,6 +513,15 @@ fun ManualIncomeDialog(
 
                     val member = members.find { it.id == selectedMemberId }
                     val memberName = member?.name ?: ""
+                    val todayCal = java.util.Calendar.getInstance()
+                    val selectedCal = java.util.Calendar.getInstance().apply { timeInMillis = selectedTimestamp }
+                    val isSelectedDateToday = todayCal.get(java.util.Calendar.YEAR) == selectedCal.get(java.util.Calendar.YEAR) &&
+                        todayCal.get(java.util.Calendar.DAY_OF_YEAR) == selectedCal.get(java.util.Calendar.DAY_OF_YEAR)
+                    val finalTimestamp = if (isSelectedDateToday && (incomeToEdit == null || incomeToEdit.id == 0L)) {
+                        System.currentTimeMillis()
+                    } else {
+                        selectedTimestamp
+                    }
 
                     onSave(
                         incomeToEdit?.id ?: 0L,
@@ -521,7 +530,7 @@ fun ManualIncomeDialog(
                         selectedMemberId,
                         memberName,
                         selectedCategory,
-                        selectedTimestamp,
+                        finalTimestamp,
                         note.trim()
                     )
                 },

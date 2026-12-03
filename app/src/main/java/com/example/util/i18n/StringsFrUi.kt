@@ -716,6 +716,11 @@ internal object StringsFrUi {
         "Loading older history..." to "Chargement de l'historique...",
         "Loaded %1\$d older transactions" to "%1\$d anciennes transactions chargées",
         "All transaction history is already loaded" to "Tout l'historique est déjà chargé",
-        "Selected (%1\$d)" to "Sélection (%1\$d)"
+        "Selected (%1\$d)" to "Sélection (%1\$d)",
+        "Deleted %1\$d items" to "%1\$d éléments supprimés",
+        "Delete %1\$d selected items?" to "Supprimer %1\$d éléments sélectionnés ?",
+        "Contact" to "Contact",
+        "For any issues you encounter, suggestions, or ideas for improvements, please send us an email at:" to "Pour tout problème, suggestion ou idée d'amélioration, envoyez-nous un e-mail à :",
+        "%1\$s for %2\$s" to "%1\$s pour %2\$s"
     )
 }

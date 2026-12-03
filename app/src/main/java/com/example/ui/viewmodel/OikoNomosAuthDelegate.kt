@@ -13,6 +13,7 @@ import com.example.util.BankNotificationHolder
 import com.example.util.BankNotificationSystemManager
 import com.example.util.Localization
 import com.example.util.MerchantCategoryLearner
+import com.example.util.TelemetryHelper
 import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.EmailAuthProvider
@@ -92,8 +93,16 @@ internal class OikoNomosAuthDelegate(
 
                 vm.prefs.edit().remove("pending_google_verification_${refreshedUser.uid}").apply()
                 try {
+                    // Force ID token refresh so Firestore rules see email_verified == true immediately (SEC-001)
+                    refreshedUser.getIdToken(true).await()
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w("OikoNomosVM", "checkEmailVerification token refresh warning: ${e.message}")
+                }
+                try {
                     vm.firestoreSyncRepo.markEmailVerifiedConfirmed(refreshedUser.uid)
                 } catch (e: Exception) {
+                    if (e is CancellationException) throw e
                     Log.w("OikoNomosVM", "markEmailVerifiedConfirmed warning: ${e.message}")
                 }
                 vm._userProfile.value = vm._userProfile.value?.copy(emailVerifiedConfirmed = true)
@@ -711,6 +720,7 @@ internal class OikoNomosAuthDelegate(
         vm.lastHouseholdSavingsGoals = emptyList()
         vm.lastUserSavingsGoals = emptyList()
         vm.savingsGoalCloudIdByLocalId.clear()
+        vm.recurringCloudIdByLocalId.clear()
         vm.pendingLocalSavingsGoals.clear()
         vm.pendingDeletedSavingsGoals.clear()
         vm.inFlightCreateGoalKeys.clear()
@@ -779,6 +789,7 @@ internal class OikoNomosAuthDelegate(
         vm.lastHouseholdSavingsGoals = emptyList()
         vm.lastUserSavingsGoals = emptyList()
         vm.savingsGoalCloudIdByLocalId.clear()
+        vm.recurringCloudIdByLocalId.clear()
         vm.pendingLocalSavingsGoals.clear()
         vm.pendingDeletedSavingsGoals.clear()
         vm.inFlightCreateGoalKeys.clear()
@@ -804,7 +815,7 @@ internal class OikoNomosAuthDelegate(
 
     private suspend fun performPostReauthAccountDeletion(user: FirebaseUser, uid: String) {
         val hIds = vm._userHouseholds.value.map { it.id }
-        vm.firestoreSyncRepo.deleteUserEntireData(uid, hIds)
+        vm.firestoreSyncRepo.deleteUserEntireData(uid, hIds, user.email)
         user.delete().await()
         withContext(NonCancellable) {
             try {
@@ -846,6 +857,7 @@ internal class OikoNomosAuthDelegate(
         vm.lastHouseholdSavingsGoals = emptyList()
         vm.lastUserSavingsGoals = emptyList()
         vm.savingsGoalCloudIdByLocalId.clear()
+        vm.recurringCloudIdByLocalId.clear()
         vm.pendingLocalSavingsGoals.clear()
         vm.pendingDeletedSavingsGoals.clear()
         vm.inFlightCreateGoalKeys.clear()
@@ -905,6 +917,9 @@ internal class OikoNomosAuthDelegate(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 val code = (e as? FirebaseAuthException)?.errorCode.orEmpty()
+                if (code != "ERROR_WRONG_PASSWORD" && code != "ERROR_INVALID_CREDENTIAL") {
+                    TelemetryHelper.recordNonFatal("deleteAccountPassword", e)
+                }
                 val msg = when {
                     code == "ERROR_WRONG_PASSWORD" || code == "ERROR_INVALID_CREDENTIAL" ->
                         Localization.tr(
@@ -938,21 +953,33 @@ internal class OikoNomosAuthDelegate(
             return
         }
         vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
+            var reauthSucceeded = false
             try {
                 // Step 1: Strictly re-authenticate with fresh Google credential BEFORE deleting any data
                 val credential = GoogleAuthProvider.getCredential(idToken, null)
                 user.reauthenticate(credential).await()
+                reauthSucceeded = true
                 // Step 2: Only after re-authentication succeeds, wipe Firestore + delete Auth account + local data
                 performPostReauthAccountDeletion(user, uid)
                 onSuccess()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                val msg = Localization.trFormat(
-                    lang,
-                    "Google verification failed: %1\$s",
-                    "Η επαλήθευση Google απέτυχε: %1\$s",
-                    e.localizedMessage ?: Localization.tr(lang, "please try again", "δοκιμάστε ξανά")
-                )
+                TelemetryHelper.recordNonFatal("deleteAccountGoogle", e)
+                val msg = if (!reauthSucceeded) {
+                    Localization.trFormat(
+                        lang,
+                        "Google verification failed: %1\$s",
+                        "Η επαλήθευση Google απέτυχε: %1\$s",
+                        e.localizedMessage ?: Localization.tr(lang, "please try again", "δοκιμάστε ξανά")
+                    )
+                } else {
+                    Localization.trFormat(
+                        lang,
+                        "Account deletion failed: %1\$s",
+                        "Σφάλμα διαγραφής: %1\$s",
+                        e.localizedMessage ?: Localization.tr(lang, "unknown error", "άγνωστο σφάλμα")
+                    )
+                }
                 onError(msg)
             }
         }
@@ -1153,8 +1180,8 @@ internal class OikoNomosAuthDelegate(
                 .putString("cached_user_last_name", profile.lastName)
                 .remove("cached_user_birth_date")
                 .remove("cached_user_phone")
-                .putString("cached_user_occupation", profile.occupation)
-                .putString("cached_user_city", profile.city)
+                .remove("cached_user_occupation")
+                .remove("cached_user_city")
                 .putString("cached_user_photo_url", profile.photoUrl)
                 .putBoolean("cached_user_is_premium", profile.isPremium)
                 .putString("cached_user_household_id", profile.householdId)
@@ -1187,8 +1214,8 @@ internal class OikoNomosAuthDelegate(
                 lastName = vm.prefs.getString("cached_user_last_name", "").orEmpty(),
                 birthDate = "",
                 phoneNumber = "",
-                occupation = vm.prefs.getString("cached_user_occupation", "").orEmpty(),
-                city = vm.prefs.getString("cached_user_city", "").orEmpty(),
+                occupation = "",
+                city = "",
                 photoUrl = vm.prefs.getString("cached_user_photo_url", "").orEmpty(),
                 isPremium = vm.prefs.getBoolean("cached_user_is_premium", false),
                 householdId = vm.prefs.getString("cached_user_household_id", "").orEmpty(),

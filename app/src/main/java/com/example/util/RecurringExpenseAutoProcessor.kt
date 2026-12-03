@@ -43,6 +43,9 @@ object RecurringExpenseAutoProcessor {
         return calendar.timeInMillis
     }
 
+    fun deterministicCloudIdForPeriod(recurringId: Long, periodKey: String): String =
+        "rec_${recurringId}_${periodKey.replace(Regex("[^A-Za-z0-9_-]"), "_")}"
+
     fun isAlreadyGeneratedForPeriod(
         recurring: RecurringExpense,
         periodKey: String,
@@ -57,15 +60,9 @@ object RecurringExpenseAutoProcessor {
             return true
         }
 
-        val normRecTitle = GreekVoiceParser.normalizeGreek(recurring.title.trim().lowercase())
+        val deterministicId = deterministicCloudIdForPeriod(recurring.id, periodKey)
         return periodExpenses.any { expense ->
-            val normExpTitle = GreekVoiceParser.normalizeGreek(expense.title.trim().lowercase())
-            val titleMatches = normExpTitle == normRecTitle ||
-                    (normRecTitle.length >= 4 && normExpTitle.contains(normRecTitle)) ||
-                    (normExpTitle.length >= 4 && normRecTitle.contains(normExpTitle))
-
-            val amountMatches = Math.abs(expense.amount - recurring.amount) < 2.0
-            titleMatches && (amountMatches || expense.categoryId == recurring.categoryId)
+            expense.cloudId == deterministicId
         }
     }
 
@@ -76,7 +73,8 @@ object RecurringExpenseAutoProcessor {
         repository: ExpenseRepository,
         firestoreSyncRepo: FirestoreSyncRepository? = null,
         householdId: String = "",
-        user: FirebaseUser? = null
+        user: FirebaseUser? = null,
+        cloudIdResolver: ((Long) -> String)? = null
     ): List<Expense> {
         val generatedList = mutableListOf<Expense>()
         try {
@@ -127,7 +125,7 @@ object RecurringExpenseAutoProcessor {
                                 isActive = if (isOneTime) false else recurring.isActive
                             )
                             repository.updateRecurringExpense(updatedRecurring)
-                            syncUpdatedRecurringToCloud(firestoreSyncRepo, householdId, user, updatedRecurring, periodKey)
+                            syncUpdatedRecurringToCloud(firestoreSyncRepo, householdId, user, updatedRecurring, periodKey, cloudIdResolver)
                         }
                     } else {
                         val beneficiaryCount = recurring.memberIdsCsv
@@ -135,7 +133,7 @@ object RecurringExpenseAutoProcessor {
                             .mapNotNull { it.trim().toLongOrNull() }
                             .size
                             .coerceAtLeast(1)
-                        val deterministicCloudId = "rec_${recurring.id}_${periodKey.replace(Regex("[^A-Za-z0-9_-]"), "_")}"
+                        val deterministicCloudId = deterministicCloudIdForPeriod(recurring.id, periodKey)
                         val targetTs = RecurringScheduleHelper.calculateTargetTimestampForPeriod(recurring, nowMillis)
                         val expense = Expense(
                             cloudId = deterministicCloudId,
@@ -192,7 +190,7 @@ object RecurringExpenseAutoProcessor {
                             } catch (syncErr: Exception) {
                                 Log.w(TAG, "Cloud sync for auto-generated recurring expense notice: ${syncErr.message}")
                             }
-                            syncUpdatedRecurringToCloud(firestoreSyncRepo, householdId, user, updatedRecurring, periodKey)
+                            syncUpdatedRecurringToCloud(firestoreSyncRepo, householdId, user, updatedRecurring, periodKey, cloudIdResolver)
                         }
                     }
                 }
@@ -208,12 +206,15 @@ object RecurringExpenseAutoProcessor {
         householdId: String,
         user: FirebaseUser?,
         updatedRecurring: RecurringExpense,
-        periodKey: String
+        periodKey: String,
+        cloudIdResolver: ((Long) -> String)? = null
     ) {
         if (householdId.isBlank() || firestoreSyncRepo == null) return
         try {
+            val resolvedCloudId = cloudIdResolver?.invoke(updatedRecurring.id)?.takeIf { it.isNotBlank() }
+                ?: if (updatedRecurring.id > 0) updatedRecurring.id.toString() else updatedRecurring.title
             val fbRec = com.example.data.model.FirebaseRecurringExpense(
-                id = if (updatedRecurring.id > 0) updatedRecurring.id.toString() else updatedRecurring.title,
+                id = resolvedCloudId,
                 householdId = householdId,
                 userId = user?.uid.orEmpty(),
                 title = updatedRecurring.title,

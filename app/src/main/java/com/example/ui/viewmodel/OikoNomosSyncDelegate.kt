@@ -47,6 +47,7 @@ internal class OikoNomosSyncDelegate(
         vm.pendingLocalExpenseIds.clear()
         vm.pendingLocalIncomeIds.clear()
         vm.savingsGoalCloudIdByLocalId.clear()
+        vm.recurringCloudIdByLocalId.clear()
         vm.pendingLocalSavingsGoals.clear()
         vm.pendingDeletedSavingsGoals.clear()
         vm.inFlightCreateGoalKeys.clear()
@@ -316,7 +317,10 @@ internal class OikoNomosSyncDelegate(
 
         vm.userProfileSyncJob = vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             vm.firestoreSyncRepo.observeUserProfile(userId)
-                .catch { t -> Log.w(tag, "observeUserProfile error: ${t.message}") }
+                .catch { t ->
+                    Log.w(tag, "observeUserProfile error: ${t.message}")
+                    TelemetryHelper.recordNonFatal("observeUserProfile", t)
+                }
                 .collect { remoteProfile ->
                     if (remoteProfile != null) {
                         val currentVersion = com.example.ui.components.LegalConstants.CURRENT_LEGAL_VERSION
@@ -346,7 +350,10 @@ internal class OikoNomosSyncDelegate(
         val email = vm._currentUser.value?.email ?: vm._userProfile.value?.email.orEmpty()
         vm.userHouseholdsSyncJob = vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             vm.firestoreSyncRepo.observeUserHouseholds(userId, email)
-                .catch { t -> Log.w(tag, "observeUserHouseholds error: ${t.message}") }
+                .catch { t ->
+                    Log.w(tag, "observeUserHouseholds error: ${t.message}")
+                    TelemetryHelper.recordNonFatal("observeUserHouseholds", t)
+                }
                 .collect { list ->
                     val deletedHids = vm.prefs.getStringSet("deleted_households_$userId", emptySet()).orEmpty() +
                         vm.prefs.getStringSet("deleted_households_global", emptySet()).orEmpty()
@@ -375,7 +382,10 @@ internal class OikoNomosSyncDelegate(
         if (vm._currentHousehold.value?.id.isNullOrBlank()) {
             vm.userExpensesSyncJob = vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
                 vm.firestoreSyncRepo.observeUserExpenses(userId)
-                    .catch { t -> Log.w(tag, "observeUserExpenses error: ${t.message}") }
+                    .catch { t ->
+                        Log.w(tag, "observeUserExpenses error: ${t.message}")
+                        TelemetryHelper.recordNonFatal("observeUserExpenses", t)
+                    }
                     .collect { list ->
                         vm.lastUserExpenses = list
                         if (vm._currentHousehold.value?.id.isNullOrBlank()) {
@@ -386,7 +396,10 @@ internal class OikoNomosSyncDelegate(
 
             vm.userIncomesSyncJob = vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
                 vm.firestoreSyncRepo.observeUserIncomes(userId)
-                    .catch { t -> Log.w(tag, "observeUserIncomes error: ${t.message}") }
+                    .catch { t ->
+                        Log.w(tag, "observeUserIncomes error: ${t.message}")
+                        TelemetryHelper.recordNonFatal("observeUserIncomes", t)
+                    }
                     .collect { list ->
                         vm.lastUserIncomes = list
                         if (vm._currentHousehold.value?.id.isNullOrBlank()) {
@@ -397,7 +410,10 @@ internal class OikoNomosSyncDelegate(
 
             vm.userSavingsGoalsSyncJob = vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
                 vm.firestoreSyncRepo.observeUserSavingsGoals(userId)
-                    .catch { t -> Log.w(tag, "observeUserSavingsGoals error: ${t.message}") }
+                    .catch { t ->
+                        Log.w(tag, "observeUserSavingsGoals error: ${t.message}")
+                        TelemetryHelper.recordNonFatal("observeUserSavingsGoals", t)
+                    }
                     .collect { list ->
                         vm.lastUserSavingsGoals = list
                         if (vm._currentHousehold.value?.id.isNullOrBlank() && vm._userHouseholds.value.isEmpty()) {
@@ -408,12 +424,18 @@ internal class OikoNomosSyncDelegate(
 
             vm.userRecurringSyncJob = vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
                 vm.firestoreSyncRepo.observeUserRecurringExpenses(userId)
-                    .catch { t -> Log.w(tag, "observeUserRecurringExpenses error: ${t.message}") }
+                    .catch { t ->
+                        Log.w(tag, "observeUserRecurringExpenses error: ${t.message}")
+                        TelemetryHelper.recordNonFatal("observeUserRecurringExpenses", t)
+                    }
                     .collect { list ->
                         if (vm._currentHousehold.value?.id.isNullOrBlank() && list.isNotEmpty()) {
+                            val cloudIdMap = LinkedHashMap<Long, String>(list.size)
                             val mapped = list.map { rr ->
+                                val localId = RecurringExpenseAutoProcessor.resolveCloudEntityId(rr.id)
+                                if (rr.id.isNotBlank()) cloudIdMap[localId] = rr.id
                                 RecurringExpense(
-                                    id = RecurringExpenseAutoProcessor.resolveCloudEntityId(rr.id),
+                                    id = localId,
                                     title = rr.title,
                                     amount = rr.amount,
                                     categoryId = rr.categoryId,
@@ -435,6 +457,8 @@ internal class OikoNomosSyncDelegate(
                                     anchorMonth = rr.anchorMonth
                                 )
                             }
+                            vm.recurringCloudIdByLocalId.clear()
+                            vm.recurringCloudIdByLocalId.putAll(cloudIdMap)
                             vm.repository.replaceAllRecurringExpenses(mapped)
                         }
                     }
@@ -467,6 +491,7 @@ internal class OikoNomosSyncDelegate(
         if (householdChanged) {
             vm.lastHouseholdSavingsGoals = emptyList()
             vm.savingsGoalCloudIdByLocalId.clear()
+            vm.recurringCloudIdByLocalId.clear()
             vm.pendingLocalSavingsGoals.clear()
             vm.pendingDeletedSavingsGoals.clear()
             vm.inFlightCreateGoalKeys.clear()
@@ -483,22 +508,12 @@ internal class OikoNomosSyncDelegate(
         vm.recurringSyncJob?.cancel()
         vm.activitySyncJob?.cancel()
 
-        // Refresh monthly aggregates (1 lightweight query) for quick historical context
-        vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
-            try {
-                val totals = vm.firestoreSyncRepo.getMonthlyTotalsOnce(householdId)
-                if (vm._currentHousehold.value?.id == householdId) {
-                    vm._monthlyTotalsSummary.value = totals
-                }
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                Log.w(tag, "getMonthlyTotalsOnce warning: ${e.message}")
-            }
-        }
-
         vm.householdJob = vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             vm.firestoreSyncRepo.observeHousehold(householdId)
-                .catch { t -> Log.w(tag, "observeHousehold error: ${t.message}") }
+                .catch { t ->
+                    Log.w(tag, "observeHousehold error: ${t.message}")
+                    TelemetryHelper.recordNonFatal("observeHousehold", t)
+                }
                 .collect { h ->
                     if (h != null) {
                         vm._currentHousehold.value = h
@@ -546,7 +561,10 @@ internal class OikoNomosSyncDelegate(
 
         vm.membersSyncJob = vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             vm.firestoreSyncRepo.observeMembers(householdId)
-                .catch { t -> Log.w(tag, "observeMembers error: ${t.message}") }
+                .catch { t ->
+                    Log.w(tag, "observeMembers error: ${t.message}")
+                    TelemetryHelper.recordNonFatal("observeMembers", t)
+                }
                 .collect { members ->
                     if (vm._currentHousehold.value?.id != householdId) return@collect
                     vm.lastHouseholdMembers = members
@@ -556,7 +574,10 @@ internal class OikoNomosSyncDelegate(
 
         vm.categoriesSyncJob = vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             vm.firestoreSyncRepo.observeCategories(householdId)
-                .catch { t -> Log.w(tag, "observeCategories error: ${t.message}") }
+                .catch { t ->
+                    Log.w(tag, "observeCategories error: ${t.message}")
+                    TelemetryHelper.recordNonFatal("observeCategories", t)
+                }
                 .collect { cats ->
                     if (vm._currentHousehold.value?.id != householdId) return@collect
                     vm.lastHouseholdCategories = cats
@@ -566,7 +587,10 @@ internal class OikoNomosSyncDelegate(
 
         vm.savingsGoalsSyncJob = vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             vm.firestoreSyncRepo.observeSavingsGoals(householdId)
-                .catch { t -> Log.w(tag, "observeSavingsGoals error: ${t.message}") }
+                .catch { t ->
+                    Log.w(tag, "observeSavingsGoals error: ${t.message}")
+                    TelemetryHelper.recordNonFatal("observeSavingsGoals", t)
+                }
                 .collect { goals ->
                     if (vm._currentHousehold.value?.id != householdId) return@collect
                     vm.lastHouseholdSavingsGoals = goals
@@ -576,12 +600,18 @@ internal class OikoNomosSyncDelegate(
 
         vm.recurringSyncJob = vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             vm.firestoreSyncRepo.observeRecurringExpenses(householdId)
-                .catch { t -> Log.w(tag, "observeRecurringExpenses error: ${t.message}") }
+                .catch { t ->
+                    Log.w(tag, "observeRecurringExpenses error: ${t.message}")
+                    TelemetryHelper.recordNonFatal("observeRecurringExpenses", t)
+                }
                 .collect { list ->
                     if (vm._currentHousehold.value?.id != householdId) return@collect
+                    val cloudIdMap = LinkedHashMap<Long, String>(list.size)
                     val mapped = list.map { rr ->
+                        val localId = RecurringExpenseAutoProcessor.resolveCloudEntityId(rr.id)
+                        if (rr.id.isNotBlank()) cloudIdMap[localId] = rr.id
                         RecurringExpense(
-                            id = RecurringExpenseAutoProcessor.resolveCloudEntityId(rr.id),
+                            id = localId,
                             title = rr.title,
                             amount = rr.amount,
                             categoryId = rr.categoryId,
@@ -603,6 +633,8 @@ internal class OikoNomosSyncDelegate(
                             anchorMonth = rr.anchorMonth
                         )
                     }
+                    vm.recurringCloudIdByLocalId.clear()
+                    vm.recurringCloudIdByLocalId.putAll(cloudIdMap)
                     vm.repository.replaceAllRecurringExpenses(mapped)
                     if (vm.hasOwnerPermissions()) {
                         mapped.filter { it.isActive }.forEach { rec ->
@@ -617,7 +649,10 @@ internal class OikoNomosSyncDelegate(
             var initialBatchLoaded = false
             val notifiedIds = HashSet<String>()
             vm.firestoreSyncRepo.observeHouseholdActivity(householdId, 50L)
-                .catch { t -> Log.w(tag, "observeHouseholdActivity error: ${t.message}") }
+                .catch { t ->
+                    Log.w(tag, "observeHouseholdActivity error: ${t.message}")
+                    TelemetryHelper.recordNonFatal("observeHouseholdActivity", t)
+                }
                 .collect { activities ->
                     vm._householdActivities.value = activities
                     if (!initialBatchLoaded) {
@@ -802,36 +837,9 @@ internal class OikoNomosSyncDelegate(
         }
     }
 
-    fun syncMonthlyTotalForTimestamp(householdId: String, timestampMs: Long) {
-        if (householdId.isBlank() || timestampMs <= 0L) return
-        // Only write monthly totals when we hold the complete month in memory (>= liveWindowCutoffMs or all history loaded)
-        if (timestampMs < vm.liveWindowCutoffMs && vm._hasMoreOlderHistory.value) return
-        val monthFormat = SimpleDateFormat("yyyy-MM", Locale.ROOT)
-        val monthKey = monthFormat.format(Date(timestampMs))
-
-        val monthExpenses = vm._allExpenses.value.filter {
-            !it.isSettlement && monthFormat.format(Date(it.timestamp)) == monthKey
-        }
-        val monthIncomes = vm._allIncomes.value.filter { monthFormat.format(Date(it.timestamp)) == monthKey }
-        val summary = FirebaseMonthlyTotal(
-            monthKey = monthKey,
-            expenseTotal = monthExpenses.sumOf { it.amount },
-            incomeTotal = monthIncomes.sumOf { it.amount },
-            expenseCount = monthExpenses.size,
-            incomeCount = monthIncomes.size,
-            updatedAt = System.currentTimeMillis()
-        )
-        vm._monthlyTotalsSummary.value = (listOf(summary) + vm._monthlyTotalsSummary.value.filter { it.monthKey != monthKey })
-            .sortedByDescending { it.monthKey }
-
-        vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
-            try {
-                vm.firestoreSyncRepo.upsertMonthlyTotal(householdId, summary)
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                Log.w(tag, "syncMonthlyTotalForTimestamp warning: ${e.message}")
-            }
-        }
+    fun syncMonthlyTotalForTimestamp(@Suppress("UNUSED_PARAMETER") householdId: String, @Suppress("UNUSED_PARAMETER") timestampMs: Long) {
+        // ARC-005: monthly_totals writes disabled because no UI reads monthlyTotalsSummary
+        // and non-manager roles are restricted from writing monthly_totals in firestore.rules.
     }
 
     private suspend fun applyResolvedExpenses() {
@@ -1003,6 +1011,7 @@ internal class OikoNomosSyncDelegate(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.w(tag, "onAppResumed warning: ${e.message}")
+                TelemetryHelper.recordNonFatal("onAppResumed", e)
             }
         }
     }
@@ -1024,6 +1033,7 @@ internal class OikoNomosSyncDelegate(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.w(tag, "refreshCloudSync warning: ${e.message}")
+                TelemetryHelper.recordNonFatal("refreshCloudSync", e)
             } finally {
                 vm._isSyncing.value = false
                 vm.trackSyncEnd()
@@ -1084,8 +1094,8 @@ internal class OikoNomosSyncDelegate(
                 .putString("cached_user_last_name", profile.lastName)
                 .remove("cached_user_birth_date")
                 .remove("cached_user_phone")
-                .putString("cached_user_occupation", profile.occupation)
-                .putString("cached_user_city", profile.city)
+                .remove("cached_user_occupation")
+                .remove("cached_user_city")
                 .putString("cached_user_photo_url", profile.photoUrl)
                 .putBoolean("cached_user_is_premium", profile.isPremium)
                 .putString("cached_user_household_id", profile.householdId)

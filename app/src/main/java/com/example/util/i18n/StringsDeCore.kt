@@ -68,6 +68,7 @@ internal object StringsDeCore {
         "Reminder Time" to "Erinnerungszeit",
         "Bank Push Reader" to "Bank-Push-Erkennung",
         "Info" to "Info",
+        "App Lock" to "App-Sperre",
         "App Lock (Biometrics / PIN)" to "App-Sperre (Biometrie / PIN)",
         "Protect Finsay with Fingerprint, Face ID or 4-digit PIN" to "Schütze Finsay mit Fingerabdruck, Face ID oder PIN",
         "Unlock with Biometrics" to "Mit Biometrie entsperren",

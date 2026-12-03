@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Pin
 import androidx.compose.material.icons.filled.Schedule
@@ -130,6 +131,7 @@ fun AppSettingsDialog(
     var showNotificationConsentDialog by remember { mutableStateOf(false) }
     var showBankInfoDialog by remember { mutableStateOf(false) }
     var showBankDisclosureDialog by remember { mutableStateOf(false) }
+    var showContactDialog by remember { mutableStateOf(false) }
     val lang = Localization.Language.fromCode(appLanguage)
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -313,7 +315,7 @@ fun AppSettingsDialog(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = Localization.tr(lang, "Daily Reminder", "Καθημερινή Υπενθύμιση"),
-                                            fontSize = 13.5.sp,
+                                            fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
@@ -339,7 +341,10 @@ fun AppSettingsDialog(
                                         },
                                         colors = SwitchDefaults.colors(
                                             checkedThumbColor = Color.White,
-                                            checkedTrackColor = Emerald700
+                                            checkedTrackColor = Emerald700,
+                                            uncheckedThumbColor = Color.White,
+                                            uncheckedTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f),
+                                            uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
                                         ),
                                         modifier = Modifier.testTag("daily_reminder_switch")
                                     )
@@ -478,7 +483,7 @@ fun AppSettingsDialog(
                                 ) {
                                     Text(
                                         text = Localization.tr(lang, "Bank Push Reader", "Ανάγνωση Τραπεζικών Push"),
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
@@ -526,7 +531,10 @@ fun AppSettingsDialog(
                                     },
                                     colors = SwitchDefaults.colors(
                                         checkedThumbColor = Color.White,
-                                        checkedTrackColor = Emerald700
+                                        checkedTrackColor = Emerald700,
+                                        uncheckedThumbColor = Color.White,
+                                        uncheckedTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f),
+                                        uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
                                     ),
                                     modifier = Modifier.testTag("bank_auto_catcher_switch")
                                 )
@@ -573,27 +581,15 @@ fun AppSettingsDialog(
 
                                         Spacer(modifier = Modifier.width(12.dp))
 
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = Localization.tr(lang, "App Lock (Biometrics / PIN)", "Κλείδωμα Εφαρμογής (PIN / Βιομετρικά)"),
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Text(
-                                                text = Localization.tr(
-                                                    lang,
-                                                    "Protect Finsay with Fingerprint, Face ID or 4-digit PIN",
-                                                    "Προστασία με Αποτύπωμα, Face ID ή 4-ψήφιο PIN"
-                                                ),
-                                                fontSize = 11.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
+                                        Text(
+                                            text = Localization.tr(lang, "App Lock", "Κλείδωμα Εφαρμογής"),
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
 
                                         Switch(
                                             checked = appLockEnabled,
@@ -608,7 +604,10 @@ fun AppSettingsDialog(
                                             },
                                             colors = SwitchDefaults.colors(
                                                 checkedThumbColor = Color.White,
-                                                checkedTrackColor = Emerald700
+                                                checkedTrackColor = Emerald700,
+                                                uncheckedThumbColor = Color.White,
+                                                uncheckedTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f),
+                                                uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
                                             ),
                                             modifier = Modifier.testTag("app_lock_switch")
                                         )
@@ -635,7 +634,7 @@ fun AppSettingsDialog(
                                                     Spacer(modifier = Modifier.width(10.dp))
                                                     Text(
                                                         text = Localization.tr(lang, "Unlock with Biometrics", "Ξεκλείδωμα με Βιομετρικά"),
-                                                        fontSize = 12.5.sp,
+                                                        fontSize = 13.sp,
                                                         fontWeight = FontWeight.Medium,
                                                         color = MaterialTheme.colorScheme.onSurface,
                                                         modifier = Modifier.weight(1f)
@@ -648,7 +647,10 @@ fun AppSettingsDialog(
                                                         },
                                                         colors = SwitchDefaults.colors(
                                                             checkedThumbColor = Color.White,
-                                                            checkedTrackColor = Emerald700
+                                                            checkedTrackColor = Emerald700,
+                                                            uncheckedThumbColor = Color.White,
+                                                            uncheckedTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f),
+                                                            uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
                                                         ),
                                                         modifier = Modifier.testTag("app_lock_biometric_switch")
                                                     )
@@ -723,6 +725,61 @@ fun AppSettingsDialog(
                         )
                     }
 
+                    // Section: Επικοινωνία (Contact Support)
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable { showContactDialog = true }
+                                .testTag("settings_contact_row")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = Emerald700.copy(alpha = 0.12f),
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.MailOutline,
+                                            contentDescription = null,
+                                            tint = Emerald700,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.width(12.dp))
+
+                                Text(
+                                    text = Localization.tr(lang, "Contact", "Επικοινωνία"),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
+                    }
+
                     // Section: Διαχείριση Δεδομένων (Clear Household Data Row)
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Surface(
@@ -773,6 +830,13 @@ fun AppSettingsDialog(
 
                     Spacer(modifier = Modifier.height(16.dp))
                 }
+    }
+
+    if (showContactDialog) {
+        ContactSupportDialog(
+            lang = lang,
+            onDismiss = { showContactDialog = false }
+        )
     }
 
     if (showResetConfirmDialog) {
@@ -1090,4 +1154,100 @@ private fun ThemeCardOption(
             )
         }
     }
+}
+
+@Composable
+private fun ContactSupportDialog(
+    lang: Localization.Language,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(22.dp),
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = Emerald700.copy(alpha = 0.14f),
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.MailOutline,
+                            contentDescription = null,
+                            tint = Emerald700,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = Localization.tr(lang, "Contact", "Επικοινωνία"),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp
+                )
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text(
+                    text = Localization.tr(
+                        lang,
+                        "For any issues you encounter, suggestions, or ideas for improvements, please send us an email at:",
+                        "Για οποιοδήποτε θέμα αντιμετωπίζετε, προτάσεις ή ιδέες για βελτιώσεις, στείλτε μας email στο:"
+                    ),
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Emerald700.copy(alpha = 0.10f),
+                    border = BorderStroke(1.dp, Emerald700.copy(alpha = 0.25f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MailOutline,
+                            contentDescription = null,
+                            tint = Emerald700,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "support@finsayapp.com",
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Emerald700
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onDismiss,
+                colors = ButtonDefaults.buttonColors(containerColor = Emerald700, contentColor = Color.White),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.testTag("contact_close_button")
+            ) {
+                Text(
+                    text = Localization.close(lang),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    )
 }

@@ -716,6 +716,11 @@ internal object StringsPlUi {
         "Loading older history..." to "Ładowanie starszej historii...",
         "Loaded %1\$d older transactions" to "Załadowano %1\$d starszych transakcji",
         "All transaction history is already loaded" to "Cała historia transakcji jest już załadowana",
-        "Selected (%1\$d)" to "Wybrane (%1\$d)"
+        "Selected (%1\$d)" to "Wybrane (%1\$d)",
+        "Deleted %1\$d items" to "Usunięto %1\$d elementów",
+        "Delete %1\$d selected items?" to "Usunąć %1\$d zaznaczonych elementów?",
+        "Contact" to "Kontakt",
+        "For any issues you encounter, suggestions, or ideas for improvements, please send us an email at:" to "W razie jakichkolwiek problemów, sugestii lub pomysłów na ulepszenia napisz do nas na adres:",
+        "%1\$s for %2\$s" to "%1\$s dla %2\$s"
     )
 }

@@ -754,7 +754,6 @@ fun AuthScreen(
                                     errorMessage = null
                                 },
                                 label = { Text(Localization.tr(lang, "Mobile Phone", "Κινητό Τηλέφωνο")) },
-                                placeholder = { Text("69XXXXXXXX") },
                                 leadingIcon = {
                                     Box {
                                         Row(

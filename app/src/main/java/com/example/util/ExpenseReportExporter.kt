@@ -58,6 +58,23 @@ object ExpenseReportExporter {
             .replace("\"", "&quot;")
     }
 
+    internal fun htmlEscapeCell(value: String): String {
+        val sanitized = value.replace("\r", " ").replace("\n", " ")
+        val trimmedStart = sanitized.trimStart()
+        val safe = if (
+            trimmedStart.startsWith("=") ||
+            trimmedStart.startsWith("+") ||
+            trimmedStart.startsWith("@") ||
+            sanitized.startsWith("\t") ||
+            (trimmedStart.startsWith("-") && trimmedStart.length > 1)
+        ) {
+            "'$sanitized"
+        } else {
+            sanitized
+        }
+        return htmlEscape(safe)
+    }
+
     private fun formatAmount(amount: Double, currencySymbol: String): String {
         return "${String.format(Locale.US, "%.2f", amount)} $currencySymbol"
     }
@@ -343,9 +360,9 @@ object ExpenseReportExporter {
                 val amount = formatAmount(expense.amount, currencySymbol)
                 val payer = expense.payerMemberName.ifBlank { "-" }
                 sb.append(
-                    "<tr><td>$date</td><td>${htmlEscape(expense.title)}</td><td>${htmlEscape(expense.categoryName)}</td>" +
-                        "<td>${htmlEscape(payer)}</td><td>${htmlEscape(expense.memberNamesDisplay)}</td>" +
-                        "<td class=\"amount\">${htmlEscape(amount)}</td><td>${htmlEscape(expense.note)}</td></tr>\n"
+                    "<tr><td>$date</td><td>${htmlEscapeCell(expense.title)}</td><td>${htmlEscapeCell(expense.categoryName)}</td>" +
+                        "<td>${htmlEscapeCell(payer)}</td><td>${htmlEscapeCell(expense.memberNamesDisplay)}</td>" +
+                        "<td class=\"amount\">${htmlEscape(amount)}</td><td>${htmlEscapeCell(expense.note)}</td></tr>\n"
                 )
             }
             sb.append(
@@ -365,9 +382,9 @@ object ExpenseReportExporter {
                     val amount = formatAmount(transfer.amount, currencySymbol)
                     val payer = transfer.payerMemberName.ifBlank { "-" }
                     sb.append(
-                        "<tr><td>$date</td><td>${htmlEscape(transfer.title)}</td><td>$settlementLabel</td>" +
-                            "<td>${htmlEscape(payer)}</td><td>${htmlEscape(transfer.memberNamesDisplay)}</td>" +
-                            "<td class=\"amount\">${htmlEscape(amount)}</td><td>${htmlEscape(transfer.note)}</td></tr>\n"
+                        "<tr><td>$date</td><td>${htmlEscapeCell(transfer.title)}</td><td>$settlementLabel</td>" +
+                            "<td>${htmlEscapeCell(payer)}</td><td>${htmlEscapeCell(transfer.memberNamesDisplay)}</td>" +
+                            "<td class=\"amount\">${htmlEscape(amount)}</td><td>${htmlEscapeCell(transfer.note)}</td></tr>\n"
                     )
                 }
                 sb.append("</tbody></table>\n")
@@ -384,8 +401,8 @@ object ExpenseReportExporter {
                     val amount = formatAmount(income.amount, currencySymbol)
                     val memberName = income.memberName.ifBlank { "-" }
                     sb.append(
-                        "<tr><td>$date</td><td>${htmlEscape(income.title)}</td><td>${htmlEscape(income.category)}</td>" +
-                            "<td>${htmlEscape(memberName)}</td><td class=\"amount pos\">${htmlEscape(amount)}</td><td>${htmlEscape(income.note)}</td></tr>\n"
+                        "<tr><td>$date</td><td>${htmlEscapeCell(income.title)}</td><td>${htmlEscapeCell(income.category)}</td>" +
+                            "<td>${htmlEscapeCell(memberName)}</td><td class=\"amount pos\">${htmlEscape(amount)}</td><td>${htmlEscapeCell(income.note)}</td></tr>\n"
                     )
                 }
                 sb.append(
@@ -413,7 +430,7 @@ object ExpenseReportExporter {
                     }
                     val prefix = if (s.netBalance > 0.01) "+" else ""
                     sb.append(
-                        "<tr><td>${htmlEscape(s.member.name)}</td><td class=\"amount\">${htmlEscape(formatAmount(s.totalPaid, currencySymbol))}</td>" +
+                        "<tr><td>${htmlEscapeCell(s.member.name)}</td><td class=\"amount\">${htmlEscape(formatAmount(s.totalPaid, currencySymbol))}</td>" +
                             "<td class=\"amount\">${htmlEscape(formatAmount(s.totalShare, currencySymbol))}</td>" +
                             "<td class=\"amount $cls\">$prefix${htmlEscape(formatAmount(s.netBalance, currencySymbol))}</td></tr>\n"
                     )
@@ -428,7 +445,7 @@ object ExpenseReportExporter {
                     val toCol = htmlEscape(Localization.tr(resolvedLang, "To", "Προς"))
                     sb.append("<table><thead><tr><th class=\"settle\">$fromCol</th><th class=\"settle\">$toCol</th><th class=\"settle amount\">$amountCol ($safeCurr)</th></tr></thead><tbody>\n")
                     for (t in settleResult.transfers) {
-                        sb.append("<tr><td>${htmlEscape(t.fromMember.name)}</td><td>${htmlEscape(t.toMember.name)}</td><td class=\"amount\"><b>${htmlEscape(formatAmount(t.amount, currencySymbol))}</b></td></tr>\n")
+                        sb.append("<tr><td>${htmlEscapeCell(t.fromMember.name)}</td><td>${htmlEscapeCell(t.toMember.name)}</td><td class=\"amount\"><b>${htmlEscape(formatAmount(t.amount, currencySymbol))}</b></td></tr>\n")
                     }
                     sb.append("</tbody></table>\n")
                 }

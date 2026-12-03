@@ -716,6 +716,11 @@ internal object StringsEsUi {
         "Loading older history..." to "Cargando historial anterior...",
         "Loaded %1\$d older transactions" to "Se cargaron %1\$d movimientos anteriores",
         "All transaction history is already loaded" to "Todo el historial ya está cargado",
-        "Selected (%1\$d)" to "Seleccionados (%1\$d)"
+        "Selected (%1\$d)" to "Seleccionados (%1\$d)",
+        "Deleted %1\$d items" to "Se eliminaron %1\$d elementos",
+        "Delete %1\$d selected items?" to "¿Eliminar %1\$d elementos seleccionados?",
+        "Contact" to "Contacto",
+        "For any issues you encounter, suggestions, or ideas for improvements, please send us an email at:" to "Para cualquier problema, sugerencia o idea de mejora, envíanos un correo electrónico a:",
+        "%1\$s for %2\$s" to "%1\$s para %2\$s"
     )
 }

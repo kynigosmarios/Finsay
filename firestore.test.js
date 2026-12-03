@@ -95,13 +95,25 @@ test("Unauthenticated user cannot read users or households or subcollections", a
   await assertFails(unauthDb.collection("households").doc(HOUSEHOLD_ID).collection("members").get());
 });
 
-test("Authenticated user can query single user by email with limit(1), cannot enumerate users, and cannot overwrite another user's profile", async () => {
+test("Authenticated user cannot query/enumerate /users, can exact-get /user_directory/{email}, and cannot overwrite another user's profile", async () => {
   await seedSharedHousehold();
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("user_directory").doc("editor@example.com").set({
+      uid: EDITOR_UID,
+      email: "editor@example.com",
+      displayName: "Editor User",
+      emailVerifiedConfirmed: true,
+    });
+  });
   const creatorDb = testEnv.authenticatedContext(CREATOR_UID).firestore();
-  await assertSucceeds(
+  // Exact lookup via user_directory succeeds; listing user_directory fails
+  await assertSucceeds(creatorDb.collection("user_directory").doc("editor@example.com").get());
+  await assertFails(creatorDb.collection("user_directory").get());
+  // Direct cross-user read and all queries on /users must be denied
+  await assertFails(creatorDb.collection("users").doc(EDITOR_UID).get());
+  await assertFails(
     creatorDb.collection("users").where("email", "==", "editor@example.com").limit(1).get()
   );
-  // Bulk enumeration of all users must be denied
   await assertFails(creatorDb.collection("users").get());
   await assertFails(creatorDb.collection("users").limit(5).get());
   await assertFails(
@@ -181,12 +193,16 @@ test("Registar can CRUD expenses and incomes and read members/categories, but CA
   await assertSucceeds(hRef.collection("members").get());
   await assertSucceeds(hRef.collection("categories").get());
 
-  // Expenses & Incomes CRUD allowed
-  await assertSucceeds(hRef.collection("expenses").doc("e_reg").set({ title: "Bread", amount: 2.0 }));
+  // Expenses & Incomes CRUD allowed when createdByUid matches caller
+  await assertSucceeds(
+    hRef.collection("expenses").doc("e_reg").set({ title: "Bread", amount: 2.0, createdByUid: REGISTAR_UID })
+  );
   await assertSucceeds(hRef.collection("expenses").doc("e_reg").update({ title: "Bakery", amount: 2.5 }));
   await assertSucceeds(hRef.collection("expenses").doc("e_reg").delete());
 
-  await assertSucceeds(hRef.collection("incomes").doc("i_reg").set({ title: "Gift", amount: 50 }));
+  await assertSucceeds(
+    hRef.collection("incomes").doc("i_reg").set({ title: "Gift", amount: 50, createdByUid: REGISTAR_UID })
+  );
   await assertSucceeds(hRef.collection("incomes").doc("i_reg").update({ title: "Gift 2", amount: 60 }));
   await assertSucceeds(hRef.collection("incomes").doc("i_reg").delete());
 
@@ -401,10 +417,14 @@ test("Savings goals and recurring expenses allow CREATOR/EDITOR writes and block
   const editorH = editorDb.collection("households").doc(HOUSEHOLD_ID);
   const registarH = registarDb.collection("households").doc(HOUSEHOLD_ID);
 
-  await assertSucceeds(creatorH.collection("savings_goals").doc("g1").set({ title: "Trip", targetAmount: 1000 }));
+  await assertSucceeds(
+    creatorH.collection("savings_goals").doc("g1").set({ title: "Trip", targetAmount: 1000, currentAmount: 0 })
+  );
   await assertSucceeds(editorH.collection("savings_goals").doc("g1").update({ currentAmount: 250 }));
   await assertSucceeds(registarH.collection("savings_goals").get());
-  await assertFails(registarH.collection("savings_goals").doc("g2").set({ title: "Blocked", targetAmount: 100 }));
+  await assertFails(
+    registarH.collection("savings_goals").doc("g2").set({ title: "Blocked", targetAmount: 100, currentAmount: 0 })
+  );
   await assertFails(registarH.collection("savings_goals").doc("g1").update({ currentAmount: 500 }));
   await assertFails(registarH.collection("savings_goals").doc("g1").delete());
 
@@ -639,9 +659,24 @@ test("Sensitive profile PII lives exclusively in owner-only /users/{uid}/private
     })
   );
 
-  // 7. Household sharing email lookup still succeeds on public /users/{uid}
-  await assertSucceeds(
+  // 7. Household sharing email lookup is blocked on /users/{uid} and served via /user_directory/{email}
+  await assertFails(
     creatorDb.collection("users").where("email", "==", "privacy@example.com").limit(1).get()
+  );
+  const newVerifiedDb = testEnv.authenticatedContext(newUid, {
+    email: "privacy@example.com",
+    email_verified: true,
+  }).firestore();
+  await assertSucceeds(
+    newVerifiedDb.collection("user_directory").doc("privacy@example.com").set({
+      uid: newUid,
+      email: "privacy@example.com",
+      displayName: "Privacy User",
+      emailVerifiedConfirmed: true,
+    })
+  );
+  await assertSucceeds(
+    creatorDb.collection("user_directory").doc("privacy@example.com").get()
   );
 
   // 8. Owner can delete /users/{uid}/private/profile on account deletion
@@ -690,6 +725,361 @@ test("Legal consent acceptance proof (acceptedLegalVersion & acceptedLegalAt) is
     }, { merge: true })
   );
 });
+
+test("SEC-001 & SEC-005: user_directory is locked to verified token email and user_public forbids email PII", async () => {
+  const verifiedUid = "verified_alice_uid";
+  const unverifiedUid = "unverified_bob_uid";
+
+  const verifiedDb = testEnv.authenticatedContext(verifiedUid, {
+    email: "Alice@Example.com",
+    email_verified: true,
+  }).firestore();
+  const unverifiedDb = testEnv.authenticatedContext(unverifiedUid, {
+    email: "bob@example.com",
+    email_verified: false,
+  }).firestore();
+
+  // Verified user CAN create and update their own lowercase email directory entry
+  await assertSucceeds(
+    verifiedDb.collection("user_directory").doc("alice@example.com").set({
+      uid: verifiedUid,
+      email: "Alice@Example.com",
+      displayName: "Alice",
+      emailVerifiedConfirmed: true,
+    })
+  );
+  await assertSucceeds(
+    verifiedDb.collection("user_directory").doc("alice@example.com").update({
+      displayName: "Alice Updated",
+    })
+  );
+
+  // Verified user CANNOT hijack another email key in user_directory
+  await assertFails(
+    verifiedDb.collection("user_directory").doc("victim@example.com").set({
+      uid: verifiedUid,
+      email: "victim@example.com",
+      displayName: "Hijacker",
+      emailVerifiedConfirmed: true,
+    })
+  );
+
+  // Unverified user CANNOT create or update even their own user_directory entry
+  await assertFails(
+    unverifiedDb.collection("user_directory").doc("bob@example.com").set({
+      uid: unverifiedUid,
+      email: "bob@example.com",
+      displayName: "Bob",
+      emailVerifiedConfirmed: false,
+    })
+  );
+
+  // SEC-005: user_public accepts displayName/avatar without email, and REJECTS email field
+  await assertSucceeds(
+    verifiedDb.collection("user_public").doc(verifiedUid).set({
+      uid: verifiedUid,
+      displayName: "Alice",
+      firstName: "Alice",
+      lastName: "A",
+      photoUrl: "",
+      emailVerifiedConfirmed: true,
+      requiresEmailVerification: false,
+    })
+  );
+  await assertFails(
+    verifiedDb.collection("user_public").doc(verifiedUid).set({
+      uid: verifiedUid,
+      email: "alice@example.com",
+      displayName: "Alice",
+    })
+  );
+});
+
+test("SEC-002: single-use invites require atomic consumption, block reuse/removed members/REGISTAR escalation, and preserve GDPR self-leave", async () => {
+  await seedSharedHousehold();
+  const creatorDb = testEnv.authenticatedContext(CREATOR_UID).firestore();
+  const outsiderDb = testEnv.authenticatedContext(OUTSIDER_UID).firestore();
+  const secondOutsiderUid = "outsider_2_uid";
+  const secondOutsiderDb = testEnv.authenticatedContext(secondOutsiderUid).firestore();
+  const registarDb = testEnv.authenticatedContext(REGISTAR_UID).firestore();
+
+  const futureExpiry = Date.now() + 3_600_000;
+  const inviteCode1 = "INVITE123456";
+  const inviteCode2 = "INVITE654321";
+
+  // Creator creates a valid invite
+  await assertSucceeds(
+    creatorDb.collection("household_invites").doc(inviteCode1).set({
+      code: inviteCode1,
+      householdId: HOUSEHOLD_ID,
+      ownerId: CREATOR_UID,
+      role: "EDITOR",
+      isActive: true,
+      expiresAt: futureExpiry,
+    })
+  );
+
+  // Outsider CANNOT join without atomically deactivating the invite
+  await assertFails(
+    outsiderDb.collection("households").doc(HOUSEHOLD_ID).update({
+      memberUids: [CREATOR_UID, EDITOR_UID, REGISTAR_UID, OUTSIDER_UID],
+      [`memberRoles.${OUTSIDER_UID}`]: "EDITOR",
+      [`memberEmails.${OUTSIDER_UID}`]: "outsider@example.com",
+      [`memberNames.${OUTSIDER_UID}`]: "Outsider",
+      lastJoinedInviteCode: inviteCode1,
+      updatedAt: new Date(),
+    })
+  );
+
+  // Outsider CANNOT burn/deactivate an invite without joining the household
+  await assertFails(
+    outsiderDb.collection("household_invites").doc(inviteCode1).update({
+      isActive: false,
+    })
+  );
+
+  // Outsider CAN join via atomic WriteBatch that sets household membership + invite isActive=false
+  const joinBatch = outsiderDb.batch();
+  joinBatch.update(outsiderDb.collection("households").doc(HOUSEHOLD_ID), {
+    memberUids: [CREATOR_UID, EDITOR_UID, REGISTAR_UID, OUTSIDER_UID],
+    [`memberRoles.${OUTSIDER_UID}`]: "EDITOR",
+    [`memberEmails.${OUTSIDER_UID}`]: "outsider@example.com",
+    [`memberNames.${OUTSIDER_UID}`]: "Outsider",
+    lastJoinedInviteCode: inviteCode1,
+    updatedAt: new Date(),
+  });
+  joinBatch.update(outsiderDb.collection("household_invites").doc(inviteCode1), {
+    isActive: false,
+  });
+  await assertSucceeds(joinBatch.commit());
+
+  // Second outsider CANNOT reuse the already-consumed invite code
+  const reuseBatch = secondOutsiderDb.batch();
+  reuseBatch.update(secondOutsiderDb.collection("households").doc(HOUSEHOLD_ID), {
+    memberUids: [CREATOR_UID, EDITOR_UID, REGISTAR_UID, OUTSIDER_UID, secondOutsiderUid],
+    [`memberRoles.${secondOutsiderUid}`]: "EDITOR",
+    [`memberEmails.${secondOutsiderUid}`]: "second@example.com",
+    [`memberNames.${secondOutsiderUid}`]: "Second",
+    lastJoinedInviteCode: inviteCode1,
+    updatedAt: new Date(),
+  });
+  reuseBatch.update(secondOutsiderDb.collection("household_invites").doc(inviteCode1), {
+    isActive: false,
+  });
+  await assertFails(reuseBatch.commit());
+
+  // Owner CANNOT reactivate a consumed invite or tamper with its role/expiresAt
+  await assertFails(
+    creatorDb.collection("household_invites").doc(inviteCode1).update({ isActive: true })
+  );
+  await assertFails(
+    creatorDb.collection("household_invites").doc(inviteCode1).update({ role: "REGISTAR" })
+  );
+
+  // GDPR self-leave is preserved for non-owners, AND REGISTAR cannot escalate via consumed EDITOR invite
+  await assertSucceeds(
+    registarDb.collection("households").doc(HOUSEHOLD_ID).update({
+      memberUids: [CREATOR_UID, EDITOR_UID, OUTSIDER_UID],
+      memberRoles: {
+        [CREATOR_UID]: "CREATOR",
+        [EDITOR_UID]: "EDITOR",
+        [OUTSIDER_UID]: "EDITOR",
+      },
+      memberEmails: {
+        [EDITOR_UID]: "editor@example.com",
+        [OUTSIDER_UID]: "outsider@example.com",
+      },
+      memberNames: {
+        [EDITOR_UID]: "Editor User",
+        [OUTSIDER_UID]: "Outsider",
+      },
+      memberDefaultPayers: {},
+      updatedAt: new Date(),
+    })
+  );
+
+  // Former REGISTAR who saw lastJoinedInviteCode (inviteCode1, EDITOR) CANNOT rejoin & escalate
+  const escalateBatch = registarDb.batch();
+  escalateBatch.update(registarDb.collection("households").doc(HOUSEHOLD_ID), {
+    memberUids: [CREATOR_UID, EDITOR_UID, OUTSIDER_UID, REGISTAR_UID],
+    [`memberRoles.${REGISTAR_UID}`]: "EDITOR",
+    [`memberEmails.${REGISTAR_UID}`]: "registar@example.com",
+    [`memberNames.${REGISTAR_UID}`]: "Registar User",
+    lastJoinedInviteCode: inviteCode1,
+    updatedAt: new Date(),
+  });
+  escalateBatch.update(registarDb.collection("household_invites").doc(inviteCode1), {
+    isActive: false,
+  });
+  await assertFails(escalateBatch.commit());
+
+  // Removed member CANNOT rejoin after owner revokes active invites (isActive=false)
+  await assertSucceeds(
+    creatorDb.collection("household_invites").doc(inviteCode2).set({
+      code: inviteCode2,
+      householdId: HOUSEHOLD_ID,
+      ownerId: CREATOR_UID,
+      role: "REGISTAR",
+      isActive: true,
+      expiresAt: futureExpiry,
+    })
+  );
+  await assertSucceeds(
+    creatorDb.collection("households").doc(HOUSEHOLD_ID).update({
+      memberUids: [CREATOR_UID, EDITOR_UID],
+      memberRoles: { [CREATOR_UID]: "CREATOR", [EDITOR_UID]: "EDITOR" },
+      memberEmails: { [EDITOR_UID]: "editor@example.com" },
+      memberNames: { [EDITOR_UID]: "Editor User" },
+      updatedAt: new Date(),
+    })
+  );
+  await assertSucceeds(
+    creatorDb.collection("household_invites").doc(inviteCode2).update({ isActive: false })
+  );
+  const rejoinBatch = outsiderDb.batch();
+  rejoinBatch.update(outsiderDb.collection("households").doc(HOUSEHOLD_ID), {
+    memberUids: [CREATOR_UID, EDITOR_UID, OUTSIDER_UID],
+    [`memberRoles.${OUTSIDER_UID}`]: "REGISTAR",
+    [`memberEmails.${OUTSIDER_UID}`]: "outsider@example.com",
+    [`memberNames.${OUTSIDER_UID}`]: "Outsider",
+    lastJoinedInviteCode: inviteCode2,
+    updatedAt: new Date(),
+  });
+  rejoinBatch.update(outsiderDb.collection("household_invites").doc(inviteCode2), {
+    isActive: false,
+  });
+  await assertFails(rejoinBatch.commit());
+});
+
+test("SEC-003 & ARC-005: strict createdByUid enforcement, payer/split bounds, and manager-only monthly_totals", async () => {
+  await seedSharedHousehold();
+  const creatorH = testEnv.authenticatedContext(CREATOR_UID).firestore().collection("households").doc(HOUSEHOLD_ID);
+  const editorH = testEnv.authenticatedContext(EDITOR_UID).firestore().collection("households").doc(HOUSEHOLD_ID);
+  const registarH = testEnv.authenticatedContext(REGISTAR_UID).firestore().collection("households").doc(HOUSEHOLD_ID);
+
+  // REGISTAR CANNOT create expense/income with missing, empty, or spoofed createdByUid
+  await assertFails(
+    registarH.collection("expenses").doc("e_missing").set({ title: "Missing", amount: 5 })
+  );
+  await assertFails(
+    registarH.collection("expenses").doc("e_empty").set({ title: "Empty", amount: 5, createdByUid: "" })
+  );
+  await assertFails(
+    registarH.collection("expenses").doc("e_spoof").set({ title: "Spoof", amount: 5, createdByUid: CREATOR_UID })
+  );
+  await assertFails(
+    registarH.collection("incomes").doc("i_empty").set({ title: "Empty", amount: 10, createdByUid: "" })
+  );
+  await assertFails(
+    registarH.collection("incomes").doc("i_spoof").set({ title: "Spoof", amount: 10, createdByUid: EDITOR_UID })
+  );
+
+  // REGISTAR creates valid expense, then CANNOT mutate createdByUid on update
+  await assertSucceeds(
+    registarH.collection("expenses").doc("e_own").set({
+      title: "Lunch",
+      amount: 12,
+      createdByUid: REGISTAR_UID,
+      splitType: "EQUAL",
+      payerMemberName: "Registar",
+      payerAmountsCsv: "1:12.00",
+    })
+  );
+  await assertFails(
+    registarH.collection("expenses").doc("e_own").update({ createdByUid: "" })
+  );
+  await assertFails(
+    registarH.collection("expenses").doc("e_own").update({ createdByUid: CREATOR_UID })
+  );
+
+  // EDITOR can update REGISTAR's expense preserving createdByUid, CANNOT change createdByUid
+  await assertSucceeds(
+    editorH.collection("expenses").doc("e_own").update({ amount: 14, createdByUid: REGISTAR_UID })
+  );
+  await assertFails(
+    editorH.collection("expenses").doc("e_own").update({ amount: 15, createdByUid: EDITOR_UID })
+  );
+
+  // Legacy transaction with empty/missing createdByUid: REGISTAR CANNOT edit/delete; EDITOR CAN
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("households").doc(HOUSEHOLD_ID).collection("expenses").doc("e_legacy_empty").set({
+      title: "Legacy",
+      amount: 20,
+      createdByUid: "",
+    });
+  });
+  await assertFails(
+    registarH.collection("expenses").doc("e_legacy_empty").update({ title: "Tampered" })
+  );
+  await assertFails(
+    registarH.collection("expenses").doc("e_legacy_empty").delete()
+  );
+  await assertSucceeds(
+    editorH.collection("expenses").doc("e_legacy_empty").update({ title: "Edited by Editor" })
+  );
+  await assertSucceeds(
+    editorH.collection("expenses").doc("e_legacy_empty").delete()
+  );
+
+  // Payer/split string type & length bounds enforced
+  await assertFails(
+    registarH.collection("expenses").doc("e_bad_payer").set({
+      title: "Bad Split",
+      amount: 10,
+      createdByUid: REGISTAR_UID,
+      splitType: "X".repeat(60),
+    })
+  );
+  await assertFails(
+    registarH.collection("expenses").doc("e_bad_csv").set({
+      title: "Bad CSV",
+      amount: 10,
+      createdByUid: REGISTAR_UID,
+      payerAmountsCsv: "1:10,".repeat(250),
+    })
+  );
+  await assertFails(
+    editorH.collection("expenses").doc("e_bad_type").set({
+      title: "Bad Type",
+      amount: 10,
+      createdByUid: EDITOR_UID,
+      payerMemberName: 12345,
+    })
+  );
+
+  // ARC-005: monthly_totals write restricted to CREATOR/EDITOR; REGISTAR denied
+  const validMonthly = { monthKey: "2026-12", expenseTotal: 100, incomeTotal: 500 };
+  await assertFails(registarH.collection("monthly_totals").doc("2026-12").set(validMonthly));
+  await assertSucceeds(editorH.collection("monthly_totals").doc("2026-12").set(validMonthly));
+  await assertSucceeds(creatorH.collection("monthly_totals").doc("2026-12").update({ expenseTotal: 150 }));
+  await assertFails(registarH.collection("monthly_totals").doc("2026-12").update({ expenseTotal: 999 }));
+});
+
+test("ARC-004: owner deleting a shared household transfers ownership to another member cleanly", async () => {
+  await seedSharedHousehold();
+  const creatorH = testEnv.authenticatedContext(CREATOR_UID).firestore().collection("households").doc(HOUSEHOLD_ID);
+
+  await assertSucceeds(
+    creatorH.update({
+      ownerId: EDITOR_UID,
+      memberUids: [EDITOR_UID, REGISTAR_UID],
+      memberRoles: {
+        [EDITOR_UID]: "CREATOR",
+        [REGISTAR_UID]: "REGISTAR",
+      },
+      memberEmails: {
+        [EDITOR_UID]: "editor@example.com",
+        [REGISTAR_UID]: "registar@example.com",
+      },
+      memberNames: {
+        [EDITOR_UID]: "Editor User",
+        [REGISTAR_UID]: "Registar User",
+      },
+      updatedAt: new Date(),
+    })
+  );
+});
+
 
 
 

@@ -637,8 +637,9 @@ internal class OikoNomosRecurringGoalsDelegate(
                     vm.repository.updateRecurringExpense(stamped)
                     val user = vm._currentUser.value
                     val householdId = vm._currentHousehold.value?.id ?: ""
+                    val cloudId = vm.recurringCloudIdByLocalId[stamped.id] ?: stamped.id.toString()
                     val fbRecurring = FirebaseRecurringExpense(
-                        id = stamped.id.toString(),
+                        id = cloudId,
                         householdId = householdId,
                         userId = user?.uid ?: "",
                         title = stamped.title,
@@ -805,6 +806,11 @@ internal class OikoNomosRecurringGoalsDelegate(
                     }
                 }
                 val targetId = existing?.id ?: id
+                val cloudId = if (targetId != 0L) {
+                    vm.recurringCloudIdByLocalId[targetId] ?: targetId.toString()
+                } else {
+                    "rec_${UUID.randomUUID()}"
+                }
 
                 val resolvedHour = if (!autoRegisterIfDue) clampedHour else (existing?.reminderHour ?: clampedHour)
                 val resolvedMinute = if (!autoRegisterIfDue) clampedMinute else (existing?.reminderMinute ?: clampedMinute)
@@ -840,8 +846,18 @@ internal class OikoNomosRecurringGoalsDelegate(
                 val scheduleChangedForOnce = normFreq == RecurringScheduleHelper.FREQ_ONCE &&
                     existing != null &&
                     (existing.dayOfMonth != clampedDay || existing.anchorMonth != clampedAnchor || existing.reminderHour != resolvedHour || existing.reminderMinute != resolvedMinute)
+                val resolvedLocalId = if (targetId != 0L) {
+                    targetId
+                } else {
+                    val existingLocalIds = allExisting.map { it.id }.toSet()
+                    var candidate = RecurringExpenseAutoProcessor.resolveCloudEntityId(cloudId)
+                    while (existingLocalIds.contains(candidate)) {
+                        candidate++
+                    }
+                    candidate
+                }
                 var recurring = RecurringExpense(
-                    id = targetId,
+                    id = resolvedLocalId,
                     title = title,
                     amount = amount,
                     categoryId = categoryId,
@@ -868,6 +884,7 @@ internal class OikoNomosRecurringGoalsDelegate(
                     targetId
                 }
                 recurring = recurring.copy(id = generatedId)
+                vm.recurringCloudIdByLocalId[generatedId] = cloudId
 
                 val user = vm._currentUser.value
                 val householdId = vm.getOrEnsureHouseholdId(user)
@@ -930,7 +947,7 @@ internal class OikoNomosRecurringGoalsDelegate(
                                 RecurringScheduleHelper.scheduleSummary(recurring, noteLang)
                             )
                         }
-                        val docId = "recurring_${generatedId}_${periodKey}"
+                        val docId = RecurringExpenseAutoProcessor.deterministicCloudIdForPeriod(generatedId, periodKey)
 
                         val newExpense = Expense(
                             cloudId = docId,
@@ -973,9 +990,6 @@ internal class OikoNomosRecurringGoalsDelegate(
                             isActive = if (isOneTime) false else recurring.isActive
                         )
                         vm.repository.updateRecurringExpense(recurring)
-                        if (householdId.isNotBlank()) {
-                            vm.syncMonthlyTotalForTimestamp(householdId, targetTimestamp)
-                        }
                         autoRegisteredThisPeriod = true
                     }
                 }
@@ -995,7 +1009,7 @@ internal class OikoNomosRecurringGoalsDelegate(
                 vm._reminderClockTickMs.value = System.currentTimeMillis()
 
                 val fbRecurring = FirebaseRecurringExpense(
-                    id = generatedId.toString(),
+                    id = cloudId,
                     householdId = householdId,
                     userId = user?.uid ?: "",
                     title = title,
@@ -1114,8 +1128,9 @@ internal class OikoNomosRecurringGoalsDelegate(
                 }
                 val householdId = vm._currentHousehold.value?.id ?: ""
                 val user = vm._currentUser.value
-                if (householdId.isNotBlank()) vm.firestoreSyncRepo.deleteRecurringExpense(householdId, recurring.id.toString(), recurring.title)
-                if (user != null) vm.firestoreSyncRepo.deleteUserRecurringExpense(user.uid, recurring.id.toString(), recurring.title)
+                val cloudId = vm.recurringCloudIdByLocalId.remove(recurring.id) ?: recurring.id.toString()
+                if (householdId.isNotBlank()) vm.firestoreSyncRepo.deleteRecurringExpense(householdId, cloudId, recurring.title)
+                if (user != null) vm.firestoreSyncRepo.deleteUserRecurringExpense(user.uid, cloudId, recurring.title)
                 vm.logHouseholdActivity(
                     actionType = "RECURRING_DELETED",
                     targetType = "RECURRING",
@@ -1150,8 +1165,9 @@ internal class OikoNomosRecurringGoalsDelegate(
             else BillReminderManager.cancelReminder(vm.getApplication(), updated.id)
             val householdId = vm._currentHousehold.value?.id ?: ""
             val user = vm._currentUser.value
+            val cloudId = vm.recurringCloudIdByLocalId[updated.id] ?: updated.id.toString()
             val fbRecurring = FirebaseRecurringExpense(
-                id = updated.id.toString(),
+                id = cloudId,
                 householdId = householdId,
                 userId = user?.uid ?: "",
                 title = updated.title,
@@ -1199,7 +1215,7 @@ internal class OikoNomosRecurringGoalsDelegate(
                 val nowMillis = System.currentTimeMillis()
                 val periodKey = RecurringScheduleHelper.periodKeyFor(recurring, nowMillis)
                 val targetTimestamp = RecurringScheduleHelper.calculateTargetTimestampForPeriod(recurring, nowMillis)
-                val docId = "recurring_${recurring.id}_${periodKey}"
+                val docId = RecurringExpenseAutoProcessor.deterministicCloudIdForPeriod(recurring.id, periodKey)
 
                 val expense = Expense(
                     cloudId = docId,
@@ -1247,7 +1263,6 @@ internal class OikoNomosRecurringGoalsDelegate(
                 if (householdId.isNotBlank()) {
                     try {
                         vm.firestoreSyncRepo.syncExpense(savedExpense.toFirebaseExpense(householdId, user?.uid ?: "", user?.displayName ?: "Μέλος"))
-                        vm.syncMonthlyTotalForTimestamp(householdId, targetTimestamp)
                     } catch (_: Exception) {}
                 } else if (user != null) {
                     try {
@@ -1255,8 +1270,9 @@ internal class OikoNomosRecurringGoalsDelegate(
                     } catch (_: Exception) {}
                 }
 
+                val cloudId = vm.recurringCloudIdByLocalId[updatedRecurring.id] ?: updatedRecurring.id.toString()
                 val fbRecurring = FirebaseRecurringExpense(
-                    id = updatedRecurring.id.toString(),
+                    id = cloudId,
                     householdId = householdId,
                     userId = user?.uid ?: "",
                     title = updatedRecurring.title,
@@ -1318,7 +1334,8 @@ internal class OikoNomosRecurringGoalsDelegate(
                     repository = vm.repository,
                     firestoreSyncRepo = vm.firestoreSyncRepo,
                     householdId = householdId,
-                    user = user
+                    user = user,
+                    cloudIdResolver = { localId -> vm.recurringCloudIdByLocalId[localId] ?: localId.toString() }
                 )
                 if (newExpenses.isNotEmpty()) {
                     val existingIds = vm._allExpenses.value.map { it.id }.toSet()

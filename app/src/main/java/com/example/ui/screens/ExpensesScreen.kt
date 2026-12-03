@@ -142,6 +142,7 @@ fun ExpensesScreen(
     advancedFilter: AdvancedExpenseFilter = AdvancedExpenseFilter(),
     onAdvancedFilterChange: (AdvancedExpenseFilter) -> Unit = {},
     onBulkUpdateExpenseCategory: (Set<Long>, ExpenseCategory) -> Unit = { _, _ -> },
+    onBulkDeleteSelected: (Set<Long>, Set<Long>) -> Unit = { _, _ -> },
     householdName: String = "",
     hasMoreOlderHistory: Boolean = false,
     isLoadingOlderHistory: Boolean = false,
@@ -170,6 +171,7 @@ fun ExpensesScreen(
     var selectedIncomeIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var showBulkCategoryDialog by remember { mutableStateOf(false) }
     var showBulkExportDialog by remember { mutableStateOf(false) }
+    var showBulkDeleteConfirmDialog by remember { mutableStateOf(false) }
 
     val isSelectionMode = selectedExpenseIds.isNotEmpty() || selectedIncomeIds.isNotEmpty()
     val totalSelectedCount = selectedExpenseIds.size + selectedIncomeIds.size
@@ -398,13 +400,21 @@ fun ExpensesScreen(
             )
         }
 
+        val activityOrderComparator = compareByDescending<ActivityItem> { it.timestamp }
+            .thenByDescending { item ->
+                when (item) {
+                    is ActivityItem.ExpenseItem -> item.expense.id
+                    is ActivityItem.IncomeItem -> item.income.id
+                }
+            }
+
         when (selectedTypeFilter) {
-            "EXPENSE" -> monthExpenses.map { createExpenseItem(it) }
-            "INCOME" -> monthIncomes.map { createIncomeItem(it) }
+            "EXPENSE" -> monthExpenses.map { createExpenseItem(it) }.sortedWith(activityOrderComparator)
+            "INCOME" -> monthIncomes.map { createIncomeItem(it) }.sortedWith(activityOrderComparator)
             else -> {
                 val exps = monthExpenses.map { createExpenseItem(it) }
                 val incs = monthIncomes.map { createIncomeItem(it) }
-                (exps + incs).sortedByDescending { it.timestamp }
+                (exps + incs).sortedWith(activityOrderComparator)
             }
         }
     }
@@ -444,7 +454,17 @@ fun ExpensesScreen(
             .sortedByDescending { it.key.first }
             .groupBy { it.key.first }
             .map { (dayKey, entriesForDay) ->
-                val itemsInDay = entriesForDay.flatMap { it.value }
+                val itemsInDay = entriesForDay
+                    .flatMap { it.value }
+                    .sortedWith(
+                        compareByDescending<ActivityItem> { it.timestamp }
+                            .thenByDescending { item ->
+                                when (item) {
+                                    is ActivityItem.ExpenseItem -> item.expense.id
+                                    is ActivityItem.IncomeItem -> item.income.id
+                                }
+                            }
+                    )
                 val label = entriesForDay.first().key.second
                 val dayExpenseTotal = itemsInDay
                     .filterIsInstance<ActivityItem.ExpenseItem>()
@@ -494,6 +514,7 @@ fun ExpensesScreen(
                 },
                 onChangeCategoryClick = { showBulkCategoryDialog = true },
                 onExportSelectedClick = { showBulkExportDialog = true },
+                onDeleteSelectedClick = { showBulkDeleteConfirmDialog = true },
                 onCloseSelection = {
                     selectedExpenseIds = emptySet()
                     selectedIncomeIds = emptySet()
@@ -652,6 +673,8 @@ fun ExpensesScreen(
                                 ExpenseCardItem(
                                     item = item,
                                     onOpenDetails = { selectedExpenseForDetails = it },
+                                    onEditExpense = onEditExpense,
+                                    onDeleteClickExpense = { expenseToDelete = it },
                                     onSwipeDeleteExpense = { onDeleteExpense(it) },
                                     onDuplicateExpense = onDuplicateExpense,
                                     lang = lang,
@@ -679,6 +702,8 @@ fun ExpensesScreen(
                                 IncomeCardItem(
                                     item = item,
                                     onOpenDetails = { selectedIncomeForDetails = it },
+                                    onEditIncome = onEditIncome,
+                                    onDeleteClickIncome = { incomeToDelete = it },
                                     onSwipeDeleteIncome = { onDeleteIncome(it) },
                                     lang = lang,
                                     isSelectionMode = isSelectionMode,
@@ -817,6 +842,42 @@ fun ExpensesScreen(
                 }
             },
             onDismiss = { showBulkExportDialog = false }
+        )
+    }
+
+    if (showBulkDeleteConfirmDialog && totalSelectedCount > 0) {
+        AlertDialog(
+            onDismissRequest = { showBulkDeleteConfirmDialog = false },
+            title = { Text(Localization.delete(lang)) },
+            text = {
+                Text(
+                    Localization.trFormat(
+                        lang,
+                        "Delete %1\$d selected items?",
+                        "Να διαγραφούν %1\$d επιλεγμένες καταχωρήσεις;",
+                        totalSelectedCount
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val expIds = selectedExpenseIds
+                        val incIds = selectedIncomeIds
+                        showBulkDeleteConfirmDialog = false
+                        selectedExpenseIds = emptySet()
+                        selectedIncomeIds = emptySet()
+                        onBulkDeleteSelected(expIds, incIds)
+                    }
+                ) {
+                    Text(Localization.delete(lang), color = Color(0xFFEF4444), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBulkDeleteConfirmDialog = false }) {
+                    Text(Localization.cancel(lang))
+                }
+            }
         )
     }
 

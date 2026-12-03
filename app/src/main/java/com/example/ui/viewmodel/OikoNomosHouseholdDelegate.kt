@@ -982,6 +982,7 @@ internal class OikoNomosHouseholdDelegate(
                 vm.lastUserMembers = emptyList()
                 vm.lastUserCategories = emptyList()
                 vm.savingsGoalCloudIdByLocalId.clear()
+                vm.recurringCloudIdByLocalId.clear()
                 vm.pendingLocalSavingsGoals.clear()
                 vm.pendingDeletedSavingsGoals.clear()
                 vm.inFlightCreateGoalKeys.clear()

@@ -34,14 +34,14 @@ class HouseholdRbacRulesTest : FirestoreEmulatorTestBase() {
         ).await()
         val publicData = mapOf(
             "uid" to uid,
-            "email" to email,
             "displayName" to name,
             "requiresEmailVerification" to !verified,
             "emailVerifiedConfirmed" to verified,
             "updatedAt" to now
         )
+        val directoryData = publicData + ("email" to email)
         firestore.collection("user_public").document(uid).set(publicData).await()
-        firestore.collection("user_directory").document(email.trim().lowercase()).set(publicData).await()
+        firestore.collection("user_directory").document(email.trim().lowercase()).set(directoryData).await()
     }
 
     @Test
@@ -79,8 +79,8 @@ class HouseholdRbacRulesTest : FirestoreEmulatorTestBase() {
         val resolvedProfiles = withTimeout(TIMEOUT_MS) {
             repo.resolveUserProfilesByUids(listOf(editorUid, registarUid))
         }
-        assertEquals(editorEmail, resolvedProfiles[editorUid]?.email)
-        assertEquals(registarEmail, resolvedProfiles[registarUid]?.email)
+        assertEquals("Editor User", resolvedProfiles[editorUid]?.displayName)
+        assertEquals("Registar User", resolvedProfiles[registarUid]?.displayName)
 
         // Direct cross-user read on /users/{otherUid} must be denied
         var crossUserReadDenied = false

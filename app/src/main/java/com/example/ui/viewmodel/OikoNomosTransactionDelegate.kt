@@ -22,6 +22,7 @@ import com.example.util.Localization
 import com.example.util.MerchantCategoryLearner
 import com.example.util.PendingBankTransaction
 import com.example.util.ResolvedPayerFields
+import com.example.util.TelemetryHelper
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -33,6 +34,42 @@ internal class OikoNomosTransactionDelegate(
 ) {
     private val tag = "OikoNomosTx"
     private var pendingBankMerchantForLearning: String? = null
+
+    private fun resolveExistingExpenseCreator(cloudId: String, fallbackUid: String, fallbackName: String): Pair<String, String> {
+        val existingCloud = vm.lastHouseholdExpenses.find { it.id == cloudId }
+            ?: vm.olderExpensesCache.find { it.id == cloudId }
+            ?: vm.lastUserExpenses.find { it.id == cloudId }
+        return if (existingCloud != null) {
+            existingCloud.createdByUid to existingCloud.createdByName.ifBlank { fallbackName }
+        } else {
+            fallbackUid to fallbackName
+        }
+    }
+
+    private fun resolveExistingIncomeCreator(cloudId: String, fallbackUid: String, fallbackName: String): Pair<String, String> {
+        val existingCloud = vm.lastHouseholdIncomes.find { it.id == cloudId }
+            ?: vm.olderIncomesCache.find { it.id == cloudId }
+            ?: vm.lastUserIncomes.find { it.id == cloudId }
+        return if (existingCloud != null) {
+            existingCloud.createdByUid to existingCloud.createdByName.ifBlank { fallbackName }
+        } else {
+            fallbackUid to fallbackName
+        }
+    }
+
+    private fun showSyncSaveErrorSnackbar(throwable: Throwable? = null) {
+        val lang = Localization.Language.fromCode(vm._appLanguage.value)
+        val detail = throwable?.localizedMessage?.takeIf { it.isNotBlank() }
+            ?: Localization.tr(lang, "unknown error", "άγνωστο σφάλμα")
+        vm.showSnackbar(
+            Localization.trFormat(
+                lang,
+                "Connection error: %1\$s",
+                "Σφάλμα σύνδεσης: %1\$s",
+                detail
+            )
+        )
+    }
 
     fun clearPendingBankMerchantForLearning() {
         pendingBankMerchantForLearning = null
@@ -364,7 +401,6 @@ internal class OikoNomosTransactionDelegate(
                 val fbExpense = saved.toFirebaseExpense(householdId, user?.uid ?: "", creatorName)
                 if (householdId.isNotBlank()) {
                     vm.firestoreSyncRepo.syncExpense(fbExpense)
-                    vm.syncMonthlyTotalForTimestamp(householdId, timestamp)
                 } else if (user != null) {
                     vm.firestoreSyncRepo.syncUserExpense(user.uid, fbExpense)
                 }
@@ -395,6 +431,8 @@ internal class OikoNomosTransactionDelegate(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.w(tag, "confirmVoiceExpense sync warning: ${e.message}")
+                TelemetryHelper.recordNonFatal("confirmVoiceExpense", e)
+                showSyncSaveErrorSnackbar()
             } finally {
                 vm.trackSyncEnd()
             }
@@ -486,16 +524,14 @@ internal class OikoNomosTransactionDelegate(
                 val creatorName = vm._userProfile.value?.displayName?.ifBlank { null }
                     ?: user?.displayName?.ifBlank { null }
                     ?: Localization.tr(vm._appLanguage.value, "Member", "Μέλος")
-                val fbExpense = saved.toFirebaseExpense(householdId, user?.uid ?: "", creatorName)
+                val (effectiveCreatorUid, effectiveCreatorName) = if (id > 0L) {
+                    resolveExistingExpenseCreator(cloudId, user?.uid ?: "", creatorName)
+                } else {
+                    (user?.uid ?: "") to creatorName
+                }
+                val fbExpense = saved.toFirebaseExpense(householdId, effectiveCreatorUid, effectiveCreatorName)
                 if (householdId.isNotBlank()) {
                     vm.firestoreSyncRepo.syncExpense(fbExpense)
-                    val affectsMonthlyTotal = !saved.isSettlement || (existing != null && !existing.isSettlement)
-                    if (affectsMonthlyTotal) {
-                        vm.syncMonthlyTotalForTimestamp(householdId, timestamp)
-                        if (existing != null && existing.timestamp != timestamp) {
-                            vm.syncMonthlyTotalForTimestamp(householdId, existing.timestamp)
-                        }
-                    }
                 } else if (user != null) {
                     vm.firestoreSyncRepo.syncUserExpense(user.uid, fbExpense)
                 }
@@ -523,6 +559,8 @@ internal class OikoNomosTransactionDelegate(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.w(tag, "saveExpense sync warning: ${e.message}")
+                TelemetryHelper.recordNonFatal("saveExpense", e)
+                showSyncSaveErrorSnackbar()
             } finally {
                 vm.trackSyncEnd()
             }
@@ -554,9 +592,6 @@ internal class OikoNomosTransactionDelegate(
                 vm.repository.deleteExpenseById(expense.id)
                 if (householdId.isNotBlank()) {
                     vm.firestoreSyncRepo.deleteExpense(householdId, resolvedCloudId)
-                    if (!expense.isSettlement) {
-                        vm.syncMonthlyTotalForTimestamp(householdId, expense.timestamp)
-                    }
                 }
                 if (user != null) {
                     vm.firestoreSyncRepo.deleteUserExpense(user.uid, resolvedCloudId)
@@ -573,6 +608,8 @@ internal class OikoNomosTransactionDelegate(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.w(tag, "deleteExpense error: ${e.message}")
+                TelemetryHelper.recordNonFatal("deleteExpense", e)
+                showSyncSaveErrorSnackbar()
             } finally {
                 vm.trackSyncEnd()
             }
@@ -627,6 +664,11 @@ internal class OikoNomosTransactionDelegate(
                 val creatorName = vm._userProfile.value?.displayName?.ifBlank { null }
                     ?: user?.displayName?.ifBlank { null }
                     ?: Localization.tr(vm._appLanguage.value, "Member", "Μέλος")
+                val (effectiveCreatorUid, effectiveCreatorName) = if (id > 0L) {
+                    resolveExistingIncomeCreator(cloudId, user?.uid ?: "", creatorName)
+                } else {
+                    (user?.uid ?: "") to creatorName
+                }
                 val fbIncome = FirebaseIncome(
                     id = cloudId,
                     householdId = householdId,
@@ -637,15 +679,11 @@ internal class OikoNomosTransactionDelegate(
                     category = category,
                     timestamp = timestamp,
                     note = note,
-                    createdByUid = user?.uid ?: "",
-                    createdByName = creatorName
+                    createdByUid = effectiveCreatorUid,
+                    createdByName = effectiveCreatorName
                 )
                 if (householdId.isNotBlank()) {
                     vm.firestoreSyncRepo.syncIncome(fbIncome)
-                    vm.syncMonthlyTotalForTimestamp(householdId, timestamp)
-                    if (existing != null && existing.timestamp != timestamp) {
-                        vm.syncMonthlyTotalForTimestamp(householdId, existing.timestamp)
-                    }
                 } else if (user != null) {
                     vm.firestoreSyncRepo.syncUserIncome(user.uid, fbIncome)
                 }
@@ -673,6 +711,8 @@ internal class OikoNomosTransactionDelegate(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.w(tag, "saveIncome error: ${e.message}")
+                TelemetryHelper.recordNonFatal("saveIncome", e)
+                showSyncSaveErrorSnackbar()
             } finally {
                 vm.trackSyncEnd()
             }
@@ -703,7 +743,6 @@ internal class OikoNomosTransactionDelegate(
                 vm.repository.deleteIncomeById(income.id)
                 if (householdId.isNotBlank()) {
                     vm.firestoreSyncRepo.deleteIncome(householdId, resolvedCloudId)
-                    vm.syncMonthlyTotalForTimestamp(householdId, income.timestamp)
                 }
                 if (user != null) {
                     vm.firestoreSyncRepo.deleteUserIncome(user.uid, resolvedCloudId)
@@ -720,6 +759,8 @@ internal class OikoNomosTransactionDelegate(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.w(tag, "deleteIncome error: ${e.message}")
+                TelemetryHelper.recordNonFatal("deleteIncome", e)
+                showSyncSaveErrorSnackbar()
             } finally {
                 vm.trackSyncEnd()
             }
@@ -778,9 +819,6 @@ internal class OikoNomosTransactionDelegate(
                     val fbExpense = restored.toFirebaseExpense(householdId, user?.uid ?: "", creatorName)
                     if (householdId.isNotBlank()) {
                         vm.firestoreSyncRepo.syncExpense(fbExpense)
-                        if (!restored.isSettlement) {
-                            vm.syncMonthlyTotalForTimestamp(householdId, restored.timestamp)
-                        }
                     } else if (user != null) vm.firestoreSyncRepo.syncUserExpense(user.uid, fbExpense)
 
                     vm.logHouseholdActivity(
@@ -815,7 +853,6 @@ internal class OikoNomosTransactionDelegate(
                     )
                     if (householdId.isNotBlank()) {
                         vm.firestoreSyncRepo.syncIncome(fbIncome)
-                        vm.syncMonthlyTotalForTimestamp(householdId, restored.timestamp)
                     } else if (user != null) vm.firestoreSyncRepo.syncUserIncome(user.uid, fbIncome)
 
                     vm.logHouseholdActivity(
@@ -833,6 +870,8 @@ internal class OikoNomosTransactionDelegate(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.w(tag, "undoPendingDeletion error: ${e.message}")
+                TelemetryHelper.recordNonFatal("undoPendingDeletion", e)
+                showSyncSaveErrorSnackbar()
             } finally {
                 vm.trackSyncEnd()
             }
@@ -927,6 +966,8 @@ internal class OikoNomosTransactionDelegate(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.w(tag, "recordSettlementTransfer error: ${e.message}")
+                TelemetryHelper.recordNonFatal("recordSettlementTransfer", e)
+                showSyncSaveErrorSnackbar()
             } finally {
                 vm.trackSyncEnd()
             }
@@ -963,9 +1004,6 @@ internal class OikoNomosTransactionDelegate(
                 val fbExpense = saved.toFirebaseExpense(householdId, user?.uid ?: "", creatorName)
                 if (householdId.isNotBlank()) {
                     vm.firestoreSyncRepo.syncExpense(fbExpense)
-                    if (!saved.isSettlement) {
-                        vm.syncMonthlyTotalForTimestamp(householdId, saved.timestamp)
-                    }
                 } else if (user != null) {
                     vm.firestoreSyncRepo.syncUserExpense(user.uid, fbExpense)
                 }
@@ -996,6 +1034,8 @@ internal class OikoNomosTransactionDelegate(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.w(tag, "duplicateExpenseToday error: ${e.message}")
+                TelemetryHelper.recordNonFatal("duplicateExpenseToday", e)
+                showSyncSaveErrorSnackbar()
             } finally {
                 vm.trackSyncEnd()
             }
@@ -1033,7 +1073,11 @@ internal class OikoNomosTransactionDelegate(
                 updatedList.forEach { updated ->
                     vm.repository.saveOrUpdateExpense(updated)
                 }
-                val fbExpenses = updatedList.map { it.toFirebaseExpense(householdId, user?.uid ?: "", creatorName) }
+                val fbExpenses = updatedList.map { exp ->
+                    val (effectiveCreatorUid, effectiveCreatorName) =
+                        resolveExistingExpenseCreator(exp.cloudId, user?.uid ?: "", creatorName)
+                    exp.toFirebaseExpense(householdId, effectiveCreatorUid, effectiveCreatorName)
+                }
                 if (householdId.isNotBlank()) {
                     vm.firestoreSyncRepo.syncExpensesBatch(householdId, fbExpenses)
                 } else if (user != null) {
@@ -1058,6 +1102,107 @@ internal class OikoNomosTransactionDelegate(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.w(tag, "bulkUpdateExpenseCategory error: ${e.message}")
+                TelemetryHelper.recordNonFatal("bulkUpdateExpenseCategory", e)
+                showSyncSaveErrorSnackbar()
+            } finally {
+                vm.trackSyncEnd()
+            }
+        }
+    }
+
+    fun bulkDeleteTransactions(expenseIds: Set<Long>, incomeIds: Set<Long>) {
+        if (expenseIds.isEmpty() && incomeIds.isEmpty()) return
+        val expensesToDelete = if (expenseIds.isEmpty()) {
+            emptyList()
+        } else {
+            vm._allExpenses.value.filter { expenseIds.contains(it.id) }
+        }
+        val incomesToDelete = if (incomeIds.isEmpty()) {
+            emptyList()
+        } else {
+            vm._allIncomes.value.filter { incomeIds.contains(it.id) }
+        }
+        val totalDeleted = expensesToDelete.size + incomesToDelete.size
+        if (totalDeleted == 0) return
+
+        val user = vm._currentUser.value
+        val householdId = vm._currentHousehold.value?.id.orEmpty()
+        val lang = Localization.Language.fromCode(vm._appLanguage.value)
+
+        val expCloudIds = expensesToDelete.map { it.cloudId.ifBlank { "exp_${it.id}" } }.toSet()
+        val expIdSet = expensesToDelete.map { it.id }.toSet()
+        val incCloudIds = incomesToDelete.map { it.cloudId.ifBlank { "inc_${it.id}" } }.toSet()
+        val incIdSet = incomesToDelete.map { it.id }.toSet()
+
+        if (expensesToDelete.isNotEmpty()) {
+            vm._allExpenses.value = vm._allExpenses.value.filter { exp ->
+                val resolvedCloudId = exp.cloudId.ifBlank { "exp_${exp.id}" }
+                !expIdSet.contains(exp.id) && !expCloudIds.contains(resolvedCloudId)
+            }
+            expensesToDelete.forEach { exp ->
+                val resolvedCloudId = exp.cloudId.ifBlank { "exp_${exp.id}" }
+                vm.pendingLocalExpenseIds.remove(resolvedCloudId)
+                vm.adjustLinkedGoalForExpenseDelta(resolvedCloudId, -exp.amount)
+            }
+        }
+        if (incomesToDelete.isNotEmpty()) {
+            vm._allIncomes.value = vm._allIncomes.value.filter { inc ->
+                val resolvedCloudId = inc.cloudId.ifBlank { "inc_${inc.id}" }
+                !incIdSet.contains(inc.id) && !incCloudIds.contains(resolvedCloudId)
+            }
+            incomesToDelete.forEach { inc ->
+                val resolvedCloudId = inc.cloudId.ifBlank { "inc_${inc.id}" }
+                vm.pendingLocalIncomeIds.remove(resolvedCloudId)
+            }
+        }
+
+        vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
+            vm.trackSyncStart()
+            try {
+                expensesToDelete.forEach { exp ->
+                    val resolvedCloudId = exp.cloudId.ifBlank { "exp_${exp.id}" }
+                    vm.repository.deleteExpenseById(exp.id)
+                    if (householdId.isNotBlank()) {
+                        vm.firestoreSyncRepo.deleteExpense(householdId, resolvedCloudId)
+                    }
+                    if (user != null) {
+                        vm.firestoreSyncRepo.deleteUserExpense(user.uid, resolvedCloudId)
+                    }
+                }
+
+                incomesToDelete.forEach { inc ->
+                    val resolvedCloudId = inc.cloudId.ifBlank { "inc_${inc.id}" }
+                    vm.repository.deleteIncomeById(inc.id)
+                    if (householdId.isNotBlank()) {
+                        vm.firestoreSyncRepo.deleteIncome(householdId, resolvedCloudId)
+                    }
+                    if (user != null) {
+                        vm.firestoreSyncRepo.deleteUserIncome(user.uid, resolvedCloudId)
+                    }
+                }
+
+                val totalAmount = expensesToDelete.sumOf { it.amount } + incomesToDelete.sumOf { it.amount }
+                vm.logHouseholdActivity(
+                    actionType = if (expensesToDelete.isNotEmpty()) "EXPENSE_DELETED" else "INCOME_DELETED",
+                    targetType = if (expensesToDelete.isNotEmpty()) "EXPENSE" else "INCOME",
+                    summaryEl = "Μαζική διαγραφή ($totalDeleted)",
+                    summaryEn = "Bulk delete ($totalDeleted)",
+                    amount = totalAmount,
+                    householdIdOverride = householdId
+                )
+                vm.showSnackbar(
+                    Localization.trFormat(
+                        lang,
+                        "Deleted %1\$d items",
+                        "Διαγράφηκαν %1\$d καταχωρήσεις",
+                        totalDeleted
+                    )
+                )
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.w(tag, "bulkDeleteTransactions error: ${e.message}")
+                TelemetryHelper.recordNonFatal("bulkDeleteTransactions", e)
+                showSyncSaveErrorSnackbar()
             } finally {
                 vm.trackSyncEnd()
             }

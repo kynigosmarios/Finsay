@@ -716,6 +716,11 @@ internal object StringsNlUi {
         "Loading older history..." to "Oudere geschiedenis laden...",
         "Loaded %1\$d older transactions" to "%1\$d oudere transacties geladen",
         "All transaction history is already loaded" to "Alle geschiedenis is al geladen",
-        "Selected (%1\$d)" to "Geselecteerd (%1\$d)"
+        "Selected (%1\$d)" to "Geselecteerd (%1\$d)",
+        "Deleted %1\$d items" to "%1\$d items verwijderd",
+        "Delete %1\$d selected items?" to "%1\$d geselecteerde items verwijderen?",
+        "Contact" to "Contact",
+        "For any issues you encounter, suggestions, or ideas for improvements, please send us an email at:" to "Voor problemen, suggesties of ideeën voor verbeteringen kun je ons een e-mail sturen naar:",
+        "%1\$s for %2\$s" to "%1\$s voor %2\$s"
     )
 }

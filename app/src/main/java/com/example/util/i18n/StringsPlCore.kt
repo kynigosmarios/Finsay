@@ -68,6 +68,7 @@ internal object StringsPlCore {
         "Reminder Time" to "Godzina przypomnienia",
         "Bank Push Reader" to "Czytnik powiadomień bankowych",
         "Info" to "Info",
+        "App Lock" to "Blokada aplikacji",
         "App Lock (Biometrics / PIN)" to "Blokada aplikacji (Biometria / PIN)",
         "Protect Finsay with Fingerprint, Face ID or 4-digit PIN" to "Chroń Finsay odciskiem palca, Face ID lub 4-cyfrowym PIN-em",
         "Unlock with Biometrics" to "Odblokuj biometrią",

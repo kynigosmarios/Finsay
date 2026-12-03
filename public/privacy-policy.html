@@ -367,7 +367,7 @@
                             'Entrada por voz multilingüe (RECORD_AUDIO): se utiliza solo al pulsar el botón Voz mediante el servicio nativo SpeechRecognizer de Android en tu idioma. Finsay no graba, guarda ni sube archivos de audio.'
                         ] },
                         { h: '5. Bloqueo biométrico, memoria local y funciones del dispositivo', ul: [
-                            'Bloqueo biométrico y PIN opcional: usa Android BiometricPrompt gestionado por el hardware seguro del sistema. Finsay nunca accede, recopila ni transmite datos biométricos (conforme a RGPD Art. 9, LGPD Art. 11, Ley 25 de Quebec y leyes BIPA/CUBI). El PIN opcional de 4 dígitos se guarda localmente como hash SHA-256 con sal.',
+                            'Bloqueo biométrico y PIN opcional: usa Android BiometricPrompt gestionado por el hardware seguro del sistema. Finsay nunca accede, recopila ni transmite datos biométricos (conforme a RGPD Art. 9, LGPD Art. 11, Ley 25 de Quebec y leyes BIPA/CUBI). El PIN opcional de 4 dígitos se guarda localmente como hash PBKDF2-HMAC-SHA256 con sal.',
                             'Memoria inteligente de comercios: tus correcciones de categoría por comercio o NIF se almacenan solo localmente para mejorar sugerencias.',
                             'Recordatorios, widgets y accesos rápidos: las notificaciones locales y accesos directos funcionan íntegramente en el dispositivo.'
                         ] },

@@ -716,6 +716,11 @@ internal object StringsPtUi {
         "Loading older history..." to "A carregar histórico anterior...",
         "Loaded %1\$d older transactions" to "Carregadas %1\$d transações anteriores",
         "All transaction history is already loaded" to "Todo o histórico já foi carregado",
-        "Selected (%1\$d)" to "Selecionados (%1\$d)"
+        "Selected (%1\$d)" to "Selecionados (%1\$d)",
+        "Deleted %1\$d items" to "%1\$d itens eliminados",
+        "Delete %1\$d selected items?" to "Eliminar %1\$d itens selecionados?",
+        "Contact" to "Contacto",
+        "For any issues you encounter, suggestions, or ideas for improvements, please send us an email at:" to "Para qualquer problema, sugestão ou ideia de melhoria, envie-nos um email para:",
+        "%1\$s for %2\$s" to "%1\$s para %2\$s"
     )
 }

@@ -159,8 +159,8 @@ internal fun ExpensesEmptyStateCard(
 internal enum class ExpenseSwipeAction { NONE, DELETE, DUPLICATE }
 
 internal object ExpenseSwipePolicy {
-    // Must drag at least 72% across the card width (nearly edge-to-edge); velocity flicks NEVER trigger.
-    const val TRIGGER_WIDTH_FRACTION = 0.72f
+    // Must drag at least 48% across the card width; vertical scroll protection and velocity guard stay active.
+    const val TRIGGER_WIDTH_FRACTION = 0.48f
     const val HORIZONTAL_LOCK_RATIO = 2.5f
     const val VERTICAL_CANCEL_DP = 12f
     const val HORIZONTAL_START_SLOP_DP = 28f
@@ -186,6 +186,8 @@ internal object ExpenseSwipePolicy {
 internal fun ExpenseCardItem(
     item: ActivityItem.ExpenseItem,
     onOpenDetails: (ActivityItem.ExpenseItem) -> Unit,
+    onEditExpense: ((Expense) -> Unit)? = null,
+    onDeleteClickExpense: ((Expense) -> Unit)? = null,
     onSwipeDeleteExpense: ((Expense) -> Unit)? = null,
     onDuplicateExpense: ((Expense) -> Unit)? = null,
     lang: Localization.Language = Localization.Language.GREEK,
@@ -223,16 +225,13 @@ internal fun ExpenseCardItem(
     val isDelete = animatedOffsetPx < -1f
     val thresholdReached = cardWidthPx > 0f && abs(animatedOffsetPx) >= triggerThresholdPx
 
-    val subtitleText = remember(item.categoryDisplay, item.payerText, item.formattedDate) {
-        buildString {
-            append(item.categoryDisplay)
-            if (item.payerText.isNotBlank()) {
-                append(" · ")
-                append(item.payerText)
-            } else if (item.formattedDate.isNotBlank()) {
-                append(" · ")
-                append(item.formattedDate)
-            }
+    val payerForBeneficiaryText = remember(item.payerText, item.beneficiaryText, lang) {
+        when {
+            item.payerText.isNotBlank() && item.beneficiaryText.isNotBlank() ->
+                Localization.trFormat(lang, "%1\$s for %2\$s", "%1\$s για %2\$s", item.payerText, item.beneficiaryText)
+            item.payerText.isNotBlank() -> item.payerText
+            item.beneficiaryText.isNotBlank() -> item.beneficiaryText
+            else -> ""
         }
     }
 
@@ -476,23 +475,82 @@ internal fun ExpenseCardItem(
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = subtitleText,
+                    text = item.categoryDisplay,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Normal,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (payerForBeneficiaryText.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(1.dp))
+                    Text(
+                        text = payerForBeneficiaryText,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(8.dp))
 
-            Text(
-                text = item.formattedAmount,
-                style = FinsayNumberStyles.rowAmount,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = item.formattedAmount,
+                    style = FinsayNumberStyles.rowAmount.copy(fontSize = 17.sp),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1
+                )
+                if (!isSelectionMode && (onEditExpense != null || onDeleteClickExpense != null)) {
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        if (onEditExpense != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                                    .clickable { onEditExpense(expense) }
+                                    .testTag("expense_edit_btn_${expense.id}"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = Localization.edit(lang),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                        if (onDeleteClickExpense != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.10f))
+                                    .clickable { onDeleteClickExpense(expense) }
+                                    .testTag("expense_delete_btn_${expense.id}"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = Localization.delete(lang),
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -502,6 +560,8 @@ internal fun ExpenseCardItem(
 internal fun IncomeCardItem(
     item: ActivityItem.IncomeItem,
     onOpenDetails: (ActivityItem.IncomeItem) -> Unit,
+    onEditIncome: ((Income) -> Unit)? = null,
+    onDeleteClickIncome: ((Income) -> Unit)? = null,
     onSwipeDeleteIncome: ((Income) -> Unit)? = null,
     lang: Localization.Language = Localization.Language.GREEK,
     isSelectionMode: Boolean = false,
@@ -738,14 +798,62 @@ internal fun IncomeCardItem(
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(8.dp))
 
-            Text(
-                text = item.formattedAmount,
-                style = FinsayNumberStyles.rowAmount,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = item.formattedAmount,
+                    style = FinsayNumberStyles.rowAmount.copy(fontSize = 17.sp),
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1
+                )
+                if (!isSelectionMode && (onEditIncome != null || onDeleteClickIncome != null)) {
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        if (onEditIncome != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                                    .clickable { onEditIncome(income) }
+                                    .testTag("income_edit_btn_${income.id}"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = Localization.edit(lang),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                        if (onDeleteClickIncome != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.10f))
+                                    .clickable { onDeleteClickIncome(income) }
+                                    .testTag("income_delete_btn_${income.id}"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = Localization.delete(lang),
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

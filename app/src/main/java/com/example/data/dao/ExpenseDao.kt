@@ -199,7 +199,7 @@ interface ExpenseDao {
     suspend fun getSavingsGoalCount(): Int
 
     // Incomes
-    @Query("SELECT * FROM incomes ORDER BY timestamp DESC")
+    @Query("SELECT * FROM incomes ORDER BY timestamp DESC, id DESC")
     fun getAllIncomes(): Flow<List<Income>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -241,9 +241,9 @@ interface ExpenseDao {
     @Query("SELECT * FROM recurring_expenses ORDER BY id ASC")
     suspend fun getAllRecurringExpensesList(): List<RecurringExpense>
 
-    @Query("SELECT * FROM expenses ORDER BY timestamp DESC")
+    @Query("SELECT * FROM expenses ORDER BY timestamp DESC, id DESC")
     suspend fun getAllExpensesList(): List<Expense>
 
-    @Query("SELECT * FROM incomes ORDER BY timestamp DESC")
+    @Query("SELECT * FROM incomes ORDER BY timestamp DESC, id DESC")
     suspend fun getAllIncomesList(): List<Income>
 }

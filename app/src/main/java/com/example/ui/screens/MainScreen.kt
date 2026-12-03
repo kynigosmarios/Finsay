@@ -896,6 +896,7 @@ fun MainScreen(
                         advancedFilter = advancedFilter,
                         onAdvancedFilterChange = { viewModel.setAdvancedFilter(it) },
                         onBulkUpdateExpenseCategory = { ids, cat -> viewModel.bulkUpdateExpenseCategory(ids, cat) },
+                        onBulkDeleteSelected = { expIds, incIds -> viewModel.bulkDeleteTransactions(expIds, incIds) },
                         householdName = currentHousehold?.name.orEmpty(),
                         hasMoreOlderHistory = hasMoreOlderHistory,
                         isLoadingOlderHistory = isLoadingOlderHistory,

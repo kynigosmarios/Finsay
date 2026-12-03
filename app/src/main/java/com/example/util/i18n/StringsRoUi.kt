@@ -716,6 +716,11 @@ internal object StringsRoUi {
         "Loading older history..." to "Se încarcă istoricul mai vechi...",
         "Loaded %1\$d older transactions" to "S-au încărcat %1\$d tranzacții mai vechi",
         "All transaction history is already loaded" to "Tot istoricul tranzacțiilor este deja încărcat",
-        "Selected (%1\$d)" to "Selectate (%1\$d)"
+        "Selected (%1\$d)" to "Selectate (%1\$d)",
+        "Deleted %1\$d items" to "S-au șters %1\$d elemente",
+        "Delete %1\$d selected items?" to "Ștergi %1\$d elemente selectate?",
+        "Contact" to "Contact",
+        "For any issues you encounter, suggestions, or ideas for improvements, please send us an email at:" to "Pentru orice problemă, sugestie sau idee de îmbunătățire, trimite-ne un email la:",
+        "%1\$s for %2\$s" to "%1\$s pentru %2\$s"
     )
 }

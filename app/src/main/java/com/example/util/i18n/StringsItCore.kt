@@ -68,6 +68,7 @@ internal object StringsItCore {
         "Reminder Time" to "Orario promemoria",
         "Bank Push Reader" to "Lettore notifiche bancarie",
         "Info" to "Info",
+        "App Lock" to "Blocco app",
         "App Lock (Biometrics / PIN)" to "Blocco app (Biometria / PIN)",
         "Protect Finsay with Fingerprint, Face ID or 4-digit PIN" to "Proteggi Finsay con impronta, Face ID o PIN a 4 cifre",
         "Unlock with Biometrics" to "Sblocca con biometria",

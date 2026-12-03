@@ -38,6 +38,25 @@ internal class FirestoreUserProfileDelegate(
 
     private val syncedDirectoryUids = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
+    private fun buildUserPublicMap(
+        uid: String,
+        displayName: String,
+        firstName: String = "",
+        lastName: String = "",
+        photoUrl: String = "",
+        emailVerifiedConfirmed: Boolean = true,
+        requiresEmailVerification: Boolean = false
+    ): Map<String, Any> = mapOf(
+        "uid" to uid,
+        "displayName" to displayName.trim().take(120),
+        "firstName" to firstName.trim().take(80),
+        "lastName" to lastName.trim().take(80),
+        "photoUrl" to photoUrl.trim().take(500),
+        "emailVerifiedConfirmed" to emailVerifiedConfirmed,
+        "requiresEmailVerification" to requiresEmailVerification,
+        "updatedAt" to Timestamp.now()
+    )
+
     private fun buildPublicDirectoryMap(
         uid: String,
         email: String,
@@ -61,9 +80,8 @@ internal class FirestoreUserProfileDelegate(
 
     private suspend fun syncPublicDirectoryDocs(profile: UserProfile) {
         if (profile.uid.isBlank()) return
-        val payload = buildPublicDirectoryMap(
+        val publicPayload = buildUserPublicMap(
             uid = profile.uid,
-            email = profile.email,
             displayName = profile.displayName,
             firstName = profile.firstName,
             lastName = profile.lastName,
@@ -71,33 +89,60 @@ internal class FirestoreUserProfileDelegate(
             emailVerifiedConfirmed = profile.emailVerifiedConfirmed,
             requiresEmailVerification = profile.requiresEmailVerification
         )
+        var publicSynced = false
         try {
+            // Overwrite without merge so legacy email field (SEC-005) is scrubbed on existing docs
             db.collection(USER_PUBLIC_COLLECTION).document(profile.uid)
-                .set(payload, SetOptions.merge())
+                .set(publicPayload)
                 .await()
+            publicSynced = true
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Log.w(TAG, "syncPublicDirectoryDocs(user_public) notice: ${e.message}")
         }
         val cleanEmailKey = profile.email.trim().lowercase()
+        var directorySynced = cleanEmailKey.isBlank()
         if (cleanEmailKey.isNotBlank()) {
+            val directoryPayload = buildPublicDirectoryMap(
+                uid = profile.uid,
+                email = profile.email,
+                displayName = profile.displayName,
+                firstName = profile.firstName,
+                lastName = profile.lastName,
+                photoUrl = profile.photoUrl,
+                emailVerifiedConfirmed = profile.emailVerifiedConfirmed,
+                requiresEmailVerification = profile.requiresEmailVerification
+            )
             try {
                 db.collection(USER_DIRECTORY_COLLECTION).document(cleanEmailKey)
-                    .set(payload, SetOptions.merge())
+                    .set(directoryPayload)
                     .await()
+                directorySynced = true
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.w(TAG, "syncPublicDirectoryDocs(user_directory) notice: ${e.message}")
             }
         }
-        syncedDirectoryUids.add(profile.uid)
+        if (publicSynced && directorySynced) {
+            syncedDirectoryUids.add(profile.uid)
+        } else {
+            syncedDirectoryUids.remove(profile.uid)
+        }
     }
 
     private suspend fun ensurePublicDirectorySeededOnce(profile: UserProfile) {
         if (profile.uid.isBlank() || syncedDirectoryUids.contains(profile.uid)) return
+        val cleanEmailKey = profile.email.trim().lowercase()
         try {
             val publicSnap = db.collection(USER_PUBLIC_COLLECTION).document(profile.uid).get().await()
-            if (publicSnap.exists()) {
+            val publicOk = publicSnap.exists() && !publicSnap.contains("email")
+            val directoryOk = if (cleanEmailKey.isNotBlank()) {
+                val dirSnap = db.collection(USER_DIRECTORY_COLLECTION).document(cleanEmailKey).get().await()
+                dirSnap.exists() && dirSnap.getString("uid") == profile.uid
+            } else {
+                true
+            }
+            if (publicOk && directoryOk) {
                 syncedDirectoryUids.add(profile.uid)
                 return
             }

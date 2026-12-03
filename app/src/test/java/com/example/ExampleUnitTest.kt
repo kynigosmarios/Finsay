@@ -835,11 +835,11 @@ class ExampleUnitTest {
         // Exact Eurobank e-commerce notification from user screenshot:
         // Package: gr.eurobank.mobile.app
         // Title: "Αγορά/Πληρωμή e-commerce"
-        // Text: "Κάνατε αγορά/πληρωμή ηλεκτρονικά 12,49 EUR με την κάρτα 5167 32** **** 8483 στην εταιρεία PAYPAL *NETFLIX COM DE 11/11/2026, 04:11"
+        // Text: "Κάνατε αγορά/πληρωμή ηλεκτρονικά 12,49 EUR με την κάρτα 4000 00** **** 1234 στην εταιρεία PAYPAL *NETFLIX COM DE 11/11/2026, 04:11"
         val eurobankEcommerceTx = parser.parse(
             packageName = "gr.eurobank.mobile.app",
             title = "Αγορά/Πληρωμή e-commerce",
-            text = "Κάνατε αγορά/πληρωμή ηλεκτρονικά 12,49 EUR με την κάρτα 5167 32** **** 8483 στην εταιρεία PAYPAL *NETFLIX COM DE 11/11/2026, 04:11"
+            text = "Κάνατε αγορά/πληρωμή ηλεκτρονικά 12,49 EUR με την κάρτα 4000 00** **** 1234 στην εταιρεία PAYPAL *NETFLIX COM DE 11/11/2026, 04:11"
         )
         org.junit.Assert.assertNotNull(eurobankEcommerceTx)
         assertEquals(12.49, eurobankEcommerceTx!!.amount, 0.01)
@@ -902,7 +902,7 @@ class ExampleUnitTest {
         val shellWallet = parser.parse(
             packageName = "com.google.android.apps.walletnfcrel",
             title = "SHELL MYRTEA THESSALON",
-            text = "18,00 € με την κάρτα Eurobank Classic Mastercard •••• 8483",
+            text = "18,00 € με την κάρτα Eurobank Classic Mastercard •••• 1234",
             timestamp = 1_700_000_000_000L
         )
         org.junit.Assert.assertNotNull(shellWallet)
@@ -942,7 +942,7 @@ class ExampleUnitTest {
         val eurobankPosShell = parser.parse(
             packageName = "com.EurobankEFG",
             title = "Αγορά/Πληρωμή σε POS",
-            text = "Κάνατε αγορά/πληρωμή 18,00 EUR στην εταιρεία SHELL MYRTEA THESSALON με την κάρτα 5167 32** **** 8483 στις 14/11/2026",
+            text = "Κάνατε αγορά/πληρωμή 18,00 EUR στην εταιρεία SHELL MYRTEA THESSALON με την κάρτα 4000 00** **** 1234 στις 14/11/2026",
             timestamp = 1_700_000_005_000L
         )
         org.junit.Assert.assertNotNull(eurobankPosShell)
@@ -953,7 +953,7 @@ class ExampleUnitTest {
         val eurobankPosLidl = parser.parse(
             packageName = "com.EurobankEFG",
             title = "Αγορά/Πληρωμή σε POS",
-            text = "Κάνατε αγορά/πληρωμή 79,60 EUR στην εταιρεία LIDL HELLAS & SIA O.E. με την κάρτα 5167 32** **** 8483",
+            text = "Κάνατε αγορά/πληρωμή 79,60 EUR στην εταιρεία LIDL HELLAS & SIA O.E. με την κάρτα 4000 00** **** 1234",
             timestamp = 1_700_000_015_000L
         )
         org.junit.Assert.assertNotNull(eurobankPosLidl)
@@ -1033,5 +1033,63 @@ class ExampleUnitTest {
         assertEquals(2, deduped.size)
         assertEquals(5L, deduped[0].id)
         assertEquals(6L, deduped[1].id)
+    }
+
+    @Test
+    fun testAadeQrUrlValidatorRejectsBackslashAndAtSpoofing_SEC006() {
+        val parser = com.example.util.ReceiptAmountAndQrParser
+
+        // Legitimate AADE / e-invoicing HTTPS URLs pass
+        val validAade = parser.parseValidatedAadeHttpUrl("https://www.aade.gr/verify?mark=123456")
+        org.junit.Assert.assertNotNull(validAade)
+        assertEquals("www.aade.gr", validAade!!.host)
+
+        val validSubdomain = parser.parseValidatedAadeHttpUrl("https://mydataapidev.aade.gr/invoices/1")
+        org.junit.Assert.assertNotNull(validSubdomain)
+        assertEquals("mydataapidev.aade.gr", validSubdomain!!.host)
+
+        // SEC-006: Backslash + @ authority-confusion URLs MUST be rejected
+        org.junit.Assert.assertNull(parser.parseValidatedAadeHttpUrl("https://evil.example\\@www.aade.gr/receipt"))
+        org.junit.Assert.assertNull(parser.parseValidatedAadeHttpUrl("https://www.aade.gr@evil.example/receipt"))
+        org.junit.Assert.assertNull(parser.parseValidatedAadeHttpUrl("https://evil.example@www.aade.gr/receipt"))
+        org.junit.Assert.assertNull(parser.parseValidatedAadeHttpUrl("https://evil.example\\www.aade.gr/receipt"))
+        // Non-HTTPS and lookalike domains MUST be rejected
+        org.junit.Assert.assertNull(parser.parseValidatedAadeHttpUrl("http://www.aade.gr/verify"))
+        org.junit.Assert.assertNull(parser.parseValidatedAadeHttpUrl("https://fakeaade.gr/verify"))
+    }
+
+    @Test
+    fun testRecurringAlreadyGeneratedChecksOnlyDeterministicId_QUA004() {
+        val processor = com.example.util.RecurringExpenseAutoProcessor
+        val recurring = com.example.data.entity.RecurringExpense(
+            id = 42L,
+            title = "Γυμναστήριο",
+            amount = 50.0,
+            categoryId = 3L,
+            categoryName = "Υγεία",
+            frequency = "MONTHLY",
+            dayOfMonth = 5,
+            lastGeneratedMonth = ""
+        )
+
+        // Manual expense with identical title, amount & category MUST NOT suppress recurring generation
+        val similarManualExpense = com.example.data.entity.Expense(
+            id = 100L,
+            cloudId = "manual-uuid-1234",
+            title = "Γυμναστήριο",
+            amount = 50.0,
+            categoryId = 3L,
+            categoryName = "Υγεία",
+            timestamp = 1_700_000_000_000L
+        )
+        org.junit.Assert.assertFalse(
+            processor.isAlreadyGeneratedForPeriod(recurring, "2026-12", listOf(similarManualExpense))
+        )
+
+        // Deterministic cloudId rec_<id>_<period> MUST be recognized as already generated
+        val generatedExpense = similarManualExpense.copy(cloudId = "rec_42_2026-12")
+        assertTrue(
+            processor.isAlreadyGeneratedForPeriod(recurring, "2026-12", listOf(generatedExpense))
+        )
     }
 }

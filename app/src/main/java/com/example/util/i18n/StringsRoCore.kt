@@ -68,6 +68,7 @@ internal object StringsRoCore {
         "Reminder Time" to "Ora mementoului",
         "Bank Push Reader" to "Cititor notificări bancare",
         "Info" to "Info",
+        "App Lock" to "Blocare aplicație",
         "App Lock (Biometrics / PIN)" to "Blocare aplicație (Biometrie / PIN)",
         "Protect Finsay with Fingerprint, Face ID or 4-digit PIN" to "Protejează Finsay cu amprentă, Face ID sau PIN din 4 cifre",
         "Unlock with Biometrics" to "Deblocare biometrică",

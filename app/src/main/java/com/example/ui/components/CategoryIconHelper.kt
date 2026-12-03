@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Hotel
 import androidx.compose.material.icons.filled.Icecream
 import androidx.compose.material.icons.filled.Laptop
+import androidx.compose.material.icons.filled.Liquor
 import androidx.compose.material.icons.filled.LocalBar
 import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.LocalGasStation
@@ -50,6 +51,7 @@ import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.SmokingRooms
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.SportsSoccer
@@ -102,6 +104,8 @@ object CategoryIconHelper {
             "fastfood" -> Icons.Default.Fastfood
             "bakery" -> Icons.Default.BakeryDining
             "bar" -> Icons.Default.LocalBar
+            "bottle" -> Icons.Default.Liquor
+            "smoking" -> Icons.Default.SmokingRooms
             "icecream" -> Icons.Default.Icecream
             "water" -> Icons.Default.WaterDrop
             "wifi" -> Icons.Default.Wifi
@@ -183,6 +187,8 @@ object CategoryIconHelper {
         "bakery" to "Φούρνος / Αρτοποιείο",
         "coffee" to "Καφέδες / Πρωινό",
         "bar" to "Ποτά / Μπαρ",
+        "bottle" to "Μπουκάλι / Ποτά",
+        "smoking" to "Κάπνισμα",
         "icecream" to "Γλυκά / Παγωτό",
         "shopping_bag" to "Ψώνια / Αγορές",
         "clothes" to "Ρούχα / Παπούτσια",

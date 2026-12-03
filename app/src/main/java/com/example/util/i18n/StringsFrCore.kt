@@ -68,6 +68,7 @@ internal object StringsFrCore {
         "Reminder Time" to "Heure du rappel",
         "Bank Push Reader" to "Lecteur bancaire push",
         "Info" to "Infos",
+        "App Lock" to "Verrouillage de l'app",
         "App Lock (Biometrics / PIN)" to "Verrouillage (Biométrie / PIN)",
         "Protect Finsay with Fingerprint, Face ID or 4-digit PIN" to "Protégez Finsay par empreinte, Face ID ou code PIN",
         "Unlock with Biometrics" to "Déverrouiller par biométrie",

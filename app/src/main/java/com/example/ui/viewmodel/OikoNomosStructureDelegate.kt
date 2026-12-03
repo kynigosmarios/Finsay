@@ -1389,6 +1389,7 @@ internal class OikoNomosStructureDelegate(
                 vm.pendingLocalExpenseIds.clear()
                 vm.pendingLocalIncomeIds.clear()
                 vm.savingsGoalCloudIdByLocalId.clear()
+                vm.recurringCloudIdByLocalId.clear()
                 vm.pendingLocalSavingsGoals.clear()
                 vm.pendingDeletedSavingsGoals.clear()
                 vm.inFlightCreateGoalKeys.clear()
@@ -1439,16 +1440,16 @@ internal class OikoNomosStructureDelegate(
         }
     }
 
-    private fun purchaseTokenOwnerPrefKey(purchaseToken: String): String {
-        val digest = try {
-            java.security.MessageDigest.getInstance("SHA-256")
-                .digest(purchaseToken.toByteArray(Charsets.UTF_8))
-                .joinToString("") { "%02x".format(it) }
-                .take(24)
-        } catch (_: Throwable) {
-            purchaseToken.hashCode().toString()
+    companion object {
+        internal fun hasActivePlayProEntitlement(
+            currentUid: String?,
+            activePurchases: List<com.example.billing.BillingManager.PlayPurchaseEntitlement>
+        ): Boolean {
+            if (currentUid.isNullOrBlank()) return false
+            return activePurchases.any { purchase ->
+                com.example.billing.BillingManager.isProProduct(purchase.productIds)
+            }
         }
-        return "play_purchase_owner_$digest"
     }
 
     fun onPlayPurchasesUpdated(
@@ -1456,17 +1457,6 @@ internal class OikoNomosStructureDelegate(
         isFreshPurchase: Boolean
     ) {
         vm.activePlayPurchases = purchases
-        val currentUid = vm._currentUser.value?.uid ?: vm.auth.currentUser?.uid
-        if (isFreshPurchase && !currentUid.isNullOrBlank() && purchases.isNotEmpty()) {
-            val editor = vm.prefs.edit()
-            purchases.forEach { purchase ->
-                val accountId = purchase.obfuscatedAccountId?.trim().orEmpty()
-                if (accountId.isBlank() || accountId == currentUid) {
-                    editor.putString(purchaseTokenOwnerPrefKey(purchase.purchaseToken), currentUid)
-                }
-            }
-            editor.apply()
-        }
         recomputeProEntitlement(allowWelcomeSnackbar = isFreshPurchase)
     }
 
@@ -1482,15 +1472,10 @@ internal class OikoNomosStructureDelegate(
             ?.takeIf { it.uid == currentUid }
             ?.isPremium == true
 
-        val playProForCurrentUser = vm.activePlayPurchases.any { purchase ->
-            val accountId = purchase.obfuscatedAccountId?.trim().orEmpty()
-            if (accountId.isNotBlank()) {
-                accountId == currentUid
-            } else {
-                val ownerUid = vm.prefs.getString(purchaseTokenOwnerPrefKey(purchase.purchaseToken), null)
-                ownerUid == currentUid
-            }
-        }
+        val playProForCurrentUser = hasActivePlayProEntitlement(
+            currentUid = currentUid,
+            activePurchases = vm.activePlayPurchases
+        )
 
         val shouldBePro = profilePro || playProForCurrentUser
         val wasPro = vm._isProUser.value

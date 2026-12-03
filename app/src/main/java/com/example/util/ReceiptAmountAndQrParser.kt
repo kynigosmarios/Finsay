@@ -10,6 +10,8 @@ import com.google.mlkit.vision.text.Text
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.net.URLDecoder
@@ -545,6 +547,16 @@ internal object ReceiptAmountAndQrParser {
         )
     }
 
+    internal fun parseValidatedAadeHttpUrl(rawUrl: String): HttpUrl? {
+        val trimmed = rawUrl.trim()
+        if (trimmed.isEmpty()) return null
+        val parsed = trimmed.toHttpUrlOrNull() ?: return null
+        if (!parsed.isHttps) return null
+        if (parsed.username.isNotEmpty() || parsed.password.isNotEmpty()) return null
+        if (!isAllowedAadeOrInvoiceHost(parsed.host)) return null
+        return parsed
+    }
+
     /**
      * Resolves full AADE QR metadata: first parses the QR payload locally, and if the QR is an
      * HTTPS verification URL from AADE or a certified Greek e-invoicing provider that doesn't
@@ -558,54 +570,61 @@ internal object ReceiptAmountAndQrParser {
             return localData
         }
 
-        val trimmed = qrText.trim()
-        val parsedUri = try {
-            Uri.parse(trimmed)
-        } catch (_: Exception) {
-            null
-        }
-        val scheme = parsedUri?.scheme?.lowercase(Locale.ROOT)
-        val host = parsedUri?.host?.lowercase(Locale.ROOT)
-        if (scheme != "https" || !isAllowedAadeOrInvoiceHost(host)) {
-            return localData
-        }
+        val initialHttpUrl = parseValidatedAadeHttpUrl(qrText) ?: return localData
 
         val remoteData = withContext(Dispatchers.IO) {
             try {
-                var currentUrl = trimmed
+                var currentHttpUrl: HttpUrl = initialHttpUrl
                 var parsedBody: InternalQrData? = null
                 for (hop in 0..2) {
-                    val hopUri = try { Uri.parse(currentUrl) } catch (_: Exception) { null }
-                    if (hopUri?.scheme?.lowercase(Locale.ROOT) != "https" || !isAllowedAadeOrInvoiceHost(hopUri.host)) {
+                    if (!currentHttpUrl.isHttps ||
+                        currentHttpUrl.username.isNotEmpty() ||
+                        currentHttpUrl.password.isNotEmpty() ||
+                        !isAllowedAadeOrInvoiceHost(currentHttpUrl.host)
+                    ) {
                         break
                     }
                     val request = Request.Builder()
-                        .url(currentUrl)
+                        .url(currentHttpUrl)
                         .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) FinsayReceiptReader/1.0")
                         .header("Accept", "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8")
                         .header("Accept-Language", "el-GR,el;q=0.9,en;q=0.8")
                         .get()
                         .build()
 
-                    var nextRedirectUrl: String? = null
+                    var nextRedirectUrl: HttpUrl? = null
                     aadeHttpClient.newCall(request).execute().use { response ->
                         if (response.isRedirect) {
                             val location = response.header("Location")?.trim()
                             if (!location.isNullOrBlank()) {
                                 val resolved = response.request.url.resolve(location)
-                                if (resolved != null && resolved.isHttps && isAllowedAadeOrInvoiceHost(resolved.host)) {
-                                    nextRedirectUrl = resolved.toString()
+                                if (resolved != null &&
+                                    resolved.isHttps &&
+                                    resolved.username.isEmpty() &&
+                                    resolved.password.isEmpty() &&
+                                    isAllowedAadeOrInvoiceHost(resolved.host)
+                                ) {
+                                    nextRedirectUrl = resolved
                                 }
                             }
                         } else if (response.isSuccessful) {
-                            val body = response.body?.string()?.take(262_144)
+                            val responseBody = response.body
+                            val body = if (responseBody != null) {
+                                val maxBytes = 262_144L
+                                val source = responseBody.source()
+                                source.request(maxBytes)
+                                val available = minOf(source.buffer.size, maxBytes)
+                                if (available > 0L) source.buffer.clone().readUtf8(available) else ""
+                            } else {
+                                null
+                            }
                             if (!body.isNullOrBlank()) {
                                 parsedBody = parseAadeVerificationHtmlOrJson(body)
                             }
                         }
                     }
                     if (parsedBody != null || nextRedirectUrl == null) break
-                    currentUrl = nextRedirectUrl!!
+                    currentHttpUrl = nextRedirectUrl!!
                 }
                 parsedBody
             } catch (_: Exception) {

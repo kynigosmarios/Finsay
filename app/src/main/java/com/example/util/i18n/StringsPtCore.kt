@@ -68,6 +68,7 @@ internal object StringsPtCore {
         "Reminder Time" to "Hora do lembrete",
         "Bank Push Reader" to "Leitor de notificações bancárias",
         "Info" to "Info",
+        "App Lock" to "Bloqueio da app",
         "App Lock (Biometrics / PIN)" to "Bloqueio da app (Biometria / PIN)",
         "Protect Finsay with Fingerprint, Face ID or 4-digit PIN" to "Proteja o Finsay com impressão digital, Face ID ou PIN de 4 dígitos",
         "Unlock with Biometrics" to "Desbloquear com biometria",

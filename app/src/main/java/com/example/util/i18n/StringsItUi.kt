@@ -716,6 +716,11 @@ internal object StringsItUi {
         "Loading older history..." to "Caricamento storico...",
         "Loaded %1\$d older transactions" to "Caricate %1\$d transazioni precedenti",
         "All transaction history is already loaded" to "Tutto lo storico è già stato caricato",
-        "Selected (%1\$d)" to "Selezionati (%1\$d)"
+        "Selected (%1\$d)" to "Selezionati (%1\$d)",
+        "Deleted %1\$d items" to "%1\$d elementi eliminati",
+        "Delete %1\$d selected items?" to "Eliminare %1\$d elementi selezionati?",
+        "Contact" to "Contatti",
+        "For any issues you encounter, suggestions, or ideas for improvements, please send us an email at:" to "Per qualsiasi problema, suggerimento o idea di miglioramento, inviaci un'email a:",
+        "%1\$s for %2\$s" to "%1\$s per %2\$s"
     )
 }

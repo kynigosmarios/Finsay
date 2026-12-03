@@ -68,6 +68,7 @@ internal object StringsEsCore {
         "Reminder Time" to "Hora del recordatorio",
         "Bank Push Reader" to "Lector de avisos bancarios",
         "Info" to "Info",
+        "App Lock" to "Bloqueo de app",
         "App Lock (Biometrics / PIN)" to "Bloqueo de app (Biometría / PIN)",
         "Protect Finsay with Fingerprint, Face ID or 4-digit PIN" to "Protege Finsay con huella, Face ID o PIN de 4 dígitos",
         "Unlock with Biometrics" to "Desbloquear con biometría",

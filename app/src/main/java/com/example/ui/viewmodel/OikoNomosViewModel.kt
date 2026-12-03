@@ -256,6 +256,7 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     internal val pendingLocalExpenseIds = java.util.concurrent.ConcurrentHashMap<String, Long>()
     internal val pendingLocalIncomeIds = java.util.concurrent.ConcurrentHashMap<String, Long>()
     internal val savingsGoalCloudIdByLocalId = java.util.concurrent.ConcurrentHashMap<Long, String>()
+    internal val recurringCloudIdByLocalId = java.util.concurrent.ConcurrentHashMap<Long, String>()
     internal val pendingLocalSavingsGoals = java.util.concurrent.ConcurrentHashMap<String, StartupSafety.PendingSavingsGoalMutation>()
     internal val pendingDeletedSavingsGoals = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
     internal val inFlightCreateGoalKeys = java.util.concurrent.ConcurrentHashMap<String, Long>()
@@ -811,6 +812,7 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
         lastHouseholdSavingsGoals = emptyList()
         lastUserSavingsGoals = emptyList()
         savingsGoalCloudIdByLocalId.clear()
+        recurringCloudIdByLocalId.clear()
         pendingLocalSavingsGoals.clear()
         pendingDeletedSavingsGoals.clear()
         inFlightCreateGoalKeys.clear()
@@ -924,6 +926,7 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
                     lastHouseholdSavingsGoals = emptyList()
                     lastUserSavingsGoals = emptyList()
                     savingsGoalCloudIdByLocalId.clear()
+                    recurringCloudIdByLocalId.clear()
                     pendingLocalSavingsGoals.clear()
                     pendingDeletedSavingsGoals.clear()
                     inFlightCreateGoalKeys.clear()
@@ -1200,6 +1203,8 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
         transactionDelegate.saveExpense(id, title, amount, categoryId, categoryName, timestamp, splitType, memberIds, memberNamesDisplay, note, payerMemberId, payerMemberName, payerMemberIdsCsv, payerAmountsCsv)
     fun bulkUpdateExpenseCategory(expenseIds: Set<Long>, targetCategory: ExpenseCategory) =
         transactionDelegate.bulkUpdateExpenseCategory(expenseIds, targetCategory)
+    fun bulkDeleteTransactions(expenseIds: Set<Long>, incomeIds: Set<Long>) =
+        transactionDelegate.bulkDeleteTransactions(expenseIds, incomeIds)
     fun duplicateExpenseToday(expense: Expense) = transactionDelegate.duplicateExpenseToday(expense)
     fun deleteExpense(expense: Expense) = transactionDelegate.deleteExpense(expense)
     fun openManualIncomeDialog(income: Income? = null) { _editingIncome.value = income; _showManualIncomeDialog.value = true }

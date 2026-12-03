@@ -716,6 +716,11 @@ internal object StringsDeUi {
         "Loading older history..." to "Älterer Verlauf wird geladen...",
         "Loaded %1\$d older transactions" to "%1\$d ältere Buchungen geladen",
         "All transaction history is already loaded" to "Der gesamte Verlauf ist bereits geladen",
-        "Selected (%1\$d)" to "Ausgewählt (%1\$d)"
+        "Selected (%1\$d)" to "Ausgewählt (%1\$d)",
+        "Deleted %1\$d items" to "%1\$d Einträge gelöscht",
+        "Delete %1\$d selected items?" to "%1\$d ausgewählte Einträge löschen?",
+        "Contact" to "Kontakt",
+        "For any issues you encounter, suggestions, or ideas for improvements, please send us an email at:" to "Bei Problemen, Vorschlägen oder Verbesserungsideen sende uns gerne eine E-Mail an:",
+        "%1\$s for %2\$s" to "%1\$s für %2\$s"
     )
 }

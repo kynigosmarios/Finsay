@@ -68,6 +68,7 @@ internal object StringsNlCore {
         "Reminder Time" to "Herinneringstijd",
         "Bank Push Reader" to "Bankmelding-lezer",
         "Info" to "Info",
+        "App Lock" to "App-slot",
         "App Lock (Biometrics / PIN)" to "App-slot (Biometrie / PIN)",
         "Protect Finsay with Fingerprint, Face ID or 4-digit PIN" to "Beveilig Finsay met vingerafdruk, Face ID of 4-cijferige pincode",
         "Unlock with Biometrics" to "Ontgrendelen met biometrie",

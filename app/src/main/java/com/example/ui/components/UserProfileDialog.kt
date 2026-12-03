@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -691,7 +692,6 @@ fun UserProfileDialog(
                                     value = editedPhone,
                                     onValueChange = { editedPhone = it },
                                     label = { Text(Localization.tr(lang, "Mobile Phone", "Κινητό Τηλέφωνο")) },
-                                    placeholder = { Text("69XXXXXXXX") },
                                     leadingIcon = {
                                         Icon(Icons.Default.Phone, contentDescription = null, tint = Emerald700, modifier = Modifier.size(20.dp))
                                     },
@@ -1292,7 +1292,11 @@ fun UserProfileDialog(
                             label = { Text(Localization.tr(lang, "Account Password", "Κωδικός Πρόσβασης")) },
                             singleLine = true,
                             visualTransformation = if (deletePasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.None,
+                                autoCorrectEnabled = false,
+                                keyboardType = KeyboardType.Password
+                            ),
                             trailingIcon = {
                                 IconButton(
                                     onClick = { deletePasswordVisible = !deletePasswordVisible },

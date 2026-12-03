@@ -3,8 +3,13 @@ package com.example.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.FlingBehavior
+import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,10 +49,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
@@ -589,4 +598,43 @@ fun FinsayEmptyState(
             }
         }
     }
+}
+
+/**
+ * Calmer vertical scroll for form sheets: reduces drag sensitivity and fling velocity
+ * without blocking parent ModalBottomSheet pull-to-dismiss at the top boundary.
+ */
+@Composable
+fun Modifier.gentleVerticalScroll(
+    state: ScrollState,
+    dragScale: Float = 0.72f,
+    flingVelocityScale: Float = 0.45f
+): Modifier {
+    val baseFling = ScrollableDefaults.flingBehavior()
+    val gentleFling = remember(baseFling, flingVelocityScale) {
+        object : FlingBehavior {
+            override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
+                return with(baseFling) { performFling(initialVelocity * flingVelocityScale) }
+            }
+        }
+    }
+    val dampingConnection = remember(state, dragScale) {
+        val absorbFraction = (1f - dragScale).coerceIn(0f, 0.6f)
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || available.y == 0f) return Offset.Zero
+                val canScrollInDirection =
+                    (available.y < 0f && state.canScrollForward) ||
+                        (available.y > 0f && state.canScrollBackward)
+                return if (canScrollInDirection) {
+                    Offset(0f, available.y * absorbFraction)
+                } else {
+                    Offset.Zero
+                }
+            }
+        }
+    }
+    return this
+        .nestedScroll(dampingConnection)
+        .verticalScroll(state = state, flingBehavior = gentleFling)
 }

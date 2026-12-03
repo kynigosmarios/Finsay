@@ -509,7 +509,7 @@ fun ManualExpenseDialog(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .verticalScroll(rememberScrollState())
+                    .gentleVerticalScroll(rememberScrollState())
             ) {
                 if (isReminderMode) {
                     ManualExpenseReminderScheduleSection(
@@ -753,7 +753,7 @@ fun ManualExpenseDialog(
                             lang = lang
                         )
 
-                        val finalTimestamp = if (isSelectedDateToday && expenseToEdit == null) {
+                        val finalTimestamp = if (isSelectedDateToday && (expenseToEdit == null || expenseToEdit.id == 0L)) {
                             System.currentTimeMillis()
                         } else {
                             selectedTimestamp

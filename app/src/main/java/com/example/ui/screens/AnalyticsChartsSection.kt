@@ -1119,21 +1119,35 @@ internal fun AnalyticsSummaryKpiCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = peakSpendingDayInfo?.let { "${String.format(Locale.US, "%.0f", it.third)} $currencySymbol" } ?: "-",
-                        style = FinsayTextStyles.compactAmount,
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = peakSpendingDayInfo?.second ?: Localization.noPeakDay(lang),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontSize = 10.sp,
-                        color = colors.textTertiary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = peakSpendingDayInfo?.let { "${String.format(Locale.US, "%.0f", it.third)} $currencySymbol" } ?: "-",
+                            style = FinsayTextStyles.compactAmount,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        val peakDateLabel = peakSpendingDayInfo?.second
+                        if (!peakDateLabel.isNullOrBlank()) {
+                            Text(
+                                text = peakDateLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontSize = 9.5.sp,
+                                color = colors.textTertiary,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f, fill = false)
+                                    .padding(bottom = 1.dp)
+                            )
+                        }
+                    }
                 }
             }
         }

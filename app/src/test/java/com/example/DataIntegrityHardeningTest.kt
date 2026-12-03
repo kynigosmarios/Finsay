@@ -221,10 +221,10 @@ class DataIntegrityHardeningTest {
     }
 
     @Test
-    fun `expense swipe policy ignores partial swipes and only triggers near edge`() {
+    fun `expense swipe policy ignores partial swipes and triggers at 48 percent`() {
         val cardWidth = 1000f
 
-        // Partial swipes (even up to 71%) must NEVER trigger delete or duplicate
+        // Partial swipes (< 48%) must NEVER trigger delete or duplicate
         assertEquals(
             com.example.ui.screens.ExpenseSwipeAction.NONE,
             com.example.ui.screens.ExpenseSwipePolicy.evaluateAction(0f, cardWidth, canDuplicate = true, wasCancelled = false)
@@ -235,11 +235,11 @@ class DataIntegrityHardeningTest {
         )
         assertEquals(
             com.example.ui.screens.ExpenseSwipeAction.NONE,
-            com.example.ui.screens.ExpenseSwipePolicy.evaluateAction(-710f, cardWidth, canDuplicate = true, wasCancelled = false)
+            com.example.ui.screens.ExpenseSwipePolicy.evaluateAction(-470f, cardWidth, canDuplicate = true, wasCancelled = false)
         )
         assertEquals(
             com.example.ui.screens.ExpenseSwipeAction.NONE,
-            com.example.ui.screens.ExpenseSwipePolicy.evaluateAction(710f, cardWidth, canDuplicate = true, wasCancelled = false)
+            com.example.ui.screens.ExpenseSwipePolicy.evaluateAction(470f, cardWidth, canDuplicate = true, wasCancelled = false)
         )
 
         // Cancelled gesture must NEVER trigger even at 90% width
@@ -248,14 +248,14 @@ class DataIntegrityHardeningTest {
             com.example.ui.screens.ExpenseSwipePolicy.evaluateAction(-900f, cardWidth, canDuplicate = true, wasCancelled = true)
         )
 
-        // Full edge-to-edge drag (>= 72%) triggers DELETE on left and DUPLICATE on right
+        // Intentional horizontal drag (>= 48%) triggers DELETE on left and DUPLICATE on right
         assertEquals(
             com.example.ui.screens.ExpenseSwipeAction.DELETE,
-            com.example.ui.screens.ExpenseSwipePolicy.evaluateAction(-720f, cardWidth, canDuplicate = true, wasCancelled = false)
+            com.example.ui.screens.ExpenseSwipePolicy.evaluateAction(-480f, cardWidth, canDuplicate = true, wasCancelled = false)
         )
         assertEquals(
             com.example.ui.screens.ExpenseSwipeAction.DUPLICATE,
-            com.example.ui.screens.ExpenseSwipePolicy.evaluateAction(720f, cardWidth, canDuplicate = true, wasCancelled = false)
+            com.example.ui.screens.ExpenseSwipePolicy.evaluateAction(480f, cardWidth, canDuplicate = true, wasCancelled = false)
         )
 
         // Right drag when duplicate is disabled stays NONE
@@ -264,4 +264,17 @@ class DataIntegrityHardeningTest {
             com.example.ui.screens.ExpenseSwipePolicy.evaluateAction(850f, cardWidth, canDuplicate = false, wasCancelled = false)
         )
     }
+
+    @Test
+    fun `htmlEscapeCell neutralizes Excel formula injection while preserving normal labels and lone dash`() {
+        assertEquals("'=SUM(A1:A5)", com.example.util.ExpenseReportExporter.htmlEscapeCell("=SUM(A1:A5)"))
+        assertEquals("'+cmd|' /C calc'!A0", com.example.util.ExpenseReportExporter.htmlEscapeCell("+cmd|' /C calc'!A0"))
+        assertEquals("'@HYPERLINK(\"https://x\")".replace("\"", "&quot;"), com.example.util.ExpenseReportExporter.htmlEscapeCell("@HYPERLINK(\"https://x\")"))
+        assertEquals("'-2+3", com.example.util.ExpenseReportExporter.htmlEscapeCell("-2+3"))
+        assertEquals("'\t=1+1", com.example.util.ExpenseReportExporter.htmlEscapeCell("\t=1+1"))
+        assertEquals("  &lt;script&gt;", com.example.util.ExpenseReportExporter.htmlEscapeCell("  <script>"))
+        assertEquals("-", com.example.util.ExpenseReportExporter.htmlEscapeCell("-"))
+        assertEquals("Σούπερ μάρκετ &amp; Φούρνος", com.example.util.ExpenseReportExporter.htmlEscapeCell("Σούπερ μάρκετ & Φούρνος"))
+    }
 }
+

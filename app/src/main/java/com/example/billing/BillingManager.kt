@@ -33,7 +33,11 @@ class BillingManager(
         const val SUB_MONTHLY = "finsay_pro_monthly"
         const val SUB_YEARLY = "finsay_pro_yearly"
         const val INAPP_LIFETIME = "finsay_pro_lifetime"
+        val PRO_PRODUCT_IDS: Set<String> = setOf(SUB_MONTHLY, SUB_YEARLY, INAPP_LIFETIME)
         private const val MAX_ACKNOWLEDGE_RETRIES = 2
+
+        fun isProProduct(productIds: Collection<String>): Boolean =
+            productIds.any { it in PRO_PRODUCT_IDS }
     }
 
     private var billingClient: BillingClient? = try {
@@ -68,6 +72,8 @@ class BillingManager(
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val purchaseQueryLock = Any()
+    @Volatile
+    private var isConnecting = false
     private var activeQueryGeneration = 0L
     private var subsQueryDone = false
     private var inappQueryDone = false
@@ -101,13 +107,17 @@ class BillingManager(
         val client = billingClient ?: return
         try {
             if (client.isReady) {
+                isConnecting = false
                 _isBillingReady.value = true
                 queryAllProducts()
                 queryActivePurchases()
                 return
             }
+            if (isConnecting) return
+            isConnecting = true
             client.startConnection(object : BillingClientStateListener {
                 override fun onBillingSetupFinished(billingResult: BillingResult) {
+                    isConnecting = false
                     try {
                         if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                             _isBillingReady.value = true
@@ -124,11 +134,13 @@ class BillingManager(
                 }
 
                 override fun onBillingServiceDisconnected() {
+                    isConnecting = false
                     _isBillingReady.value = false
                     Log.d(TAG, "Billing service disconnected")
                 }
             })
         } catch (t: Throwable) {
+            isConnecting = false
             _isBillingReady.value = false
             Log.w(TAG, "startConnection safe fallback: ${t.message}")
         }
@@ -228,7 +240,13 @@ class BillingManager(
                     flowBuilder.setObfuscatedAccountId(obfuscatedAccountId)
                 }
                 val result = client.launchBillingFlow(activity, flowBuilder.build())
-                result.responseCode == BillingClient.BillingResponseCode.OK
+                if (result.responseCode == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
+                    Log.d(TAG, "Item $productId already owned on Play; silently refreshing active purchases.")
+                    queryActivePurchases()
+                    true
+                } else {
+                    result.responseCode == BillingClient.BillingResponseCode.OK
+                }
             } else {
                 val details = when (productId) {
                     SUB_MONTHLY -> _monthlyProductDetails.value
@@ -253,7 +271,13 @@ class BillingManager(
                     flowBuilder.setObfuscatedAccountId(obfuscatedAccountId)
                 }
                 val result = client.launchBillingFlow(activity, flowBuilder.build())
-                result.responseCode == BillingClient.BillingResponseCode.OK
+                if (result.responseCode == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
+                    Log.d(TAG, "Subscription $productId already owned on Play; silently refreshing active purchases.")
+                    queryActivePurchases()
+                    true
+                } else {
+                    result.responseCode == BillingClient.BillingResponseCode.OK
+                }
             }
         } catch (t: Throwable) {
             Log.w(TAG, "launchPurchaseFlow safe fallback: ${t.message}")
@@ -286,7 +310,10 @@ class BillingManager(
     fun queryActivePurchases() {
         val client = billingClient ?: return
         try {
-            if (!client.isReady) return
+            if (!client.isReady) {
+                startConnection()
+                return
+            }
 
             val queryGeneration = synchronized(purchaseQueryLock) {
                 activeQueryGeneration += 1L
@@ -454,6 +481,10 @@ class BillingManager(
                         onActivePurchasesUpdated(merged, true)
                     }
                 }
+                BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> {
+                    Log.d(TAG, "Google Play reported ITEM_ALREADY_OWNED; silently re-querying active purchases.")
+                    queryActivePurchases()
+                }
                 BillingClient.BillingResponseCode.USER_CANCELED -> {
                     Log.d(TAG, "User canceled Google Play purchase flow.")
                 }
@@ -497,6 +528,8 @@ class BillingManager(
                             mainHandler.postDelayed({
                                 if (billingClient?.isReady == true) {
                                     acknowledgePurchase(purchase, attempt + 1)
+                                } else {
+                                    startConnection()
                                 }
                             }, delayMs)
                         }

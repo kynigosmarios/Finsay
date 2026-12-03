@@ -154,8 +154,11 @@ class FirestoreSyncRepository(
     suspend fun leaveSharedHousehold(householdId: String, userId: String, userEmail: String) =
         householdDelegate.leaveSharedHousehold(householdId, userId, userEmail)
 
-    suspend fun deleteUserEntireData(userId: String, householdIds: List<String> = emptyList()) =
-        householdDelegate.deleteUserEntireData(userId, householdIds)
+    suspend fun deleteUserEntireData(
+        userId: String,
+        householdIds: List<String> = emptyList(),
+        fallbackEmail: String? = null
+    ) = householdDelegate.deleteUserEntireData(userId, householdIds, fallbackEmail)
 
     // User Profiles
     suspend fun getOrCreateUserProfile(
