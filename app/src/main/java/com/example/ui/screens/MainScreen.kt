@@ -86,6 +86,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -123,6 +124,7 @@ import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.outlined.Savings
 import com.example.ui.components.AppSettingsDialog
 import com.example.ui.components.AppUpdateBanner
+import com.example.ui.components.UnknownFeatureNoticeBanner
 import com.example.ui.components.BankNotificationBanner
 import com.example.ui.components.BurgerMenuDrawer
 import com.example.ui.components.CategoryDialog
@@ -152,6 +154,7 @@ import com.example.ui.components.SavingsGoalsManagerDialog
 import com.example.ui.components.TileSettingsDialog
 import com.example.ui.components.UserProfileDialog
 import com.example.ui.components.FinsayCustomIcons
+import com.example.ui.components.MultiVoiceExpensesReviewDialog
 import com.example.ui.components.VoiceConfirmationDialog
 import com.example.ui.components.VoiceInputDialog
 import com.example.ui.components.VoiceListeningOverlay
@@ -169,6 +172,8 @@ import com.example.ui.theme.LogoGreen
 import com.example.ui.theme.ModernFontFamily
 import com.example.ui.viewmodel.OikoNomosViewModel
 import com.example.util.AppUpdateChecker
+import com.example.util.UpdatePolicyHelper
+import com.example.util.toSplitConfig
 import com.example.util.InAppReviewManager
 import com.example.util.LocalCurrencySymbol
 import com.example.util.SpeechRecognitionHelper
@@ -233,6 +238,8 @@ fun MainScreen(
     val homeScrollToTopTrigger by viewModel.homeScrollToTopTrigger.collectAsStateWithLifecycle()
 
     val pendingParsedExpense by viewModel.pendingParsedExpense.collectAsStateWithLifecycle()
+    val pendingMultipleVoiceExpenses by viewModel.pendingMultipleVoiceExpenses.collectAsStateWithLifecycle()
+    val receiptBatchProgress by viewModel.receiptBatchProgress.collectAsStateWithLifecycle()
     val countdownState by viewModel.countdownState.collectAsStateWithLifecycle()
     val isListening by viewModel.isListening.collectAsStateWithLifecycle()
 
@@ -282,6 +289,11 @@ fun MainScreen(
     val showUserProfileDialog by viewModel.showUserProfileDialog.collectAsStateWithLifecycle()
     val showExodologioDetailsDialog by viewModel.showExodologioDetailsDialog.collectAsStateWithLifecycle()
     val isAppUpdateBannerVisible by AppUpdateChecker.isUpdateBannerVisible.collectAsStateWithLifecycle()
+    val hasUnknownSplitTypes = remember(allExpenses) {
+        UpdatePolicyHelper.hasUnknownSplitTypes(allExpenses)
+    }
+    var dismissedUnknownSplitHouseholdId by remember { mutableStateOf<String?>(null) }
+    val activeHouseholdIdForNotice = currentHousehold?.id.orEmpty()
     val premiumPaywallReason by viewModel.premiumPaywallReason.collectAsStateWithLifecycle()
 
     val showQuickActionChooser by viewModel.showQuickActionChooser.collectAsStateWithLifecycle()
@@ -289,6 +301,7 @@ fun MainScreen(
     val showReceiptScanDialog by viewModel.showReceiptScanDialog.collectAsStateWithLifecycle()
     val pendingBankTransactions by viewModel.pendingBankTransactions.collectAsStateWithLifecycle()
     val monthlyVoiceUsage by viewModel.monthlyVoiceUsage.collectAsStateWithLifecycle()
+    val monthlyReceiptScanUsage by viewModel.monthlyReceiptScanUsage.collectAsStateWithLifecycle()
     val showExportReportDialog by viewModel.showExportReportDialog.collectAsStateWithLifecycle()
     val showSavingsGoalsManagerDialog by viewModel.showSavingsGoalsManagerDialog.collectAsStateWithLifecycle()
     val showSavingsGoalDialog by viewModel.showSavingsGoalDialog.collectAsStateWithLifecycle()
@@ -311,6 +324,12 @@ fun MainScreen(
     val legalDocumentsInitialTab by viewModel.legalDocumentsInitialTab.collectAsStateWithLifecycle()
     val showFinsayProPage by viewModel.showFinsayProPage.collectAsStateWithLifecycle()
     val isUserPro by viewModel.isProUser.collectAsStateWithLifecycle()
+    val isPersonalPro by viewModel.isPersonalProUser.collectAsStateWithLifecycle()
+    val isSharedHouseholdProActive by viewModel.isSharedHouseholdProActive.collectAsStateWithLifecycle()
+    val isCoveredBySharedPro = !isPersonalPro && isSharedHouseholdProActive
+    val currentSplitConfig = remember(currentHousehold) {
+        currentHousehold?.toSplitConfig()
+    }
     val pendingInAppReviewPrompt by viewModel.pendingInAppReviewPrompt.collectAsStateWithLifecycle()
 
     val activeSubPage = when {
@@ -746,6 +765,7 @@ fun MainScreen(
                 appLanguage = appLanguage,
                 isDarkTheme = isDarkTheme,
                 isPro = isUserPro,
+                isSharedHouseholdPro = isCoveredBySharedPro,
                 currentUserId = currentUser?.uid.orEmpty(),
                 syncStatus = syncStatusState,
                 activityCount = householdActivities.size,
@@ -767,6 +787,23 @@ fun MainScreen(
                     appLanguage = appLanguage,
                     onUpdateClick = { AppUpdateChecker.openPlayStoreForUpdate(context) },
                     onDismissClick = { AppUpdateChecker.dismissUpdateBanner(context) }
+                )
+            }
+
+            // Forward-compatibility notice when a shared book contains an unknown splitType
+            AnimatedVisibility(
+                visible = hasUnknownSplitTypes &&
+                    dismissedUnknownSplitHouseholdId != activeHouseholdIdForNotice &&
+                    currentTab == 0 &&
+                    activeSubPage == null,
+                enter = FinsayMotion.BannerEnter,
+                exit = FinsayMotion.BannerExit
+            ) {
+                UnknownFeatureNoticeBanner(
+                    lang = lang,
+                    onUpdateClick = { AppUpdateChecker.openPlayStoreForUpdate(context) },
+                    onDismissClick = { dismissedUnknownSplitHouseholdId = activeHouseholdIdForNotice },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                 )
             }
 
@@ -860,6 +897,8 @@ fun MainScreen(
                         incomes = filteredIncomes,
                         allExpenses = allExpenses,
                         allIncomes = allIncomes,
+                        recurringExpenses = recurringExpenses,
+                        savingsGoals = savingsGoals,
                         categories = categories,
                         members = members,
                         selectedMemberFilter = selectedMemberFilter,
@@ -898,6 +937,7 @@ fun MainScreen(
                         onBulkUpdateExpenseCategory = { ids, cat -> viewModel.bulkUpdateExpenseCategory(ids, cat) },
                         onBulkDeleteSelected = { expIds, incIds -> viewModel.bulkDeleteTransactions(expIds, incIds) },
                         householdName = currentHousehold?.name.orEmpty(),
+                        splitConfig = currentSplitConfig,
                         hasMoreOlderHistory = hasMoreOlderHistory,
                         isLoadingOlderHistory = isLoadingOlderHistory,
                         onLoadOlderHistory = { viewModel.loadOlderHistory() }
@@ -927,6 +967,7 @@ fun MainScreen(
                         initialPeriodKey = analyticsPeriodKey,
                         initialYearKey = analyticsYearKey,
                         initialSplitMode = analyticsSplitMode,
+                        splitConfig = currentSplitConfig,
                         onAnalyticsStateChange = { scope, period, year, split ->
                             analyticsFilterScope = scope
                             analyticsPeriodKey = period
@@ -952,6 +993,7 @@ fun MainScreen(
                         onMoveMemberUp = { viewModel.moveMemberUp(it) },
                         onMoveMemberDown = { viewModel.moveMemberDown(it) },
                         onShowPremiumPaywall = { viewModel.showPremiumPaywall(it) },
+                        onSaveSplitConfig = { viewModel.updateHouseholdSplitRules(it) },
                         onShowMessage = { viewModel.showSnackbar(it) }
                     )
                     3 -> CategoriesScreen(
@@ -975,7 +1017,7 @@ fun MainScreen(
                         UserProfileDialog(
                             currentUser = currentUser,
                             userProfile = userProfile,
-                            isPro = isUserPro,
+                            isPro = isPersonalPro,
                             expenseCount = realProfileExpenses.size,
                             totalSpent = realProfileExpenses.sumOf { it.amount },
                         currencySymbol = currencySymbol,
@@ -986,6 +1028,7 @@ fun MainScreen(
                         },
                         onUpdateProfilePhoto = { viewModel.updateUserProfilePhoto(it) },
                         onShowPremiumPaywall = { viewModel.showPremiumPaywall("profile_upgrade") },
+                        onSignIn = { viewModel.openAuthScreen() },
                         onSignOut = { viewModel.signOutUser() },
                         onDeleteAccount = { viewModel.deleteCurrentUserAccount() },
                         onDeleteAccountWithPassword = { password, onSuccess, onError ->
@@ -1016,7 +1059,7 @@ fun MainScreen(
                         onChangeSharedUserRole = { hid, uid, email, role -> viewModel.updateSharedUserRole(hid, uid, email, role) },
                         onRemoveSharedUser = { hid, uid, email -> viewModel.removeSharedUserFromHousehold(hid, uid, email) },
                         appLanguage = appLanguage,
-                        currentUserId = currentUser?.uid.orEmpty(),
+                        currentUserId = currentUser?.uid ?: OikoNomosViewModel.LOCAL_GUEST_UID,
                         onRenameHousehold = { viewModel.renameCurrentHousehold(it) },
                         onRenameHouseholdById = { id, name -> viewModel.renameHousehold(id, name) },
                         onSelectHousehold = { viewModel.switchExodologio(it) },
@@ -1032,8 +1075,11 @@ fun MainScreen(
                         onShowPremiumPaywall = { viewModel.showPremiumPaywall(it) },
                         onClearExpenses = { viewModel.clearCurrentExodologioExpenses() },
                         isGeneratingInvite = isGeneratingInvite,
+                        isGuestMode = currentUser == null,
+                        isPersonalPro = isPersonalPro,
+                        onSelectSharedProHousehold = { viewModel.selectSharedProHousehold(it) },
                         onGenerateInviteLink = { h, role -> viewModel.generateHouseholdInvite(h, role) },
-                        onJoinHouseholdByCode = { code -> viewModel.joinHousehold(code) },
+                        onJoinHouseholdByCode = if (currentUser != null) { code -> viewModel.joinHousehold(code) } else null,
                         onDismiss = {
                             viewModel.clearVerifiedUserLookupState()
                             viewModel.dismissExodologioDetailsDialog()
@@ -1118,11 +1164,14 @@ fun MainScreen(
                         onCreateHousehold = { viewModel.createHousehold(it) },
                         onSignOut = { viewModel.signOutUser() },
                         onClearAllDataAndSignOut = { viewModel.clearCurrentHouseholdAllData() },
+                        onExportBackupUri = { uri -> viewModel.exportBackupToUri(uri) },
+                        onInspectBackupUri = { uri, cb -> viewModel.inspectBackupUri(uri, cb) },
+                        onConfirmRestoreBackup = { payload -> viewModel.restoreBackupPayload(payload) },
                         onMessage = { viewModel.showSnackbar(it) },
                         onDismiss = { viewModel.dismissSettingsDialog() }
                     )
                     InAppSubPage.FINSAY_PRO -> FinsayProShowcasePage(
-                        isPro = isUserPro,
+                        isPro = isPersonalPro,
                         appLanguage = appLanguage,
                         proPlanPrices = proPlanPrices,
                         onLaunchBilling = { productId ->
@@ -1187,6 +1236,7 @@ fun MainScreen(
                 currentUser = currentUser,
                 userProfile = userProfile,
                 isPro = isUserPro,
+                isSharedHouseholdPro = isCoveredBySharedPro,
                 currentHousehold = currentHousehold,
                 currentTab = currentTab,
                 appLanguage = appLanguage,
@@ -1204,6 +1254,7 @@ fun MainScreen(
                 onOpenReminders = if (canManage) { { viewModel.openRemindersManagerDialog() } } else null,
                 onOpenGoals = { viewModel.openSavingsGoalsManagerDialog() },
                 onOpenLegal = { tab -> viewModel.openLegalDocumentsPage(tab) },
+                onSignIn = { viewModel.openAuthScreen() },
                 onSignOut = { viewModel.signOutUser() },
                 onDismiss = { viewModel.dismissBurgerMenu() },
                 modifier = Modifier
@@ -1242,39 +1293,69 @@ fun MainScreen(
         onCancel = { viewModel.cancelPendingExpense() }
     )
 
-    // Manual Expense Add/Edit Dialog
-    if (showManualExpenseDialog) {
-        ManualExpenseDialog(
-            expenseToEdit = editingExpense,
+    // Multi-Expense Voice Review Dialog (shown when 2+ expenses are recognized in one spoken prompt)
+    if (pendingMultipleVoiceExpenses.isNotEmpty() && !showManualExpenseDialog) {
+        MultiVoiceExpensesReviewDialog(
+            pendingExpenses = pendingMultipleVoiceExpenses,
             categories = categories,
-            members = members,
             appLanguage = appLanguage,
-            defaultPayerMember = defaultPayerMember,
-            defaultPayerMembers = defaultPayerMembers,
-            isPro = isUserPro,
-            onShowPremiumPaywall = { viewModel.showPremiumPaywall(it) },
-            onSuggestCategory = { m, afm -> viewModel.suggestCategoryForMerchant(m, afm) },
-            onLearnCategory = { m, cid, cname, afm -> viewModel.learnCategoryForMerchant(m, cid, cname, afm) },
-            onDismiss = { viewModel.dismissManualExpenseDialog() },
-            onSave = { id, title, amount, categoryId, categoryName, timestamp, splitType, memberIds, memberNamesDisplay, note, payerId, payerName, payerMemberIdsCsv, payerAmountsCsv ->
-                viewModel.saveExpense(
-                    id = id,
-                    title = title,
-                    amount = amount,
-                    categoryId = categoryId,
-                    categoryName = categoryName,
-                    timestamp = timestamp,
-                    splitType = splitType,
-                    memberIds = memberIds,
-                    memberNamesDisplay = memberNamesDisplay,
-                    note = note,
-                    payerMemberId = payerId,
-                    payerMemberName = payerName,
-                    payerMemberIdsCsv = payerMemberIdsCsv,
-                    payerAmountsCsv = payerAmountsCsv
-                )
-            }
+            onEditItem = { idx -> viewModel.editPendingMultiVoiceExpense(idx) },
+            onRemoveItem = { idx -> viewModel.removePendingMultiVoiceExpense(idx) },
+            onSaveAll = { viewModel.confirmMultipleVoiceExpenses() },
+            onCancel = { viewModel.cancelPendingMultipleVoiceExpenses() }
         )
+    }
+
+    // Manual Expense Add/Edit Dialog (also powers sequential batch receipt review & multi-voice item editing)
+    if (showManualExpenseDialog) {
+        key(
+            receiptBatchProgress?.itemKey ?: "",
+            receiptBatchProgress?.currentNumber ?: 0,
+            editingExpense?.id ?: 0L,
+            editingExpense?.title.orEmpty(),
+            editingExpense?.amount ?: 0.0
+        ) {
+            ManualExpenseDialog(
+                expenseToEdit = editingExpense,
+                categories = categories,
+                members = members,
+                appLanguage = appLanguage,
+                defaultPayerMember = defaultPayerMember,
+                defaultPayerMembers = defaultPayerMembers,
+                isPro = isUserPro,
+                monthlyReceiptScanUsage = monthlyReceiptScanUsage,
+                onReceiptScanConsumed = { viewModel.recordReceiptScanUsed() },
+                onShowPremiumPaywall = { viewModel.showPremiumPaywall(it) },
+                onSuggestCategory = { m, afm -> viewModel.suggestCategoryForMerchant(m, afm) },
+                onLearnCategory = { m, cid, cname, afm -> viewModel.learnCategoryForMerchant(m, cid, cname, afm) },
+                receiptBatchProgress = receiptBatchProgress,
+                onSkipBatchReceipt = if (receiptBatchProgress != null) {
+                    { viewModel.skipCurrentBatchReceipt() }
+                } else null,
+                onCancelRemainingBatchReceipts = if (receiptBatchProgress != null) {
+                    { viewModel.cancelRemainingBatchReceipts() }
+                } else null,
+                onDismiss = { viewModel.dismissManualExpenseDialog() },
+                onSave = { id, title, amount, categoryId, categoryName, timestamp, splitType, memberIds, memberNamesDisplay, note, payerId, payerName, payerMemberIdsCsv, payerAmountsCsv ->
+                    viewModel.saveExpense(
+                        id = id,
+                        title = title,
+                        amount = amount,
+                        categoryId = categoryId,
+                        categoryName = categoryName,
+                        timestamp = timestamp,
+                        splitType = splitType,
+                        memberIds = memberIds,
+                        memberNamesDisplay = memberNamesDisplay,
+                        note = note,
+                        payerMemberId = payerId,
+                        payerMemberName = payerName,
+                        payerMemberIdsCsv = payerMemberIdsCsv,
+                        payerAmountsCsv = payerAmountsCsv
+                    )
+                }
+            )
+        }
     }
 
     // Manual Income Dialog
@@ -1369,7 +1450,7 @@ fun MainScreen(
             onChangeSharedUserRole = { hid, uid, email, role -> viewModel.updateSharedUserRole(hid, uid, email, role) },
             onRemoveSharedUser = { hid, uid, email -> viewModel.removeSharedUserFromHousehold(hid, uid, email) },
             appLanguage = appLanguage,
-            currentUserId = currentUser?.uid.orEmpty(),
+            currentUserId = currentUser?.uid ?: OikoNomosViewModel.LOCAL_GUEST_UID,
             onSelectHousehold = { viewModel.switchExodologio(it) },
             onCreateNewHousehold = { viewModel.createNewExodologio(it) },
             onCreateNewHouseholdWithCurrency = { name, code -> viewModel.createNewExodologio(name, code) },
@@ -1377,8 +1458,11 @@ fun MainScreen(
             onDeleteHousehold = { viewModel.deleteHousehold(it) },
             onShowPremiumPaywall = { viewModel.showPremiumPaywall(it) },
             isGeneratingInvite = isGeneratingInvite,
+            isGuestMode = currentUser == null,
+            isPersonalPro = isPersonalPro,
+            onSelectSharedProHousehold = { viewModel.selectSharedProHousehold(it) },
             onGenerateInviteLink = { h, role -> viewModel.generateHouseholdInvite(h, role) },
-            onJoinHouseholdByCode = { code -> viewModel.joinHousehold(code) },
+            onJoinHouseholdByCode = if (currentUser != null) { code -> viewModel.joinHousehold(code) } else null,
             onDismiss = {
                 viewModel.clearVerifiedUserLookupState()
                 viewModel.dismissExodologioManager()
@@ -1445,11 +1529,15 @@ fun MainScreen(
             members = members,
             isPro = isUserPro,
             appLanguage = appLanguage,
+            monthlyUsage = monthlyReceiptScanUsage,
+            onReceiptScanConsumed = { viewModel.recordReceiptScanUsed() },
             defaultPayerMember = defaultPayerMember,
             defaultPayerMembers = defaultPayerMembers,
             onSuggestCategory = { m, afm -> viewModel.suggestCategoryForMerchant(m, afm) },
             onLearnCategory = { m, cid, cname, afm -> viewModel.learnCategoryForMerchant(m, cid, cname, afm) },
             onShowPremiumPaywall = { viewModel.showPremiumPaywall(it) },
+            onBatchReceiptsReady = { receipts -> viewModel.startReceiptBatchReview(receipts) },
+            onShowMessage = { msg -> viewModel.showSnackbar(msg) },
             onExpenseConfirmed = { title, amount, category, timestamp, member, note ->
                 viewModel.saveExpense(
                     id = 0L,
@@ -1480,6 +1568,7 @@ fun MainScreen(
             members = members,
             householdName = currentHousehold?.name.orEmpty(),
             appLanguage = appLanguage,
+            splitConfig = currentSplitConfig,
             onDismiss = { viewModel.dismissExportReportDialog() },
             onShowMessage = { viewModel.showSnackbar(it) }
         )

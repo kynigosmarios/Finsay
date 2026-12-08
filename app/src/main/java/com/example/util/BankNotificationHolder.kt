@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.MessageDigest
 
 object BankNotificationHolder {
     private const val PENDING_TX_TTL_MS = 7L * 24L * 60L * 60L * 1000L
@@ -20,6 +21,7 @@ object BankNotificationHolder {
     fun init(context: Context) {
         if (prefs == null) {
             prefs = context.applicationContext.getSharedPreferences("bank_notif_holder_prefs", Context.MODE_PRIVATE)
+            migrateLegacyPlaintextSignatures()
             loadFromPrefs()
         }
     }
@@ -110,12 +112,44 @@ object BankNotificationHolder {
         } catch (_: Exception) {}
     }
 
+    private val sha256HexRegex = Regex("^[0-9a-f]{64}$")
+
+    internal fun hashSignature(sig: String): String {
+        if (sha256HexRegex.matches(sig)) return sig
+        return try {
+            val digest = MessageDigest.getInstance("SHA-256").digest(sig.toByteArray(Charsets.UTF_8))
+            buildString(digest.size * 2) {
+                for (b in digest) {
+                    val v = b.toInt() and 0xFF
+                    append(Character.forDigit(v ushr 4, 16))
+                    append(Character.forDigit(v and 0x0F, 16))
+                }
+            }
+        } catch (_: Exception) {
+            sig.hashCode().toUInt().toString(16).padStart(8, '0')
+        }
+    }
+
+    private fun migrateLegacyPlaintextSignatures() {
+        val p = prefs ?: return
+        val existing = p.getStringSet("handled_notif_sigs", null) ?: return
+        if (existing.any { !sha256HexRegex.matches(it) }) {
+            val migrated = existing
+                .map { hashSignature(it) }
+                .distinct()
+                .takeLast(200)
+                .toSet()
+            p.edit().putStringSet("handled_notif_sigs", migrated).apply()
+        }
+    }
+
     fun isSignatureHandled(sig: String, context: Context? = null): Boolean {
         if (prefs == null && context != null) {
             init(context)
         }
         val set = prefs?.getStringSet("handled_notif_sigs", emptySet()) ?: emptySet()
-        return set.contains(sig)
+        val hashed = hashSignature(sig)
+        return set.contains(hashed)
     }
 
     fun markSignatureHandled(sig: String, context: Context? = null) {
@@ -123,9 +157,13 @@ object BankNotificationHolder {
             init(context)
         }
         val p = prefs ?: return
-        val existing = p.getStringSet("handled_notif_sigs", emptySet())?.toMutableList() ?: mutableListOf()
-        if (!existing.contains(sig)) {
-            existing.add(sig)
+        val hashed = hashSignature(sig)
+        val existing = p.getStringSet("handled_notif_sigs", emptySet())
+            ?.map { hashSignature(it) }
+            ?.toMutableList()
+            ?: mutableListOf()
+        if (!existing.contains(hashed)) {
+            existing.add(hashed)
             val trimmed = if (existing.size > 200) existing.takeLast(200) else existing
             p.edit().putStringSet("handled_notif_sigs", trimmed.toSet()).apply()
         }

@@ -17,8 +17,8 @@ android {
         applicationId = "com.kynigos.oikonomos"
         minSdk = 24
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.1.1"
+        versionCode = 14
+        versionName = "1.1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -112,6 +112,7 @@ dependencies {
     // implementation(libs.firebase.ai) // Unused billable SDK
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.auth)
+    implementation(libs.firebase.config)
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.perf)
     implementation(libs.zxing.core)
@@ -130,8 +131,13 @@ dependencies {
     implementation(libs.play.app.update.ktx)
     implementation(libs.play.review)
     implementation(libs.play.review.ktx)
-    implementation(libs.play.services.mlkit.text.recognition)
-    implementation(libs.play.services.mlkit.barcode.scanning)
+    // Bundled on-device ML Kit models (works 100% offline & on sideloaded APKs without Play Services optional module download failures)
+    implementation(libs.mlkit.text.recognition)
+    implementation(libs.mlkit.barcode.scanning)
+    // On-device Greek header OCR fallback (standard non-OpenMP artifact, 16 KB page-size aligned for Android 15/16)
+    implementation(libs.tesseract4android)
+    // implementation(libs.play.services.mlkit.text.recognition) // Replaced by bundled mlkit.text.recognition
+    // implementation(libs.play.services.mlkit.barcode.scanning) // Replaced by bundled mlkit.barcode.scanning
     // implementation(libs.retrofit) // Unused
 
     ksp(libs.androidx.room.compiler)
@@ -155,7 +161,7 @@ dependencies {
 }
 
 tasks.withType<Test> {
-    failFast = true
+    failFast = false
     timeout.set(Duration.ofMinutes(2))
     testLogging {
         events("passed", "failed", "skipped")

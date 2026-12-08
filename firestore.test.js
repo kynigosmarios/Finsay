@@ -1075,10 +1075,247 @@ test("ARC-004: owner deleting a shared household transfers ownership to another 
         [EDITOR_UID]: "Editor User",
         [REGISTAR_UID]: "Registar User",
       },
+      sharedProActive: false,
+      sharedProOwnerUid: "",
       updatedAt: new Date(),
     })
   );
 });
+
+test("v1.1.2 Expense Split Rules: CREATOR & EDITOR can update split rules; REGISTAR & OUTSIDER denied; EDITOR cannot piggyback fields", async () => {
+  await seedSharedHousehold();
+  const creatorH = testEnv.authenticatedContext(CREATOR_UID).firestore().collection("households").doc(HOUSEHOLD_ID);
+  const editorH = testEnv.authenticatedContext(EDITOR_UID).firestore().collection("households").doc(HOUSEHOLD_ID);
+  const registarH = testEnv.authenticatedContext(REGISTAR_UID).firestore().collection("households").doc(HOUSEHOLD_ID);
+  const outsiderH = testEnv.authenticatedContext(OUTSIDER_UID).firestore().collection("households").doc(HOUSEHOLD_ID);
+
+  // CREATOR can set default and per-month proportional split rules (including 0% members)
+  await assertSucceeds(
+    creatorH.update({
+      expenseSplitDefault: { "1": 60, "2": 40 },
+      expenseSplitByMonth: { "2026-05": { "1": 50, "2": 50, "3": 0, "4": 0 } },
+      updatedAt: new Date(),
+    })
+  );
+
+  // EDITOR can also update ONLY split rule fields
+  await assertSucceeds(
+    editorH.update({
+      expenseSplitDefault: { "1": 55, "2": 45 },
+      expenseSplitByMonth: { "2026-06": { "1": 70, "2": 30 } },
+      updatedAt: new Date(),
+    })
+  );
+
+  // EDITOR CANNOT piggyback household name, sharedProActive, or isPremium onto split rule update
+  await assertFails(
+    editorH.update({
+      expenseSplitDefault: { "1": 50, "2": 50 },
+      name: "Hijacked",
+      updatedAt: new Date(),
+    })
+  );
+  await assertFails(
+    editorH.update({
+      expenseSplitDefault: { "1": 50, "2": 50 },
+      sharedProActive: true,
+      sharedProOwnerUid: EDITOR_UID,
+      updatedAt: new Date(),
+    })
+  );
+  await assertFails(
+    editorH.update({
+      expenseSplitDefault: { "1": 50, "2": 50 },
+      isPremium: true,
+      updatedAt: new Date(),
+    })
+  );
+
+  // REGISTAR and OUTSIDER CANNOT update split rules
+  await assertFails(
+    registarH.update({
+      expenseSplitDefault: { "1": 50, "2": 50 },
+      expenseSplitByMonth: {},
+      updatedAt: new Date(),
+    })
+  );
+  await assertFails(
+    outsiderH.update({
+      expenseSplitDefault: { "1": 50, "2": 50 },
+      expenseSplitByMonth: {},
+      updatedAt: new Date(),
+    })
+  );
+
+  // Invalid non-map types rejected
+  await assertFails(
+    editorH.update({
+      expenseSplitDefault: "60-40",
+      updatedAt: new Date(),
+    })
+  );
+
+  // Oversized expenseSplitDefault (> 30 members) rejected
+  const oversizedDefault = {};
+  for (let i = 1; i <= 31; i++) {
+    oversizedDefault[String(i)] = 3;
+  }
+  await assertFails(
+    creatorH.update({
+      expenseSplitDefault: oversizedDefault,
+      updatedAt: new Date(),
+    })
+  );
+
+  // Oversized expenseSplitByMonth (> 60 months) rejected
+  const oversizedMonthly = {};
+  for (let i = 0; i < 61; i++) {
+    const year = 2025 + Math.floor(i / 12);
+    const month = String((i % 12) + 1).padStart(2, "0");
+    oversizedMonthly[`${year}-${month}`] = { "1": 60, "2": 40 };
+  }
+  await assertFails(
+    editorH.update({
+      expenseSplitByMonth: oversizedMonthly,
+      updatedAt: new Date(),
+    })
+  );
+});
+
+test("v1.1.2 One-Pro-Household: atomic creator switching enforces at most 1 Pro household and blocks non-owners & spoofing", async () => {
+  const HOUSEHOLD_2_ID = "hh_shared_second";
+  await seedSharedHousehold();
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const adminDb = ctx.firestore();
+    await adminDb.collection("users").doc(CREATOR_UID).set({
+      uid: CREATOR_UID,
+      email: "creator@example.com",
+      isPremium: true,
+      sharedProHouseholdId: "",
+    });
+    await adminDb.collection("households").doc(HOUSEHOLD_2_ID).set({
+      name: "Vacation Home",
+      ownerId: CREATOR_UID,
+      memberUids: [CREATOR_UID, EDITOR_UID],
+      memberRoles: {
+        [CREATOR_UID]: "CREATOR",
+        [EDITOR_UID]: "EDITOR",
+      },
+      isPremium: false,
+      sharedProActive: false,
+      sharedProOwnerUid: "",
+    });
+  });
+
+  const creatorDb = testEnv.authenticatedContext(CREATOR_UID).firestore();
+  const editorDb = testEnv.authenticatedContext(EDITOR_UID).firestore();
+  const registarDb = testEnv.authenticatedContext(REGISTAR_UID).firestore();
+
+  const userRef = creatorDb.collection("users").doc(CREATOR_UID);
+  const h1Ref = creatorDb.collection("households").doc(HOUSEHOLD_ID);
+  const h2Ref = creatorDb.collection("households").doc(HOUSEHOLD_2_ID);
+
+  // CREATOR CANNOT enable sharedProActive without matching users/{uid}.sharedProHouseholdId
+  await assertFails(
+    h1Ref.update({
+      sharedProActive: true,
+      sharedProOwnerUid: CREATOR_UID,
+      updatedAt: new Date(),
+    })
+  );
+
+  // CREATOR CANNOT create a new household with sharedProActive: true directly
+  await assertFails(
+    creatorDb.collection("households").doc("hh_bad_create").set({
+      name: "Sneaky Pro",
+      ownerId: CREATOR_UID,
+      memberUids: [CREATOR_UID],
+      isPremium: false,
+      sharedProActive: true,
+      sharedProOwnerUid: CREATOR_UID,
+    })
+  );
+
+  // CREATOR CAN atomically enable shared Pro on H1 together with users/{uid}.sharedProHouseholdId
+  const enableH1Batch = creatorDb.batch();
+  enableH1Batch.update(userRef, { sharedProHouseholdId: HOUSEHOLD_ID });
+  enableH1Batch.update(h1Ref, {
+    sharedProActive: true,
+    sharedProOwnerUid: CREATOR_UID,
+    updatedAt: new Date(),
+  });
+  await assertSucceeds(enableH1Batch.commit());
+
+  // CREATOR CANNOT enable shared Pro on H2 while leaving H1 active via mismatched batch
+  const bothActiveBatch = creatorDb.batch();
+  bothActiveBatch.update(userRef, { sharedProHouseholdId: HOUSEHOLD_2_ID });
+  bothActiveBatch.update(h1Ref, {
+    sharedProActive: true,
+    sharedProOwnerUid: CREATOR_UID,
+    updatedAt: new Date(),
+  });
+  bothActiveBatch.update(h2Ref, {
+    sharedProActive: true,
+    sharedProOwnerUid: CREATOR_UID,
+    updatedAt: new Date(),
+  });
+  await assertFails(bothActiveBatch.commit());
+
+  // CREATOR CAN atomically transfer shared Pro from H1 -> H2 in a single batch
+  const switchBatch = creatorDb.batch();
+  switchBatch.update(userRef, { sharedProHouseholdId: HOUSEHOLD_2_ID });
+  switchBatch.update(h1Ref, {
+    sharedProActive: false,
+    sharedProOwnerUid: "",
+    updatedAt: new Date(),
+  });
+  switchBatch.update(h2Ref, {
+    sharedProActive: true,
+    sharedProOwnerUid: CREATOR_UID,
+    updatedAt: new Date(),
+  });
+  await assertSucceeds(switchBatch.commit());
+
+  // CREATOR CAN still do normal renames on an active shared-Pro household without re-writing user doc
+  await assertSucceeds(h2Ref.update({ name: "Vacation Home Renamed", updatedAt: new Date() }));
+
+  // CREATOR CANNOT spoof sharedProOwnerUid
+  await assertFails(
+    h2Ref.update({
+      sharedProActive: true,
+      sharedProOwnerUid: EDITOR_UID,
+      updatedAt: new Date(),
+    })
+  );
+
+  // EDITOR & REGISTAR CANNOT toggle sharedProActive
+  await assertFails(
+    editorDb.collection("households").doc(HOUSEHOLD_ID).update({
+      sharedProActive: true,
+      sharedProOwnerUid: EDITOR_UID,
+      updatedAt: new Date(),
+    })
+  );
+  await assertFails(
+    registarDb.collection("households").doc(HOUSEHOLD_ID).update({
+      sharedProActive: true,
+      sharedProOwnerUid: REGISTAR_UID,
+      updatedAt: new Date(),
+    })
+  );
+
+  // Owner transfer CANNOT leave sharedProActive enabled
+  await assertFails(
+    h2Ref.update({
+      ownerId: EDITOR_UID,
+      memberUids: [EDITOR_UID],
+      sharedProActive: true,
+      sharedProOwnerUid: CREATOR_UID,
+      updatedAt: new Date(),
+    })
+  );
+});
+
 
 
 

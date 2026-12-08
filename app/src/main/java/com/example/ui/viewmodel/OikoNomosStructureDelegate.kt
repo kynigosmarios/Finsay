@@ -13,6 +13,7 @@ import com.example.util.AnalyticsSpecialFilter
 import com.example.util.BankNotificationSystemManager
 import com.example.util.HomeDrillDownRequest
 import com.example.util.Localization
+import com.example.util.ProEntitlementHelper
 import com.example.util.StartupSafety
 import com.google.firebase.auth.FirebaseUser
 import java.util.Locale
@@ -176,7 +177,7 @@ internal class OikoNomosStructureDelegate(
         }
     }
 
-    private fun persistDeletedMembers(householdId: String, list: List<FamilyMember>) {
+    internal fun persistDeletedMembers(householdId: String, list: List<FamilyMember>) {
         if (householdId.isBlank()) return
         try {
             val arr = JSONArray()
@@ -206,7 +207,7 @@ internal class OikoNomosStructureDelegate(
         }
     }
 
-    private fun persistDeletedCategories(householdId: String, list: List<ExpenseCategory>) {
+    internal fun persistDeletedCategories(householdId: String, list: List<ExpenseCategory>) {
         if (householdId.isBlank()) return
         try {
             val arr = JSONArray()
@@ -243,10 +244,14 @@ internal class OikoNomosStructureDelegate(
         explicitUser: FirebaseUser? = null,
         explicitHouseholdId: String? = null
     ) {
+        val capturedEpoch = vm.sessionEpoch.get()
         val currentHouseholdId = explicitHouseholdId?.takeIf { it.isNotBlank() } ?: vm._currentHousehold.value?.id.orEmpty()
         val deletedIds = getDeletedMemberIds(currentHouseholdId)
         val deletedNames = getDeletedMemberNames(currentHouseholdId)
-        val uid = explicitUser?.uid ?: vm._currentUser.value?.uid ?: ""
+        val uid = explicitUser?.uid ?: vm.auth.currentUser?.uid ?: vm._currentUser.value?.uid ?: ""
+        if (!vm.isCloudSessionValid(capturedEpoch, uid, currentHouseholdId.takeIf { it.isNotBlank() })) {
+            return
+        }
         val userEmail = explicitProfile?.email ?: explicitUser?.email ?: vm._userProfile.value?.email ?: vm._currentUser.value?.email ?: ""
 
         val remoteDeleted = incomingMembers.filter { it.isDeleted }
@@ -315,11 +320,17 @@ internal class OikoNomosStructureDelegate(
                     e.voiceKeywords != m.voiceKeywords || e.isDefault != m.isDefault ||
                     e.sortOrder != m.sortOrder || e.linkedUserUid != m.linkedUserUid
             }
+            if (!vm.isCloudSessionValid(capturedEpoch, uid, currentHouseholdId.takeIf { it.isNotBlank() })) {
+                return
+            }
             if (areDifferent) {
                 vm.repository.replaceAllMembers(mapped)
             }
             mapped
         } else if (remoteDeleted.isNotEmpty()) {
+            if (!vm.isCloudSessionValid(capturedEpoch, uid, currentHouseholdId.takeIf { it.isNotBlank() })) {
+                return
+            }
             vm.repository.replaceAllMembers(emptyList())
             emptyList()
         } else {
@@ -352,6 +363,9 @@ internal class OikoNomosStructureDelegate(
                         linkedUserUid = uid
                     )
                     val list = listOf(defaultMember)
+                    if (!vm.isCloudSessionValid(capturedEpoch, uid, currentHouseholdId.takeIf { it.isNotBlank() })) {
+                        return
+                    }
                     vm.repository.replaceAllMembers(list)
                     val canWriteStructure = StartupSafety.canSafelyWriteRemoteStructure(
                         targetHousehold = vm._currentHousehold.value,
@@ -372,6 +386,9 @@ internal class OikoNomosStructureDelegate(
                 }
             }
         }
+        if (!vm.isCloudSessionValid(capturedEpoch, uid, currentHouseholdId.takeIf { it.isNotBlank() })) {
+            return
+        }
         vm._allMembers.value = finalMembers
     }
 
@@ -380,8 +397,12 @@ internal class OikoNomosStructureDelegate(
         explicitHouseholdId: String? = null,
         explicitUserId: String? = null
     ) {
+        val capturedEpoch = vm.sessionEpoch.get()
         val currentHouseholdId = explicitHouseholdId?.takeIf { it.isNotBlank() } ?: vm._currentHousehold.value?.id.orEmpty()
-        val uid = explicitUserId?.takeIf { it.isNotBlank() } ?: vm._currentUser.value?.uid ?: vm.auth.currentUser?.uid ?: ""
+        val uid = explicitUserId?.takeIf { it.isNotBlank() } ?: vm.auth.currentUser?.uid ?: vm._currentUser.value?.uid ?: ""
+        if (!vm.isCloudSessionValid(capturedEpoch, uid, currentHouseholdId.takeIf { it.isNotBlank() })) {
+            return
+        }
         val deletedIds = getDeletedCategoryIds(currentHouseholdId)
         val deletedNameKeys = getDeletedCategoryNameKeys(currentHouseholdId)
 
@@ -481,6 +502,9 @@ internal class OikoNomosStructureDelegate(
                             !deletedIds.contains(it.id.toString()) &&
                                 !deletedNameKeys.contains(categoryTrashNameKey("EXPENSE", it.name))
                         }
+                    if (!vm.isCloudSessionValid(capturedEpoch, uid, currentHouseholdId.takeIf { it.isNotBlank() })) {
+                        return
+                    }
                     if (currentHouseholdId.isNotBlank() && uid.isNotBlank() && vm.hasOwnerPermissions() && serverHasExpense == false) {
                         seedList.forEach { cat ->
                             vm.firestoreSyncRepo.syncCategory(
@@ -529,6 +553,9 @@ internal class OikoNomosStructureDelegate(
                             !deletedIds.contains(it.id.toString()) &&
                                 !deletedNameKeys.contains(categoryTrashNameKey("INCOME", it.name))
                         }
+                    if (!vm.isCloudSessionValid(capturedEpoch, uid, currentHouseholdId.takeIf { it.isNotBlank() })) {
+                        return
+                    }
                     if (currentHouseholdId.isNotBlank() && uid.isNotBlank() && vm.hasOwnerPermissions() && serverHasIncome == false) {
                         seedIncomeList.forEach { cat ->
                             vm.firestoreSyncRepo.syncCategory(
@@ -555,6 +582,9 @@ internal class OikoNomosStructureDelegate(
             }
         }
 
+        if (!vm.isCloudSessionValid(capturedEpoch, uid, currentHouseholdId.takeIf { it.isNotBlank() })) {
+            return
+        }
         val combined = finalExpenseCats + finalIncomeCats
         val localExisting = vm.repository.getAllCategoriesList()
         val areDifferent = localExisting.size != combined.size || localExisting.zip(combined).any { (e, m) ->
@@ -580,8 +610,8 @@ internal class OikoNomosStructureDelegate(
                 vm.showSnackbar(
                     Localization.tr(
                         lang,
-                        "Free edition allows up to 5 expense categories",
-                        "Η δωρεάν έκδοση επιτρέπει έως 5 κατηγορίες εξόδων"
+                        "Free edition allows up to 8 expense categories",
+                        "Η δωρεάν έκδοση επιτρέπει έως 8 κατηγορίες εξόδων"
                     )
                 )
                 return
@@ -628,7 +658,7 @@ internal class OikoNomosStructureDelegate(
             }
             vm._allCategories.value = expenseList
             vm._incomeCategories.value = incomeList
-            if (hid.isNotBlank() && uid.isNotBlank()) {
+            if (vm.isCloudSyncActive(hid) && uid.isNotBlank()) {
                 targetList.forEach { cat ->
                     vm.firestoreSyncRepo.syncAndCleanCategory(
                         listOf(hid),
@@ -747,7 +777,7 @@ internal class OikoNomosStructureDelegate(
             // Strict active-household scoping: NEVER fan out writes to other households!
             val activeHouseholdScope = listOf(householdId).filter { it.isNotBlank() }
 
-            if (user != null || householdId.isNotBlank()) {
+            if (vm.isCloudSyncActive(householdId)) {
                 val fbMember = FirebaseMember(
                     id = finalSaved.id.toString(),
                     householdId = householdId,
@@ -805,7 +835,7 @@ internal class OikoNomosStructureDelegate(
             vm.repository.updateMember(updated)
             val householdId = vm._currentHousehold.value?.id.orEmpty()
             val uid = vm._currentUser.value?.uid.orEmpty()
-            if (householdId.isNotBlank()) {
+            if (vm.isCloudSyncActive(householdId)) {
                 vm.firestoreSyncRepo.syncMember(
                     householdId,
                     FirebaseMember(updated.id.toString(), householdId, uid, updated.name, updated.role, updated.avatarColorHex, updated.voiceKeywords, updated.isDefault, updated.sortOrder, false, updated.linkedUserUid)
@@ -851,7 +881,7 @@ internal class OikoNomosStructureDelegate(
             if (member.isDefault && remaining.isNotEmpty()) {
                 vm.repository.updateMember(remaining[0])
             }
-            if (householdId.isNotBlank()) {
+            if (vm.isCloudSyncActive(householdId)) {
                 vm.firestoreSyncRepo.setMemberDeleted(householdId, member.id.toString(), member.name, true)
                 if (member.isDefault && remaining.isNotEmpty()) {
                     val r = remaining[0]
@@ -884,7 +914,7 @@ internal class OikoNomosStructureDelegate(
             val restored = member.copy(id = preservedId)
             vm.repository.insertMember(restored)
             vm._allMembers.value = (vm._allMembers.value + restored).distinctBy { it.id }.sortedWith(compareBy<FamilyMember> { it.sortOrder }.thenBy { it.id })
-            if (householdId.isNotBlank()) {
+            if (vm.isCloudSyncActive(householdId)) {
                 vm.firestoreSyncRepo.syncMember(
                     householdId,
                     FirebaseMember(restored.id.toString(), householdId, vm._currentUser.value?.uid ?: "", restored.name, restored.role, restored.avatarColorHex, restored.voiceKeywords, restored.isDefault, restored.sortOrder, false, restored.linkedUserUid)
@@ -908,7 +938,7 @@ internal class OikoNomosStructureDelegate(
         vm._deletedMembers.value = remainingTrash
         persistDeletedMembers(householdId, remainingTrash)
         vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
-            if (householdId.isNotBlank()) {
+            if (vm.isCloudSyncActive(householdId)) {
                 vm.firestoreSyncRepo.permanentDeleteMemberExact(householdId, member.id.toString(), member.name)
             }
         }
@@ -933,8 +963,8 @@ internal class OikoNomosStructureDelegate(
                 vm.showSnackbar(
                     Localization.tr(
                         lang,
-                        "Free edition allows up to 5 expense categories",
-                        "Η δωρεάν έκδοση επιτρέπει έως 5 κατηγορίες εξόδων"
+                        "Free edition allows up to 8 expense categories",
+                        "Η δωρεάν έκδοση επιτρέπει έως 8 κατηγορίες εξόδων"
                     )
                 )
                 return
@@ -977,8 +1007,8 @@ internal class OikoNomosStructureDelegate(
                 vm.showSnackbar(
                     Localization.tr(
                         lang,
-                        "Free edition allows up to 5 expense categories",
-                        "Η δωρεάν έκδοση επιτρέπει έως 5 κατηγορίες εξόδων"
+                        "Free edition allows up to 8 expense categories",
+                        "Η δωρεάν έκδοση επιτρέπει έως 8 κατηγορίες εξόδων"
                     )
                 )
                 return
@@ -1043,22 +1073,24 @@ internal class OikoNomosStructureDelegate(
             }
 
             // Strict active-household scoping: NEVER fan out writes to other households!
-            val activeHouseholdScope = listOf(householdId).filter { it.isNotBlank() }
-            val fbCat = FirebaseCategory(
-                id = finalSaved.id.toString(),
-                householdId = householdId,
-                userId = user?.uid ?: "",
-                name = finalSaved.name,
-                iconKey = finalSaved.iconKey,
-                monthlyBudget = finalSaved.monthlyBudget,
-                colorHex = finalSaved.colorHex,
-                voiceKeywords = finalSaved.voiceKeywords,
-                sortOrder = finalSaved.sortOrder,
-                fontColorHex = finalSaved.fontColorHex,
-                isDeleted = false,
-                categoryType = finalSaved.categoryType
-            )
-            vm.firestoreSyncRepo.syncAndCleanCategory(activeHouseholdScope, user?.uid ?: "", fbCat, existingById?.name ?: "")
+            if (vm.isCloudSyncActive(householdId)) {
+                val activeHouseholdScope = listOf(householdId).filter { it.isNotBlank() }
+                val fbCat = FirebaseCategory(
+                    id = finalSaved.id.toString(),
+                    householdId = householdId,
+                    userId = user?.uid ?: "",
+                    name = finalSaved.name,
+                    iconKey = finalSaved.iconKey,
+                    monthlyBudget = finalSaved.monthlyBudget,
+                    colorHex = finalSaved.colorHex,
+                    voiceKeywords = finalSaved.voiceKeywords,
+                    sortOrder = finalSaved.sortOrder,
+                    fontColorHex = finalSaved.fontColorHex,
+                    isDeleted = false,
+                    categoryType = finalSaved.categoryType
+                )
+                vm.firestoreSyncRepo.syncAndCleanCategory(activeHouseholdScope, user?.uid ?: "", fbCat, existingById?.name ?: "")
+            }
 
             vm.logHouseholdActivity(
                 actionType = if (id == 0L) "CATEGORY_ADDED" else "CATEGORY_UPDATED",
@@ -1101,7 +1133,7 @@ internal class OikoNomosStructureDelegate(
 
         vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             vm.repository.deleteCategory(category)
-            if (householdId.isNotBlank()) {
+            if (vm.isCloudSyncActive(householdId)) {
                 vm.firestoreSyncRepo.setCategoryDeleted(
                     householdId = householdId,
                     categoryId = category.id.toString(),
@@ -1130,8 +1162,8 @@ internal class OikoNomosStructureDelegate(
                 vm.showSnackbar(
                     Localization.tr(
                         lang,
-                        "Free edition allows up to 5 expense categories",
-                        "Η δωρεάν έκδοση επιτρέπει έως 5 κατηγορίες εξόδων"
+                        "Free edition allows up to 8 expense categories",
+                        "Η δωρεάν έκδοση επιτρέπει έως 8 κατηγορίες εξόδων"
                     )
                 )
                 return
@@ -1169,7 +1201,7 @@ internal class OikoNomosStructureDelegate(
                     .distinctBy { it.id }
                     .sortedWith(compareBy<ExpenseCategory> { it.sortOrder }.thenBy { it.id })
             }
-            if (householdId.isNotBlank()) {
+            if (vm.isCloudSyncActive(householdId)) {
                 val uid = vm._currentUser.value?.uid ?: ""
                 vm.firestoreSyncRepo.syncAndCleanCategory(
                     listOf(householdId),
@@ -1208,7 +1240,7 @@ internal class OikoNomosStructureDelegate(
         vm._deletedCategories.value = remainingTrash
         persistDeletedCategories(householdId, remainingTrash)
         vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
-            if (householdId.isNotBlank()) {
+            if (vm.isCloudSyncActive(householdId)) {
                 vm.firestoreSyncRepo.permanentDeleteCategoryExact(
                     householdId = householdId,
                     categoryId = category.id.toString(),
@@ -1252,11 +1284,13 @@ internal class OikoNomosStructureDelegate(
             vm.repository.updateMembers(reordered)
             val householdId = vm._currentHousehold.value?.id.orEmpty()
             val uid = vm._currentUser.value?.uid.orEmpty()
-            val activeHouseholdScope = listOf(householdId).filter { it.isNotBlank() }
-            val fbList = reordered.map { m ->
-                FirebaseMember(m.id.toString(), householdId, uid, m.name, m.role, m.avatarColorHex, m.voiceKeywords, m.isDefault, m.sortOrder, false, m.linkedUserUid)
+            if (vm.isCloudSyncActive(householdId)) {
+                val activeHouseholdScope = listOf(householdId).filter { it.isNotBlank() }
+                val fbList = reordered.map { m ->
+                    FirebaseMember(m.id.toString(), householdId, uid, m.name, m.role, m.avatarColorHex, m.voiceKeywords, m.isDefault, m.sortOrder, false, m.linkedUserUid)
+                }
+                vm.firestoreSyncRepo.batchUpdateMemberSortOrder(activeHouseholdScope, uid, fbList)
             }
-            vm.firestoreSyncRepo.batchUpdateMemberSortOrder(activeHouseholdScope, uid, fbList)
         }
     }
 
@@ -1295,11 +1329,13 @@ internal class OikoNomosStructureDelegate(
             vm.repository.updateCategories(reordered)
             val householdId = vm._currentHousehold.value?.id.orEmpty()
             val uid = vm._currentUser.value?.uid.orEmpty()
-            val activeHouseholdScope = listOf(householdId).filter { it.isNotBlank() }
-            val fbList = reordered.map { c ->
-                FirebaseCategory(c.id.toString(), householdId, uid, c.name, c.iconKey, c.monthlyBudget, c.colorHex, c.voiceKeywords, c.sortOrder, c.fontColorHex, false, c.categoryType)
+            if (vm.isCloudSyncActive(householdId)) {
+                val activeHouseholdScope = listOf(householdId).filter { it.isNotBlank() }
+                val fbList = reordered.map { c ->
+                    FirebaseCategory(c.id.toString(), householdId, uid, c.name, c.iconKey, c.monthlyBudget, c.colorHex, c.voiceKeywords, c.sortOrder, c.fontColorHex, false, c.categoryType)
+                }
+                vm.firestoreSyncRepo.batchUpdateCategorySortOrder(activeHouseholdScope, uid, fbList)
             }
-            vm.firestoreSyncRepo.batchUpdateCategorySortOrder(activeHouseholdScope, uid, fbList)
         }
     }
 
@@ -1320,7 +1356,7 @@ internal class OikoNomosStructureDelegate(
         vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             vm.repository.deleteAllExpenses()
             vm._allExpenses.value = emptyList()
-            if (household != null) {
+            if (household != null && vm.isCloudSyncActive(household.id)) {
                 vm.firestoreSyncRepo.clearAllExpenses(household.id, uid)
             }
             vm.showSnackbar(
@@ -1368,9 +1404,14 @@ internal class OikoNomosStructureDelegate(
                     try { vm.repository.getAllCategoriesList() } catch (_: Exception) { emptyList() }
                 }
 
+                val isCloudSync = vm.isCloudSyncActive(household.id)
                 // Soft-archive ALL household documents in Firebase Firestore (isDeleted = true + archiveBatchId)
                 // so that zero records are lost and the owner can restore them from Firebase if needed.
-                val archiveBatchId = vm.firestoreSyncRepo.archiveAllHouseholdData(household.id, uid)
+                val archiveBatchId = if (isCloudSync) {
+                    vm.firestoreSyncRepo.archiveAllHouseholdData(household.id, uid)
+                } else {
+                    ""
+                }
 
                 // Move cleared categories into Deleted Categories so the user can restore them
                 if (categoriesToArchive.isNotEmpty()) {
@@ -1408,22 +1449,29 @@ internal class OikoNomosStructureDelegate(
                 vm.undoCountdownJob?.cancel()
                 vm.repository.clearAllData()
 
-                // Log activity for household audit trail
-                vm.logHouseholdActivity(
-                    actionType = "HOUSEHOLD_CLEARED",
-                    targetType = "HOUSEHOLD",
-                    summaryEl = "Εκκαθαρίστηκαν όλα τα δεδομένα του εξοδολογίου (αντίγραφο στο Firebase: ${archiveBatchId.take(8)})",
-                    summaryEn = "Cleared all household data (archived in Firebase: ${archiveBatchId.take(8)})",
-                    amount = 0.0
-                )
-
-                vm.showSnackbar(
-                    Localization.tr(
-                        lang,
-                        "Household data cleared (safely archived in Firebase)",
-                        "Τα δεδομένα του εξοδολογίου εκκαθαρίστηκαν (διατηρούνται στο Firebase)"
+                if (isCloudSync) {
+                    // Log activity for household audit trail
+                    vm.logHouseholdActivity(
+                        actionType = "HOUSEHOLD_CLEARED",
+                        targetType = "HOUSEHOLD",
+                        summaryEl = "Εκκαθαρίστηκαν όλα τα δεδομένα του εξοδολογίου (αντίγραφο στο Firebase: ${archiveBatchId.take(8)})",
+                        summaryEn = "Cleared all household data (archived in Firebase: ${archiveBatchId.take(8)})",
+                        amount = 0.0
                     )
-                )
+
+                    vm.showSnackbar(
+                        Localization.tr(
+                            lang,
+                            "Household data cleared (safely archived in Firebase)",
+                            "Τα δεδομένα του εξοδολογίου εκκαθαρίστηκαν (διατηρούνται στο Firebase)"
+                        )
+                    )
+                } else {
+                    vm.clearLocalGuestVault()
+                    vm.showSnackbar(
+                        Localization.tr(lang, "All expenses cleared", "Όλα τα έξοδα διαγράφηκαν")
+                    )
+                }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 vm.showSnackbar(
@@ -1441,13 +1489,25 @@ internal class OikoNomosStructureDelegate(
     }
 
     companion object {
+        private const val PREF_GUEST_PLAY_TOKENS = "guest_owned_play_purchase_tokens"
+
         internal fun hasActivePlayProEntitlement(
             currentUid: String?,
-            activePurchases: List<com.example.billing.BillingManager.PlayPurchaseEntitlement>
+            activePurchases: List<com.example.billing.BillingManager.PlayPurchaseEntitlement>,
+            guestOwnedTokens: Set<String> = emptySet()
         ): Boolean {
             if (currentUid.isNullOrBlank()) return false
+            val isGuest = currentUid == OikoNomosViewModel.LOCAL_GUEST_UID
             return activePurchases.any { purchase ->
-                com.example.billing.BillingManager.isProProduct(purchase.productIds)
+                if (!com.example.billing.BillingManager.isProProduct(purchase.productIds)) {
+                    return@any false
+                }
+                if (isGuest) {
+                    purchase.obfuscatedAccountId == OikoNomosViewModel.LOCAL_GUEST_UID ||
+                        (purchase.purchaseToken.isNotBlank() && guestOwnedTokens.contains(purchase.purchaseToken))
+                } else {
+                    true
+                }
             }
         }
     }
@@ -1457,29 +1517,72 @@ internal class OikoNomosStructureDelegate(
         isFreshPurchase: Boolean
     ) {
         vm.activePlayPurchases = purchases
+        if (isFreshPurchase && vm.isGuestMode()) {
+            val freshGuestTokens = purchases
+                .filter { com.example.billing.BillingManager.isProProduct(it.productIds) && it.purchaseToken.isNotBlank() }
+                .filter { it.obfuscatedAccountId.isNullOrBlank() || it.obfuscatedAccountId == OikoNomosViewModel.LOCAL_GUEST_UID }
+                .map { it.purchaseToken }
+                .toSet()
+            if (freshGuestTokens.isNotEmpty()) {
+                val existing = vm.prefs.getStringSet(PREF_GUEST_PLAY_TOKENS, emptySet()).orEmpty()
+                vm.prefs.edit().putStringSet(PREF_GUEST_PLAY_TOKENS, existing + freshGuestTokens).apply()
+            }
+        }
         recomputeProEntitlement(allowWelcomeSnackbar = isFreshPurchase)
+    }
+
+    fun onPlayItemAlreadyOwned() {
+        if (vm.isGuestMode() && !vm._isProUser.value) {
+            val hasCloudBoundPro = vm.activePlayPurchases.any { purchase ->
+                com.example.billing.BillingManager.isProProduct(purchase.productIds) &&
+                    purchase.obfuscatedAccountId != OikoNomosViewModel.LOCAL_GUEST_UID
+            }
+            if (hasCloudBoundPro) {
+                vm.showSnackbar(
+                    Localization.tr(
+                        vm._appLanguage.value,
+                        "Your Google Play account already has an active Finsay Pro plan linked to an account. Sign in to use it.",
+                        "Ο λογαριασμός σας στο Google Play διαθέτει ήδη ενεργό Finsay Pro. Συνδεθείτε στον λογαριασμό σας για να το χρησιμοποιήσετε."
+                    )
+                )
+            }
+        }
     }
 
     fun recomputeProEntitlement(allowWelcomeSnackbar: Boolean = false) {
         val currentUid = vm._currentUser.value?.uid ?: vm.auth.currentUser?.uid
-        if (currentUid.isNullOrBlank()) {
-            vm._isProUser.value = false
-            vm.syncBankCatcherProEntitlement()
-            return
+        val effectiveUid = currentUid?.takeIf { it.isNotBlank() } ?: OikoNomosViewModel.LOCAL_GUEST_UID
+        val guestTokens = if (effectiveUid == OikoNomosViewModel.LOCAL_GUEST_UID) {
+            vm.prefs.getStringSet(PREF_GUEST_PLAY_TOKENS, emptySet()).orEmpty()
+        } else {
+            emptySet()
         }
 
-        val profilePro = vm._userProfile.value
-            ?.takeIf { it.uid == currentUid }
-            ?.isPremium == true
+        val profilePro = if (!currentUid.isNullOrBlank()) {
+            vm._userProfile.value
+                ?.takeIf { it.uid == currentUid }
+                ?.isPremium == true
+        } else {
+            false
+        }
 
         val playProForCurrentUser = hasActivePlayProEntitlement(
-            currentUid = currentUid,
-            activePurchases = vm.activePlayPurchases
+            currentUid = effectiveUid,
+            activePurchases = vm.activePlayPurchases,
+            guestOwnedTokens = guestTokens
         )
 
-        val shouldBePro = profilePro || playProForCurrentUser
+        val hasPersonalPro = profilePro || playProForCurrentUser
+        val entitlement = ProEntitlementHelper.evaluateEntitlement(
+            currentUid = effectiveUid,
+            hasPersonalPro = hasPersonalPro,
+            currentHousehold = vm._currentHousehold.value
+        )
+        val shouldBePro = entitlement.isEffectivePro
         val wasPro = vm._isProUser.value
         val hadPaywallOpen = vm._premiumPaywallReason.value != null
+        vm._isPersonalProUser.value = entitlement.hasPersonalPro
+        vm._isSharedHouseholdProActive.value = entitlement.hasSharedHouseholdPro
         vm._isProUser.value = shouldBePro
         vm.syncBankCatcherProEntitlement()
         if (shouldBePro) {
@@ -1517,19 +1620,17 @@ internal class OikoNomosStructureDelegate(
     fun setAppLanguage(lang: String, syncToCloud: Boolean = true) {
         val resolved = Localization.Language.fromCode(lang)
         vm._appLanguage.value = resolved.code
+        vm.prefs.edit()
+            .putString("app_language", resolved.code)
+            .apply()
         try {
             vm.auth.setLanguageCode(resolved.firebaseCode)
         } catch (_: Throwable) {}
         val uid = vm._currentUser.value?.uid ?: vm.auth.currentUser?.uid
-        if (uid != null) {
-            vm.prefs.edit()
-                .putString("app_language", resolved.code)
-                .apply()
-            if (syncToCloud) {
-                vm._userProfile.value = vm._userProfile.value?.copy(appLanguage = resolved.code)
-                vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
-                    vm.firestoreSyncRepo.updateUserProfilePreferences(uid, appLanguage = resolved.code)
-                }
+        if (uid != null && syncToCloud) {
+            vm._userProfile.value = vm._userProfile.value?.copy(appLanguage = resolved.code)
+            vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
+                vm.firestoreSyncRepo.updateUserProfilePreferences(uid, appLanguage = resolved.code)
             }
         }
     }

@@ -113,17 +113,6 @@ internal class OikoNomosTransactionDelegate(
     fun openVoiceInputDialog() {
         val currentUsage = vm.prefs.getInt(vm.getMonthlyVoiceUsageKey(), 0)
         vm._monthlyVoiceUsage.value = currentUsage
-        if (!vm.isCurrentUserPro() && currentUsage >= 15) {
-            vm.showPremiumPaywall("voice_limit")
-            vm.showSnackbar(
-                Localization.tr(
-                    vm._appLanguage.value,
-                    "Monthly voice entry limit reached (15/15). Upgrade to Pro for unlimited entries!",
-                    "Συμπληρώσατε το όριο 15 φωνητικών καταχωρήσεων για αυτόν τον μήνα. Αναβαθμίστε σε Pro για απεριόριστες!"
-                )
-            )
-            return
-        }
         vm._showVoiceInputDialog.value = true
     }
 
@@ -240,17 +229,6 @@ internal class OikoNomosTransactionDelegate(
     fun processVoiceInput(spokenText: String) {
         val currentUsage = vm.prefs.getInt(vm.getMonthlyVoiceUsageKey(), 0)
         vm._monthlyVoiceUsage.value = currentUsage
-        if (!vm.isCurrentUserPro() && currentUsage >= 15) {
-            vm.showPremiumPaywall("voice_limit")
-            vm.showSnackbar(
-                Localization.tr(
-                    vm._appLanguage.value,
-                    "Monthly voice entry limit reached (15/15). Upgrade to Pro for unlimited entries!",
-                    "Συμπληρώσατε το όριο 15 φωνητικών καταχωρήσεων για αυτόν τον μήνα. Αναβαθμίστε σε Pro για απεριόριστες!"
-                )
-            )
-            return
-        }
         if (spokenText.isBlank()) {
             vm.showSnackbar(Localization.tr(vm._appLanguage.value, "No speech recognized.", "Δεν αναγνωρίστηκε ομιλία."))
             return
@@ -258,27 +236,290 @@ internal class OikoNomosTransactionDelegate(
         val categories = vm._allCategories.value
         val members = vm._allMembers.value
         val defaultPayers = vm.resolveDefaultPayerMembers()
-        val parsed = GreekVoiceParser.parse(
+        val lang = Localization.Language.fromCode(vm._appLanguage.value)
+
+        val parsedList = GreekVoiceParser.parseMultiple(
             prompt = spokenText,
             categories = categories,
             allMembers = members,
             preferredDefaultPayers = defaultPayers,
-            lang = Localization.Language.fromCode(vm._appLanguage.value)
-        )
-        val learnedCat = suggestCategoryForMerchant(parsed.title.ifBlank { spokenText })
-        val finalParsed = if (learnedCat != null) {
-            val spokenNorm = GreekVoiceParser.normalizeGreek(spokenText)
-            val parsedCatNorm = GreekVoiceParser.normalizeGreek(parsed.categoryName)
-            val explicitlySpokeParsedCategory = parsedCatNorm.length >= 3 && spokenNorm.contains(parsedCatNorm)
-            if (!explicitlySpokeParsedCategory) {
-                parsed.copy(categoryId = learnedCat.id, categoryName = learnedCat.name)
+            lang = lang
+        ).map { parsed ->
+            val lookupText = parsed.title.ifBlank { parsed.originalPrompt.ifBlank { spokenText } }
+            val learnedCat = suggestCategoryForMerchant(lookupText)
+            if (learnedCat != null) {
+                val spokenNorm = GreekVoiceParser.normalizeGreek(parsed.originalPrompt.ifBlank { spokenText })
+                val parsedCatNorm = GreekVoiceParser.normalizeGreek(parsed.categoryName)
+                val explicitlySpokeParsedCategory = parsedCatNorm.length >= 3 && spokenNorm.contains(parsedCatNorm)
+                if (!explicitlySpokeParsedCategory) {
+                    parsed.copy(categoryId = learnedCat.id, categoryName = learnedCat.name)
+                } else parsed
             } else parsed
-        } else parsed
-        vm._pendingParsedExpense.value = finalParsed
+        }
+
+        if (parsedList.size >= 2) {
+            vm._pendingParsedExpense.value = null
+            vm._editingMultiVoiceIndex.value = null
+            vm._pendingMultipleVoiceExpenses.value = parsedList
+        } else {
+            vm._pendingMultipleVoiceExpenses.value = emptyList()
+            vm._editingMultiVoiceIndex.value = null
+            vm._pendingParsedExpense.value = parsedList.firstOrNull()
+        }
     }
 
     fun cancelPendingExpense() {
         vm._pendingParsedExpense.value = null
+    }
+
+    fun removePendingMultiVoiceExpense(index: Int) {
+        val current = vm._pendingMultipleVoiceExpenses.value
+        if (index !in current.indices) return
+        val updated = current.toMutableList().apply { removeAt(index) }
+        vm._pendingMultipleVoiceExpenses.value = updated
+        if (updated.isEmpty()) {
+            vm._editingMultiVoiceIndex.value = null
+        }
+    }
+
+    fun editPendingMultiVoiceExpense(index: Int) {
+        val current = vm._pendingMultipleVoiceExpenses.value
+        val item = current.getOrNull(index) ?: return
+        vm._editingMultiVoiceIndex.value = index
+        val membersCount = item.memberIds.size.coerceAtLeast(1)
+        val prefilled = Expense(
+            id = 0L,
+            title = item.title,
+            amount = item.amount,
+            categoryId = item.categoryId,
+            categoryName = item.categoryName,
+            timestamp = item.timestamp,
+            splitType = item.splitType,
+            memberIdsCsv = item.memberIds.joinToString(","),
+            memberNamesDisplay = item.memberNamesDisplay,
+            splitAmountPerPerson = item.amount / membersCount,
+            originalVoicePrompt = item.originalPrompt,
+            note = item.note,
+            payerMemberId = item.payerMemberId,
+            payerMemberName = item.payerMemberName,
+            payerMemberIdsCsv = item.payerMemberIdsCsv,
+            payerAmountsCsv = item.payerAmountsCsv
+        )
+        vm.openManualExpenseDialog(prefilled)
+    }
+
+    fun cancelPendingMultipleVoiceExpenses() {
+        vm._pendingMultipleVoiceExpenses.value = emptyList()
+        vm._editingMultiVoiceIndex.value = null
+    }
+
+    fun confirmMultipleVoiceExpenses() {
+        val items = vm._pendingMultipleVoiceExpenses.value
+        if (items.isEmpty()) return
+        vm._pendingMultipleVoiceExpenses.value = emptyList()
+        vm._editingMultiVoiceIndex.value = null
+
+        val user = vm._currentUser.value
+        val householdId = vm.getOrEnsureHouseholdId(user)
+        val lang = Localization.Language.fromCode(vm._appLanguage.value)
+
+        val newCount = vm.prefs.getInt(vm.getMonthlyVoiceUsageKey(), 0) + items.size
+        vm.prefs.edit()
+            .putInt(vm.getMonthlyVoiceUsageKey(), newCount)
+            .putBoolean("has_entered_any_expense", true)
+            .apply()
+        vm._monthlyVoiceUsage.value = newCount
+        vm._isInitialExpensesLoading.value = false
+
+        val toInsert = items.map { item ->
+            val cloudId = UUID.randomUUID().toString()
+            val finalSplitMembersCount = if (item.memberIds.isNotEmpty()) item.memberIds.size else 1
+            val resolvedPayers = resolveSafePayerFields(
+                amount = item.amount,
+                payerMemberId = item.payerMemberId,
+                payerMemberName = item.payerMemberName,
+                payerMemberIdsCsv = item.payerMemberIdsCsv,
+                payerAmountsCsv = item.payerAmountsCsv
+            )
+            learnCategoryForMerchant(item.title, item.categoryId, item.categoryName)
+            Expense(
+                cloudId = cloudId,
+                title = item.title,
+                amount = item.amount,
+                categoryId = item.categoryId,
+                categoryName = item.categoryName,
+                timestamp = item.timestamp,
+                splitType = item.splitType,
+                memberIdsCsv = item.memberIds.joinToString(","),
+                memberNamesDisplay = item.memberNamesDisplay,
+                splitAmountPerPerson = item.amount / finalSplitMembersCount,
+                originalVoicePrompt = item.originalPrompt,
+                note = item.note,
+                payerMemberId = resolvedPayers.primaryId,
+                payerMemberName = resolvedPayers.displayName,
+                payerMemberIdsCsv = resolvedPayers.idsCsv,
+                payerAmountsCsv = resolvedPayers.amountsCsv
+            )
+        }
+
+        vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
+            vm.trackSyncStart()
+            try {
+                val savedList = mutableListOf<Expense>()
+                val creatorName = vm._userProfile.value?.displayName?.ifBlank { null }
+                    ?: user?.displayName?.ifBlank { null }
+                    ?: Localization.tr(vm._appLanguage.value, "Member", "Μέλος")
+                val cloudActive = vm.isCloudSyncActive(householdId)
+                val verifiedUser = user != null && vm.isUserVerified(user)
+
+                for (exp in toInsert) {
+                    val insertedId = vm.repository.insertExpense(exp)
+                    val saved = exp.copy(id = insertedId)
+                    vm.pendingLocalExpenseIds[saved.cloudId] = System.currentTimeMillis()
+                    savedList.add(saved)
+
+                    val fbExpense = saved.toFirebaseExpense(householdId, user?.uid ?: "", creatorName)
+                    if (cloudActive) {
+                        vm.firestoreSyncRepo.syncExpense(fbExpense)
+                    } else if (verifiedUser && user != null) {
+                        vm.firestoreSyncRepo.syncUserExpense(user.uid, fbExpense)
+                    }
+                }
+
+                vm._allExpenses.value = (savedList + vm._allExpenses.value)
+                    .distinctBy { it.id }
+                    .sortedWith(compareByDescending<Expense> { it.timestamp }.thenByDescending { it.id })
+
+                val totalSum = savedList.sumOf { it.amount }
+                val currencySym = CurrencyFormatter.symbolForCode(vm._currentHousehold.value?.currencyCode ?: "EUR")
+                vm.logHouseholdActivity(
+                    actionType = "EXPENSE_ADDED",
+                    targetType = "EXPENSE",
+                    summaryEl = "Μαζική φωνητική καταχώρηση: ${savedList.size} έξοδα",
+                    summaryEn = "Batch voice entry: ${savedList.size} expenses",
+                    amount = totalSum,
+                    householdIdOverride = householdId
+                )
+                vm.showSnackbar(
+                    Localization.trFormat(
+                        lang,
+                        "Saved %1\$d expenses (%2\$s)",
+                        "Καταχωρήθηκαν %1\$d έξοδα (%2\$s)",
+                        savedList.size,
+                        CurrencyFormatter.format(totalSum, currencySym)
+                    )
+                )
+                if (InAppReviewManager.recordEntryLoggedAndCheckEligible(vm.getApplication())) {
+                    vm._pendingInAppReviewPrompt.value = true
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.w(tag, "confirmMultipleVoiceExpenses sync warning: ${e.message}")
+                TelemetryHelper.recordNonFatal("confirmMultipleVoiceExpenses", e)
+                showSyncSaveErrorSnackbar(e)
+            } finally {
+                vm.trackSyncEnd()
+            }
+        }
+    }
+
+    fun startReceiptBatchReview(receipts: List<com.example.util.ParsedReceiptData>) {
+        if (receipts.isEmpty()) return
+        val lang = Localization.Language.fromCode(vm._appLanguage.value)
+        val categories = vm._allCategories.value
+        val defaultPayers = vm.resolveDefaultPayerMembers()
+        val sharedLabel = Localization.allMembersWord(lang)
+
+        val queueItems = receipts.map { parsed ->
+            val learnedCat = suggestCategoryForMerchant(parsed.title, parsed.merchantAfm)
+            val matchedCat = learnedCat
+                ?: categories.find { it.name.equals(parsed.suggestedCategoryName, ignoreCase = true) }
+                ?: categories.find { it.name.contains(parsed.suggestedCategoryName, ignoreCase = true) }
+                ?: categories.firstOrNull()
+            val resolvedPayers = DefaultPayerHelper.buildEqualPayerFields(
+                defaultPayers,
+                parsed.amount.coerceAtLeast(0.0),
+                fallbackLabel = ""
+            )
+            val isUnreadable = parsed.amount <= 0.0
+            val defaultNote = if (parsed.isFromQr) {
+                Localization.tr(lang, "AADE QR Receipt", "Απόδειξη QR ΑΑΔΕ")
+            } else {
+                Localization.tr(lang, "Scanned Receipt", "Σάρωση Απόδειξης")
+            }
+            val prefilled = Expense(
+                id = 0L,
+                title = parsed.title.trim(),
+                amount = parsed.amount.coerceAtLeast(0.0),
+                categoryId = matchedCat?.id ?: 0L,
+                categoryName = matchedCat?.name ?: "",
+                timestamp = parsed.timestamp,
+                splitType = "ALL_FAMILY",
+                memberIdsCsv = "",
+                memberNamesDisplay = sharedLabel,
+                note = defaultNote,
+                payerMemberId = resolvedPayers.primaryId,
+                payerMemberName = resolvedPayers.displayName,
+                payerMemberIdsCsv = resolvedPayers.idsCsv,
+                payerAmountsCsv = resolvedPayers.amountsCsv
+            )
+            OikoNomosViewModel.PendingReceiptQueueItem(
+                itemKey = UUID.randomUUID().toString(),
+                prefilledExpense = prefilled,
+                merchantAfm = parsed.merchantAfm,
+                isUnreadableAmount = isUnreadable,
+                debugDiagnosticCode = parsed.debugDiagnosticCode
+            )
+        }
+
+        vm.dismissReceiptScanDialog()
+        vm._pendingReceiptQueue.value = queueItems
+        val total = queueItems.size
+        val first = queueItems.first()
+        vm._receiptBatchProgress.value = OikoNomosViewModel.ReceiptBatchProgress(
+            itemKey = first.itemKey,
+            currentNumber = 1,
+            totalCount = total,
+            isUnreadableAmount = first.isUnreadableAmount,
+            debugDiagnosticCode = first.debugDiagnosticCode
+        )
+        vm.openManualExpenseDialog(first.prefilledExpense)
+    }
+
+    private fun advanceReceiptBatchQueue() {
+        val currentQueue = vm._pendingReceiptQueue.value
+        if (currentQueue.size <= 1) {
+            vm._pendingReceiptQueue.value = emptyList()
+            vm._receiptBatchProgress.value = null
+            vm._editingExpense.value = null
+            vm._showManualExpenseDialog.value = false
+            return
+        }
+        val remaining = currentQueue.drop(1)
+        val total = vm._receiptBatchProgress.value?.totalCount ?: (remaining.size + 1)
+        val nextNumber = (total - remaining.size + 1).coerceIn(1, total)
+        val nextItem = remaining.first()
+        vm._pendingReceiptQueue.value = remaining
+        vm._receiptBatchProgress.value = OikoNomosViewModel.ReceiptBatchProgress(
+            itemKey = nextItem.itemKey,
+            currentNumber = nextNumber,
+            totalCount = total,
+            isUnreadableAmount = nextItem.isUnreadableAmount,
+            debugDiagnosticCode = nextItem.debugDiagnosticCode
+        )
+        vm._editingExpense.value = nextItem.prefilledExpense
+        vm._showManualExpenseDialog.value = true
+    }
+
+    fun skipCurrentBatchReceipt() {
+        advanceReceiptBatchQueue()
+    }
+
+    fun cancelRemainingBatchReceipts() {
+        vm._pendingReceiptQueue.value = emptyList()
+        vm._receiptBatchProgress.value = null
+        vm._editingExpense.value = null
+        vm._showManualExpenseDialog.value = false
     }
 
     fun confirmPendingExpense() {
@@ -399,9 +640,9 @@ internal class OikoNomosTransactionDelegate(
                     ?: user?.displayName?.ifBlank { null }
                     ?: Localization.tr(vm._appLanguage.value, "Member", "Μέλος")
                 val fbExpense = saved.toFirebaseExpense(householdId, user?.uid ?: "", creatorName)
-                if (householdId.isNotBlank()) {
+                if (vm.isCloudSyncActive(householdId)) {
                     vm.firestoreSyncRepo.syncExpense(fbExpense)
-                } else if (user != null) {
+                } else if (user != null && vm.isUserVerified(user)) {
                     vm.firestoreSyncRepo.syncUserExpense(user.uid, fbExpense)
                 }
 
@@ -455,6 +696,47 @@ internal class OikoNomosTransactionDelegate(
         payerMemberIdsCsv: String = "",
         payerAmountsCsv: String = ""
     ) {
+        // If editing an item from MultiVoiceExpensesReviewDialog, update that pending item in place
+        val multiEditIdx = vm._editingMultiVoiceIndex.value
+        if (id == 0L && multiEditIdx != null) {
+            val currentList = vm._pendingMultipleVoiceExpenses.value
+            if (multiEditIdx in currentList.indices) {
+                val resolvedPayers = resolveSafePayerFields(
+                    amount = amount,
+                    payerMemberId = payerMemberId,
+                    payerMemberName = payerMemberName,
+                    payerMemberIdsCsv = payerMemberIdsCsv,
+                    payerAmountsCsv = payerAmountsCsv
+                )
+                val existingItem = currentList[multiEditIdx]
+                val splitCount = if (memberIds.isNotEmpty()) memberIds.size else 1
+                val updatedItem = existingItem.copy(
+                    title = title,
+                    amount = amount,
+                    categoryId = categoryId,
+                    categoryName = categoryName,
+                    timestamp = timestamp,
+                    splitType = splitType,
+                    memberIds = memberIds,
+                    memberNamesDisplay = memberNamesDisplay,
+                    memberIdsCsv = memberIds.joinToString(","),
+                    splitAmountPerPerson = amount / splitCount,
+                    note = note,
+                    payerMemberId = resolvedPayers.primaryId,
+                    payerMemberName = resolvedPayers.displayName,
+                    payerMemberIdsCsv = resolvedPayers.idsCsv,
+                    payerAmountsCsv = resolvedPayers.amountsCsv
+                )
+                vm._pendingMultipleVoiceExpenses.value = currentList.toMutableList().apply {
+                    this[multiEditIdx] = updatedItem
+                }
+            }
+            vm._editingMultiVoiceIndex.value = null
+            vm._editingExpense.value = null
+            vm._showManualExpenseDialog.value = false
+            return
+        }
+
         val existing = if (id > 0L) vm._allExpenses.value.find { it.id == id } else null
         val user = vm._currentUser.value
         val householdId = vm.getOrEnsureHouseholdId(user)
@@ -493,16 +775,26 @@ internal class OikoNomosTransactionDelegate(
             payerAmountsCsv = finalPayerAmountsCsv
         )
 
+        val currentBatchReceipt = vm._pendingReceiptQueue.value.firstOrNull()
         vm.prefs.edit().putBoolean("has_entered_any_expense", true).apply()
         vm._isInitialExpensesLoading.value = false
-        learnCategoryForMerchant(title, categoryId, categoryName)
+        learnCategoryForMerchant(
+            merchantOrText = title,
+            categoryId = categoryId,
+            categoryName = categoryName,
+            merchantAfm = currentBatchReceipt?.merchantAfm.orEmpty()
+        )
         pendingBankMerchantForLearning?.let { rawMerchant ->
             if (!rawMerchant.equals(title.trim(), ignoreCase = true)) {
                 learnCategoryForMerchant(rawMerchant, categoryId, categoryName)
             }
         }
         pendingBankMerchantForLearning = null
-        vm.dismissManualExpenseDialog()
+        if (currentBatchReceipt != null) {
+            advanceReceiptBatchQueue()
+        } else {
+            vm.dismissManualExpenseDialog()
+        }
 
         vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             vm.trackSyncStart()
@@ -530,9 +822,9 @@ internal class OikoNomosTransactionDelegate(
                     (user?.uid ?: "") to creatorName
                 }
                 val fbExpense = saved.toFirebaseExpense(householdId, effectiveCreatorUid, effectiveCreatorName)
-                if (householdId.isNotBlank()) {
+                if (vm.isCloudSyncActive(householdId)) {
                     vm.firestoreSyncRepo.syncExpense(fbExpense)
-                } else if (user != null) {
+                } else if (user != null && vm.isUserVerified(user)) {
                     vm.firestoreSyncRepo.syncUserExpense(user.uid, fbExpense)
                 }
 
@@ -590,10 +882,10 @@ internal class OikoNomosTransactionDelegate(
             vm.trackSyncStart()
             try {
                 vm.repository.deleteExpenseById(expense.id)
-                if (householdId.isNotBlank()) {
+                if (vm.isCloudSyncActive(householdId)) {
                     vm.firestoreSyncRepo.deleteExpense(householdId, resolvedCloudId)
                 }
-                if (user != null) {
+                if (user != null && vm.isUserVerified(user)) {
                     vm.firestoreSyncRepo.deleteUserExpense(user.uid, resolvedCloudId)
                 }
                 val label = expense.title.ifBlank { expense.categoryName }
@@ -682,9 +974,9 @@ internal class OikoNomosTransactionDelegate(
                     createdByUid = effectiveCreatorUid,
                     createdByName = effectiveCreatorName
                 )
-                if (householdId.isNotBlank()) {
+                if (vm.isCloudSyncActive(householdId)) {
                     vm.firestoreSyncRepo.syncIncome(fbIncome)
-                } else if (user != null) {
+                } else if (user != null && vm.isUserVerified(user)) {
                     vm.firestoreSyncRepo.syncUserIncome(user.uid, fbIncome)
                 }
 
@@ -741,10 +1033,10 @@ internal class OikoNomosTransactionDelegate(
             vm.trackSyncStart()
             try {
                 vm.repository.deleteIncomeById(income.id)
-                if (householdId.isNotBlank()) {
+                if (vm.isCloudSyncActive(householdId)) {
                     vm.firestoreSyncRepo.deleteIncome(householdId, resolvedCloudId)
                 }
-                if (user != null) {
+                if (user != null && vm.isUserVerified(user)) {
                     vm.firestoreSyncRepo.deleteUserIncome(user.uid, resolvedCloudId)
                 }
                 val label = income.title.ifBlank { income.category }
@@ -817,9 +1109,9 @@ internal class OikoNomosTransactionDelegate(
                     vm.adjustLinkedGoalForExpenseDelta(docId, restored.amount)
 
                     val fbExpense = restored.toFirebaseExpense(householdId, user?.uid ?: "", creatorName)
-                    if (householdId.isNotBlank()) {
+                    if (vm.isCloudSyncActive(householdId)) {
                         vm.firestoreSyncRepo.syncExpense(fbExpense)
-                    } else if (user != null) vm.firestoreSyncRepo.syncUserExpense(user.uid, fbExpense)
+                    } else if (user != null && vm.isUserVerified(user)) vm.firestoreSyncRepo.syncUserExpense(user.uid, fbExpense)
 
                     vm.logHouseholdActivity(
                         actionType = "EXPENSE_RESTORED",
@@ -851,9 +1143,9 @@ internal class OikoNomosTransactionDelegate(
                         createdByUid = user?.uid ?: "",
                         createdByName = creatorName
                     )
-                    if (householdId.isNotBlank()) {
+                    if (vm.isCloudSyncActive(householdId)) {
                         vm.firestoreSyncRepo.syncIncome(fbIncome)
-                    } else if (user != null) vm.firestoreSyncRepo.syncUserIncome(user.uid, fbIncome)
+                    } else if (user != null && vm.isUserVerified(user)) vm.firestoreSyncRepo.syncUserIncome(user.uid, fbIncome)
 
                     vm.logHouseholdActivity(
                         actionType = "INCOME_RESTORED",
@@ -940,8 +1232,8 @@ internal class OikoNomosTransactionDelegate(
                     ?: user?.displayName?.ifBlank { null }
                     ?: Localization.tr(lang, "Member", "Μέλος")
                 val fbExpense = saved.toFirebaseExpense(householdId, user?.uid ?: "", creatorName)
-                if (householdId.isNotBlank()) vm.firestoreSyncRepo.syncExpense(fbExpense)
-                else if (user != null) vm.firestoreSyncRepo.syncUserExpense(user.uid, fbExpense)
+                if (vm.isCloudSyncActive(householdId)) vm.firestoreSyncRepo.syncExpense(fbExpense)
+                else if (user != null && vm.isUserVerified(user)) vm.firestoreSyncRepo.syncUserExpense(user.uid, fbExpense)
 
                 vm.logHouseholdActivity(
                     actionType = "SETTLED",
@@ -1002,9 +1294,9 @@ internal class OikoNomosTransactionDelegate(
                     ?: user?.displayName?.ifBlank { null }
                     ?: Localization.tr(vm._appLanguage.value, "Member", "Μέλος")
                 val fbExpense = saved.toFirebaseExpense(householdId, user?.uid ?: "", creatorName)
-                if (householdId.isNotBlank()) {
+                if (vm.isCloudSyncActive(householdId)) {
                     vm.firestoreSyncRepo.syncExpense(fbExpense)
-                } else if (user != null) {
+                } else if (user != null && vm.isUserVerified(user)) {
                     vm.firestoreSyncRepo.syncUserExpense(user.uid, fbExpense)
                 }
 
@@ -1078,9 +1370,9 @@ internal class OikoNomosTransactionDelegate(
                         resolveExistingExpenseCreator(exp.cloudId, user?.uid ?: "", creatorName)
                     exp.toFirebaseExpense(householdId, effectiveCreatorUid, effectiveCreatorName)
                 }
-                if (householdId.isNotBlank()) {
+                if (vm.isCloudSyncActive(householdId)) {
                     vm.firestoreSyncRepo.syncExpensesBatch(householdId, fbExpenses)
-                } else if (user != null) {
+                } else if (user != null && vm.isUserVerified(user)) {
                     vm.firestoreSyncRepo.syncUserExpensesBatch(user.uid, fbExpenses)
                 }
                 vm.logHouseholdActivity(
@@ -1162,10 +1454,10 @@ internal class OikoNomosTransactionDelegate(
                 expensesToDelete.forEach { exp ->
                     val resolvedCloudId = exp.cloudId.ifBlank { "exp_${exp.id}" }
                     vm.repository.deleteExpenseById(exp.id)
-                    if (householdId.isNotBlank()) {
+                    if (vm.isCloudSyncActive(householdId)) {
                         vm.firestoreSyncRepo.deleteExpense(householdId, resolvedCloudId)
                     }
-                    if (user != null) {
+                    if (user != null && vm.isUserVerified(user)) {
                         vm.firestoreSyncRepo.deleteUserExpense(user.uid, resolvedCloudId)
                     }
                 }
@@ -1173,10 +1465,10 @@ internal class OikoNomosTransactionDelegate(
                 incomesToDelete.forEach { inc ->
                     val resolvedCloudId = inc.cloudId.ifBlank { "inc_${inc.id}" }
                     vm.repository.deleteIncomeById(inc.id)
-                    if (householdId.isNotBlank()) {
+                    if (vm.isCloudSyncActive(householdId)) {
                         vm.firestoreSyncRepo.deleteIncome(householdId, resolvedCloudId)
                     }
-                    if (user != null) {
+                    if (user != null && vm.isUserVerified(user)) {
                         vm.firestoreSyncRepo.deleteUserIncome(user.uid, resolvedCloudId)
                     }
                 }

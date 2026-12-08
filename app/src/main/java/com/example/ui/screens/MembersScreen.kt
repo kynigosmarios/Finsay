@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,13 +58,17 @@ import androidx.compose.ui.unit.sp
 import com.example.data.entity.Expense
 import com.example.data.entity.FamilyMember
 import com.example.data.model.Household
+import com.example.ui.components.ExpenseSplitSection
 import com.example.ui.components.FinsayBadgePill
 import com.example.ui.components.FinsayBadgeTone
 import com.example.ui.components.FinsayBottomSheet
 import com.example.ui.components.FinsayCard
 import com.example.ui.components.FinsayEmptyState
+import com.example.ui.components.FinsaySegmentedControl
 import com.example.ui.theme.finsayColors
+import com.example.util.HouseholdSplitConfig
 import com.example.util.Localization
+import com.example.util.toSplitConfig
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,6 +92,7 @@ fun MembersScreen(
     onMoveMemberUp: (FamilyMember) -> Unit,
     onMoveMemberDown: (FamilyMember) -> Unit,
     onShowPremiumPaywall: (String) -> Unit,
+    onSaveSplitConfig: (HouseholdSplitConfig) -> Unit = {},
     onShareInviteCode: () -> Unit = {},
     onShowMessage: (String) -> Unit = {},
     modifier: Modifier = Modifier
@@ -94,6 +100,7 @@ fun MembersScreen(
     val lang = Localization.Language.fromCode(appLanguage)
     val colors = MaterialTheme.finsayColors
 
+    var selectedSection by remember { mutableIntStateOf(0) } // 0 = Members, 1 = Expense Split
     var memberToDelete by remember { mutableStateOf<FamilyMember?>(null) }
     var showDeletedMembersDialog by remember { mutableStateOf(false) }
     var memberToPermanentlyDelete by remember { mutableStateOf<FamilyMember?>(null) }
@@ -169,7 +176,28 @@ fun MembersScreen(
             }
         }
 
-        if (members.isEmpty()) {
+        FinsaySegmentedControl(
+            options = listOf(
+                Localization.tabMembers(lang),
+                Localization.tr(lang, "Expense Split", "Επιμερισμός")
+            ),
+            selectedIndex = selectedSection,
+            onSelect = { selectedSection = it },
+            itemTestTags = listOf("members_tab_list", "members_tab_expense_split"),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+        )
+
+        if (selectedSection == 1) {
+            ExpenseSplitSection(
+                members = members,
+                splitConfig = currentHousehold?.toSplitConfig() ?: HouseholdSplitConfig(),
+                isPremium = isPremium,
+                canManage = canManage,
+                appLanguage = appLanguage,
+                onSaveSplitConfig = onSaveSplitConfig,
+                onShowPremiumPaywall = onShowPremiumPaywall
+            )
+        } else if (members.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()

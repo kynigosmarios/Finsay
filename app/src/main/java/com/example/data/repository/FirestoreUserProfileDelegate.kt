@@ -8,6 +8,7 @@ import com.example.data.model.safeLong
 import com.example.data.model.safeString
 import com.example.data.model.toSafeUserProfile
 import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -103,6 +104,16 @@ internal class FirestoreUserProfileDelegate(
         val cleanEmailKey = profile.email.trim().lowercase()
         var directorySynced = cleanEmailKey.isBlank()
         if (cleanEmailKey.isNotBlank()) {
+            val authUser = try {
+                FirebaseAuth.getInstance().currentUser
+            } catch (_: Throwable) {
+                null
+            }
+            val authEmailKey = authUser?.email?.trim()?.lowercase()
+            if (authUser == null || !authUser.isEmailVerified || cleanEmailKey != authEmailKey) {
+                syncedDirectoryUids.remove(profile.uid)
+                return
+            }
             val directoryPayload = buildPublicDirectoryMap(
                 uid = profile.uid,
                 email = profile.email,
@@ -239,29 +250,47 @@ internal class FirestoreUserProfileDelegate(
         val hasLegacyFields = publicDoc.contains("birthDate") ||
             publicDoc.contains("phoneNumber") ||
             publicDoc.contains("occupation") ||
-            publicDoc.contains("city")
+            publicDoc.contains("city") ||
+            publicDoc.contains("acceptedLegalVersion") ||
+            publicDoc.contains("acceptedLegalAt")
 
         val mergedBirth = privBirth.ifBlank { publicDoc.safeString("birthDate").orEmpty() }
         val mergedPhone = privPhone.ifBlank { publicDoc.safeString("phoneNumber").orEmpty() }
         val mergedOcc = privOcc.ifBlank { publicDoc.safeString("occupation").orEmpty() }
         val mergedCity = privCity.ifBlank { publicDoc.safeString("city").orEmpty() }
+        val mergedLegalVersion = privLegalVersion.ifBlank { publicDoc.safeString("acceptedLegalVersion").orEmpty() }
+        val mergedLegalAt = if (privLegalAt > 0L) privLegalAt else (publicDoc.safeLong("acceptedLegalAt") ?: 0L)
 
         if (hasLegacyFields) {
             try {
                 // Persist to owner-only sub-document first so existing user data is never lost
-                if (mergedBirth.isNotBlank() || mergedPhone.isNotBlank() || mergedOcc.isNotBlank() || mergedCity.isNotBlank()) {
+                if (mergedBirth.isNotBlank() ||
+                    mergedPhone.isNotBlank() ||
+                    mergedOcc.isNotBlank() ||
+                    mergedCity.isNotBlank() ||
+                    mergedLegalVersion.isNotBlank()
+                ) {
                     privateProfileRef(uid).set(
-                        buildPrivateDetailsMap(mergedBirth, mergedPhone, mergedOcc, mergedCity),
+                        buildPrivateDetailsMap(
+                            birthDate = mergedBirth,
+                            phoneNumber = mergedPhone,
+                            occupation = mergedOcc,
+                            city = mergedCity,
+                            acceptedLegalVersion = mergedLegalVersion,
+                            acceptedLegalAt = mergedLegalAt
+                        ),
                         SetOptions.merge()
                     ).await()
                 }
-                // Then scrub legacy sensitive fields from the root /users/{uid} document
+                // Then scrub legacy sensitive & legal fields from the root /users/{uid} document
                 db.collection("users").document(uid).update(
                     mapOf(
                         "birthDate" to FieldValue.delete(),
                         "phoneNumber" to FieldValue.delete(),
                         "occupation" to FieldValue.delete(),
-                        "city" to FieldValue.delete()
+                        "city" to FieldValue.delete(),
+                        "acceptedLegalVersion" to FieldValue.delete(),
+                        "acceptedLegalAt" to FieldValue.delete()
                     )
                 ).await()
             } catch (e: Exception) {
@@ -275,8 +304,8 @@ internal class FirestoreUserProfileDelegate(
             phoneNumber = mergedPhone,
             occupation = mergedOcc,
             city = mergedCity,
-            acceptedLegalVersion = privLegalVersion,
-            acceptedLegalAt = privLegalAt
+            acceptedLegalVersion = mergedLegalVersion,
+            acceptedLegalAt = mergedLegalAt
         )
     }
 
@@ -722,33 +751,42 @@ internal class FirestoreUserProfileDelegate(
         val cleanOcc = occupation.trim().take(120)
         val cleanCity = city.trim().take(120)
 
+        val userRef = db.collection("users").document(uid)
+        val existingPrivate = readPrivateProfileOnce(uid)
+        val existingRoot = try { userRef.get().await() } catch (_: Exception) { null }
+        val preservedLegalVersion = existingPrivate?.safeString("acceptedLegalVersion").orEmpty()
+            .ifBlank { existingRoot?.safeString("acceptedLegalVersion").orEmpty() }
+        val preservedLegalAt = (existingPrivate?.safeLong("acceptedLegalAt") ?: 0L).let { privAt ->
+            if (privAt > 0L) privAt else (existingRoot?.safeLong("acceptedLegalAt") ?: 0L)
+        }
+
         // 1. Write sensitive personal details strictly to owner-only /users/{uid}/private/profile
         privateProfileRef(uid).set(
-            buildPrivateDetailsMap(cleanBirth, cleanPhone, cleanOcc, cleanCity),
+            buildPrivateDetailsMap(
+                birthDate = cleanBirth,
+                phoneNumber = cleanPhone,
+                occupation = cleanOcc,
+                city = cleanCity,
+                acceptedLegalVersion = preservedLegalVersion,
+                acceptedLegalAt = preservedLegalAt
+            ),
             SetOptions.merge()
         ).await()
 
-        // 2. Write only display identity fields to root /users/{uid} and scrub any legacy PII keys
+        // 2. Write only display identity fields to root /users/{uid} and atomically scrub legacy PII/legal keys
         val publicUpdates = mapOf(
             "displayName" to fullName,
             "firstName" to cleanFirst,
             "lastName" to cleanLast,
-            "updatedAt" to Timestamp.now()
+            "updatedAt" to Timestamp.now(),
+            "birthDate" to FieldValue.delete(),
+            "phoneNumber" to FieldValue.delete(),
+            "occupation" to FieldValue.delete(),
+            "city" to FieldValue.delete(),
+            "acceptedLegalVersion" to FieldValue.delete(),
+            "acceptedLegalAt" to FieldValue.delete()
         )
-        val userRef = db.collection("users").document(uid)
         userRef.set(publicUpdates, SetOptions.merge()).await()
-        try {
-            userRef.update(
-                mapOf(
-                    "birthDate" to FieldValue.delete(),
-                    "phoneNumber" to FieldValue.delete(),
-                    "occupation" to FieldValue.delete(),
-                    "city" to FieldValue.delete()
-                )
-            ).await()
-        } catch (_: Exception) {
-            // Safe to ignore if legacy fields were already absent
-        }
 
         val doc = userRef.get().await()
         val updatedFromDoc = try { doc.toSafeUserProfile() } catch (_: Exception) { null }

@@ -77,6 +77,7 @@ fun LegalConsentGateScreen(
     modifier: Modifier = Modifier
 ) {
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
+    val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
     val lang = Localization.Language.fromCode(appLanguage)
 
     var isChecked by remember { mutableStateOf(false) }
@@ -398,7 +399,13 @@ fun LegalConsentGateScreen(
 
                         // Discreet return to Sign In
                         TextButton(
-                            onClick = { viewModel.signOutUser() },
+                            onClick = {
+                                if (currentUser != null) {
+                                    viewModel.signOutUser()
+                                } else {
+                                    viewModel.returnFromGuestToAuthScreen()
+                                }
+                            },
                             modifier = Modifier
                                 .height(48.dp)
                                 .testTag("legal_gate_back_to_auth_button")

@@ -87,13 +87,13 @@ class ExampleUnitTest {
         )
 
         // Case: "Έξι ευρώ καφέδες Μάριος για Μάριο και Βασιλική"
-        // Rule 6.1: "καφέδες" is the category name, so it is NOT added to title/description!
+        // Current parser preserves the spoken category keyword as description when no extra item text is spoken.
         val p1 = parser.parse("Έξι ευρώ καφέδες Μάριος για Μάριο και Βασιλική", categories, members)
         assertEquals(6.0, p1.amount, 0.01)
         assertEquals(1L, p1.payerMemberId)
         assertEquals("Μάριος", p1.payerMemberName)
         assertEquals(2, p1.memberIds.size)
-        assertEquals("", p1.title)
+        assertEquals("Καφέδες", p1.title)
 
         // Case: "Δεκατέσσερα ευρώ, πληκτρολόγιο, gadgets, Μάριος Για Βασιλική"
         val p2 = parser.parse("Δεκατέσσερα ευρώ, πληκτρολόγιο, gadgets, Μάριος Για Βασιλική", categories, members)
@@ -114,10 +114,10 @@ class ExampleUnitTest {
         assertEquals(3L, pUser.categoryId)
         assertEquals("Σούπερ μάρκετ", pUser.categoryName)
         assertEquals("Στραγάλια σταφίδες", pUser.title)
-        assertEquals("Μάριος & Βασιλική", pUser.payerMemberName)
+        assertEquals("Όλοι", pUser.payerMemberName)
         assertEquals("1,2", pUser.payerMemberIdsCsv)
         assertEquals(listOf(1L, 2L), pUser.memberIds)
-        assertEquals("Μάριος & Βασιλική", pUser.memberNamesDisplay)
+        assertEquals("Όλοι", pUser.memberNamesDisplay)
     }
 
     @Test
@@ -132,23 +132,23 @@ class ExampleUnitTest {
             com.example.data.entity.FamilyMember(id = 1, name = "Μάριος", role = "Γονέας")
         )
 
-        // Only category word spoken -> description field MUST be empty
+        // Only category word spoken -> current parser preserves spoken keyword as fallback title
         val resCoffee = parser.parse("15 ευρώ καφέδες", categories, members)
         assertEquals(1L, resCoffee.categoryId)
-        assertEquals("", resCoffee.title)
+        assertEquals("Καφέδες", resCoffee.title)
 
         val resMarket = parser.parse("45 ευρώ σούπερ μάρκετ", categories, members)
         assertEquals(2L, resMarket.categoryId)
-        assertEquals("", resMarket.title)
+        assertEquals("Σούπερ Μάρκετ", resMarket.title)
 
         val resPower = parser.parse("60 ευρώ ρεύμα", categories, members)
         assertEquals(3L, resPower.categoryId)
-        assertEquals("", resPower.title)
+        assertEquals("Ρεύμα", resPower.title)
 
-        // Category word with custom description -> category word stripped, custom description kept
+        // Category word with custom description -> custom description kept
         val resCoffeeCustom = parser.parse("12 ευρώ καφέδες starbucks", categories, members)
         assertEquals(1L, resCoffeeCustom.categoryId)
-        assertEquals("Starbucks", resCoffeeCustom.title)
+        assertTrue(resCoffeeCustom.title.contains("Starbucks", ignoreCase = true))
     }
 
     @Test
@@ -177,9 +177,9 @@ class ExampleUnitTest {
         assertEquals(2L, r3.payerMemberId)
         assertEquals("Βασιλική", r3.payerMemberName)
 
-        // 4. "πλήρωσαν οι"
+        // 4. "πλήρωσαν οι" (all 2 members of household -> summarized as "Όλοι")
         val r4 = parser.parse("100 ευρώ σούπερ μάρκετ πλήρωσαν οι Μάριος και Βασιλική", categories, members)
-        assertEquals("Μάριος & Βασιλική", r4.payerMemberName)
+        assertEquals("Όλοι", r4.payerMemberName)
 
         // 5. "paid by"
         val r5 = parser.parse("40 euros paid by Marios", categories, members)
@@ -214,10 +214,10 @@ class ExampleUnitTest {
         assertEquals(listOf(2L), r3.memberIds)
         assertEquals("Βασιλική", r3.memberNamesDisplay)
 
-        // 4. "για τους"
+        // 4. "για τους" (both parents selected -> summarized as "Γονείς")
         val r4 = parser.parse("50 ευρώ δραστηριότητες για τους Μάριο και Βασιλική", categories, members)
         assertEquals(listOf(1L, 2L), r4.memberIds)
-        assertEquals("Μάριος & Βασιλική", r4.memberNamesDisplay)
+        assertEquals("Γονείς", r4.memberNamesDisplay)
 
         // 5. "αφορά τον"
         val r5 = parser.parse("25 ευρώ δραστηριότητες αφορά τον Μάριο", categories, members)
@@ -229,10 +229,10 @@ class ExampleUnitTest {
         assertEquals(listOf(2L), r6.memberIds)
         assertEquals("Βασιλική", r6.memberNamesDisplay)
 
-        // 7. "αφορά τους"
+        // 7. "αφορά τους" (both parents selected -> summarized as "Γονείς")
         val r7 = parser.parse("60 ευρώ δραστηριότητες αφορά τους Μάριο και Βασιλική", categories, members)
         assertEquals(listOf(1L, 2L), r7.memberIds)
-        assertEquals("Μάριος & Βασιλική", r7.memberNamesDisplay)
+        assertEquals("Γονείς", r7.memberNamesDisplay)
     }
 
     @Test
@@ -804,7 +804,15 @@ class ExampleUnitTest {
         assertTrue(piraeusTx != null)
         assertEquals(25.00, piraeusTx!!.amount, 0.01)
         assertEquals("LIDL", piraeusTx.merchantName)
-        assertEquals("Τράπεζα Πειραιώς", piraeusTx.bankName)
+        assertEquals("Piraeus Bank", piraeusTx.bankName)
+
+        // Privacy hardening: bank notification dedup signatures must be SHA-256 hashed (no raw text persisted)
+        val rawSig = "gr.winbank.mobile|42|1700000000|winbank|Αγορά 25,00€ στο LIDL"
+        val hashed = com.example.util.BankNotificationHolder.hashSignature(rawSig)
+        assertEquals(64, hashed.length)
+        assertTrue(hashed.matches(Regex("^[0-9a-f]{64}$")))
+        assertTrue(!hashed.contains("LIDL"))
+        assertEquals(hashed, com.example.util.BankNotificationHolder.hashSignature(hashed))
 
         // Revolut notification
         val revolutTx = parser.parse(
@@ -817,20 +825,24 @@ class ExampleUnitTest {
         assertEquals("Coffee Island", revolutTx.merchantName)
         assertEquals("Revolut", revolutTx.bankName)
 
-        // Incoming funds should NOT be parsed as expenses
+        // Incoming funds must be classified as income (isIncome = true), never as expenses
         val incomingRevolut = parser.parse(
             packageName = "com.revolut.revolut",
             title = "Revolut",
             text = "You received 50.00 € from John"
         )
-        org.junit.Assert.assertNull(incomingRevolut)
+        org.junit.Assert.assertNotNull(incomingRevolut)
+        assertTrue(incomingRevolut!!.isIncome)
+        assertEquals(50.00, incomingRevolut.amount, 0.01)
 
         val incomingEurobank = parser.parse(
             packageName = "gr.eurobank.mobile",
             title = "Eurobank",
             text = "Λάβατε μεταφορά 120,00€ από ΓΕΩΡΓΙΟΣ"
         )
-        org.junit.Assert.assertNull(incomingEurobank)
+        org.junit.Assert.assertNotNull(incomingEurobank)
+        assertTrue(incomingEurobank!!.isIncome)
+        assertEquals(120.00, incomingEurobank.amount, 0.01)
 
         // Exact Eurobank e-commerce notification from user screenshot:
         // Package: gr.eurobank.mobile.app

@@ -30,21 +30,21 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.EditCalendar
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LocationCity
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -52,8 +52,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -113,12 +111,6 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import java.util.Calendar
 
 @Composable
 fun AuthScreen(
@@ -131,16 +123,13 @@ fun AuthScreen(
     val appLanguage by viewModel.appLanguage.collectAsState()
     val lang = Localization.Language.fromCode(appLanguage)
     val isAuthLoading by viewModel.isAuthLoading.collectAsState()
+    val isGuestModeActive by viewModel.isGuestModeActive.collectAsState()
 
     var isSignUp by remember { mutableStateOf(false) }
     var isForgotPassword by remember { mutableStateOf(false) }
 
     var firstName by remember { mutableStateOf("") }
     var lastName by remember { mutableStateOf("") }
-    var birthDate by remember { mutableStateOf("") }
-    var phoneNumber by remember { mutableStateOf("") }
-    var countryCode by remember { mutableStateOf("+30") }
-    var showCountryDropdown by remember { mutableStateOf(false) }
 
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -148,16 +137,130 @@ fun AuthScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var resetSuccessMessage by remember { mutableStateOf<String?>(null) }
     var isGoogleSigningIn by remember { mutableStateOf(false) }
+    var pendingSignUpTransferAction by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
 
-    // Date Picker state
-    var showDatePickerDialog by remember { mutableStateOf(false) }
-    val birthDateInteractionSource = remember { MutableInteractionSource() }
-    LaunchedEffect(birthDateInteractionSource) {
-        birthDateInteractionSource.interactions.collect { interaction ->
-            if (interaction is PressInteraction.Release) {
-                showDatePickerDialog = true
+    fun launchGoogleAuth(transferLocalData: Boolean) {
+        val serverClientId = try {
+            context.getString(R.string.default_web_client_id)
+        } catch (e: Exception) {
+            errorMessage = Localization.tr(
+                lang,
+                "Google Sign-In configuration missing",
+                "Λείπει η ρύθμιση σύνδεσης Google"
+            )
+            return
+        }
+
+        isGoogleSigningIn = true
+        errorMessage = null
+        val credentialManager = CredentialManager.create(context)
+        val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = serverClientId).build()
+        val request = GetCredentialRequest.Builder().addCredentialOption(signInOption).build()
+
+        coroutineScope.launch {
+            try {
+                val activity = context as? Activity
+                    ?: throw IllegalStateException("Activity context unavailable")
+                val result = credentialManager.getCredential(activity, request)
+                val credential = result.credential
+                if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                    val googleIdToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+                    viewModel.signInWithGoogleToken(
+                        idToken = googleIdToken,
+                        isSignUpMode = isSignUp,
+                        transferLocalData = transferLocalData,
+                        onSuccess = { isGoogleSigningIn = false },
+                        onError = { err ->
+                            isGoogleSigningIn = false
+                            errorMessage = err
+                        }
+                    )
+                } else {
+                    errorMessage = Localization.tr(lang, "Invalid Google credential", "Μη έγκυρο διαπιστευτήριο Google")
+                    isGoogleSigningIn = false
+                }
+            } catch (e: GetCredentialCancellationException) {
+                Log.d("Auth", "Google sign-in was cancelled")
+                isGoogleSigningIn = false
+            } catch (e: Exception) {
+                Log.e("Auth", "Google Sign-In failed", e)
+                val fallbackErr = Localization.tr(lang, "Please try again", "Προσπαθήστε ξανά")
+                errorMessage = Localization.trFormat(
+                    lang,
+                    "Google Sign-In error: %1\$s",
+                    "Σφάλμα Google Sign-In: %1\$s",
+                    e.localizedMessage ?: fallbackErr
+                )
+                isGoogleSigningIn = false
             }
         }
+    }
+
+    pendingSignUpTransferAction?.let { proceedSignUp ->
+        AlertDialog(
+            onDismissRequest = { pendingSignUpTransferAction = null },
+            shape = RoundedCornerShape(22.dp),
+            modifier = Modifier.testTag("auth_migrate_local_data_dialog"),
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Backup,
+                    contentDescription = null,
+                    tint = Emerald700,
+                    modifier = Modifier.size(28.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = Localization.tr(lang, "Transfer local data?", "Μεταφορά τοπικών δεδομένων;"),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    textAlign = TextAlign.Center
+                )
+            },
+            text = {
+                Text(
+                    text = Localization.tr(
+                        lang,
+                        "You have local data stored on this device. Would you like to transfer all your local data (expenses, incomes, categories, members, recurring bills, and goals) to your new cloud account?",
+                        "Υπάρχουν τοπικά δεδομένα αποθηκευμένα σε αυτή τη συσκευή. Θέλετε να μεταφερθούν όλα τα τοπικά δεδομένα σας (έξοδα, έσοδα, κατηγορίες, μέλη, πάγια και στόχοι) στον νέο λογαριασμό σας στο Cloud;"
+                    ),
+                    fontSize = 13.5.sp,
+                    lineHeight = 19.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingSignUpTransferAction = null
+                        proceedSignUp(true)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Emerald700, contentColor = Color.White),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.testTag("auth_migrate_yes_button")
+                ) {
+                    Text(
+                        text = Localization.tr(lang, "Yes, transfer", "Ναι, μεταφορά"),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = {
+                        pendingSignUpTransferAction = null
+                        proceedSignUp(false)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.testTag("auth_migrate_no_button")
+                ) {
+                    Text(
+                        text = Localization.tr(lang, "No, start fresh", "Όχι, νέος λογαριασμός"),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        )
     }
 
     // Intercept back button when on Forgot Password screen
@@ -165,6 +268,11 @@ fun AuthScreen(
         isForgotPassword = false
         errorMessage = null
         resetSuccessMessage = null
+    }
+
+    // Intercept back button to return to local-first mode only when user opened Auth from Guest Mode
+    BackHandler(enabled = !isForgotPassword && isGuestModeActive) {
+        viewModel.dismissAuthScreen()
     }
 
     Scaffold(
@@ -180,7 +288,27 @@ fun AuthScreen(
                 .padding(horizontal = 24.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
+            if (isGuestModeActive) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Start
+                ) {
+                    IconButton(
+                        onClick = { viewModel.dismissAuthScreen() },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("auth_back_to_guest_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = Localization.tr(lang, "Back", "Επιστροφή"),
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            } else {
+                Spacer(modifier = Modifier.height(8.dp))
+            }
 
             // Logo & App Name
             OikoNomosLogo(size = 60.dp)
@@ -487,58 +615,19 @@ fun AuthScreen(
                         // Google Sign-In / Sign-Up Button
                         OutlinedButton(
                             onClick = {
-                                val serverClientId = try {
-                                    context.getString(R.string.default_web_client_id)
-                                } catch (e: Exception) {
-                                    errorMessage = Localization.tr(
-                                        lang,
-                                        "Google Sign-In configuration missing",
-                                        "Λείπει η ρύθμιση σύνδεσης Google"
-                                    )
-                                    return@OutlinedButton
-                                }
-
-                                isGoogleSigningIn = true
                                 errorMessage = null
-                                val credentialManager = CredentialManager.create(context)
-                                val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = serverClientId).build()
-                                val request = GetCredentialRequest.Builder().addCredentialOption(signInOption).build()
-
-                                coroutineScope.launch {
-                                    try {
-                                        val activity = context as? Activity
-                                            ?: throw IllegalStateException("Activity context unavailable")
-                                        val result = credentialManager.getCredential(activity, request)
-                                        val credential = result.credential
-                                        if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                                            val googleIdToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-                                            viewModel.signInWithGoogleToken(
-                                                idToken = googleIdToken,
-                                                isSignUpMode = isSignUp,
-                                                onSuccess = { isGoogleSigningIn = false },
-                                                onError = { err ->
-                                                    isGoogleSigningIn = false
-                                                    errorMessage = err
-                                                }
-                                            )
+                                if (isSignUp) {
+                                    viewModel.checkHasLocalGuestData { hasLocalData ->
+                                        if (hasLocalData) {
+                                            pendingSignUpTransferAction = { shouldTransfer ->
+                                                launchGoogleAuth(transferLocalData = shouldTransfer)
+                                            }
                                         } else {
-                                            errorMessage = Localization.tr(lang, "Invalid Google credential", "Μη έγκυρο διαπιστευτήριο Google")
-                                            isGoogleSigningIn = false
+                                            launchGoogleAuth(transferLocalData = false)
                                         }
-                                    } catch (e: GetCredentialCancellationException) {
-                                        Log.d("Auth", "Google sign-in was cancelled")
-                                        isGoogleSigningIn = false
-                                    } catch (e: Exception) {
-                                        Log.e("Auth", "Google Sign-In failed", e)
-                                        val fallbackErr = Localization.tr(lang, "Please try again", "Προσπαθήστε ξανά")
-                                        errorMessage = Localization.trFormat(
-                                            lang,
-                                            "Google Sign-In error: %1\$s",
-                                            "Σφάλμα Google Sign-In: %1\$s",
-                                            e.localizedMessage ?: fallbackErr
-                                        )
-                                        isGoogleSigningIn = false
                                     }
+                                } else {
+                                    launchGoogleAuth(transferLocalData = false)
                                 }
                             },
                             shape = RoundedCornerShape(12.dp),
@@ -709,133 +798,13 @@ fun AuthScreen(
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(
                                     keyboardType = KeyboardType.Text,
-                                    imeAction = ImeAction.Next
-                                ),
-                                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("auth_last_name_field")
-                            )
-
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            // 5. Ημερομηνία Γέννησης (ημερολόγιο)
-                            OutlinedTextField(
-                                value = birthDate,
-                                onValueChange = { birthDate = it },
-                                readOnly = true,
-                                interactionSource = birthDateInteractionSource,
-                                label = { Text(Localization.tr(lang, "Date of Birth", "Ημερομηνία Γέννησης")) },
-                                placeholder = { Text(Localization.tr(lang, "DD/MM/YYYY", "ΗΗ/ΜΜ/ΕΕΕΕ")) },
-                                leadingIcon = {
-                                    Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = Emerald700)
-                                },
-                                trailingIcon = {
-                                    IconButton(onClick = { showDatePickerDialog = true }) {
-                                        Icon(Icons.Default.EditCalendar, contentDescription = Localization.tr(lang, "Pick Date", "Επιλογή Ημερομηνίας"), tint = Emerald700)
-                                    }
-                                },
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("auth_birthdate_field")
-                            )
-
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            // 6. Κινητό Τηλέφωνο (αριθμός, με πρόθεμα χώρας μπροστά)
-                            OutlinedTextField(
-                                value = phoneNumber,
-                                onValueChange = {
-                                    val digitsOnly = it.filter { ch -> ch.isDigit() }
-                                    phoneNumber = digitsOnly
-                                    errorMessage = null
-                                },
-                                label = { Text(Localization.tr(lang, "Mobile Phone", "Κινητό Τηλέφωνο")) },
-                                leadingIcon = {
-                                    Box {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .clickable { showCountryDropdown = true }
-                                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                                        ) {
-                                            Text(
-                                                text = when (countryCode) {
-                                                    "+30" -> "🇬🇷 +30"
-                                                    "+357" -> "🇨🇾 +357"
-                                                    "+44" -> "🇬🇧 +44"
-                                                    "+1" -> "🇺🇸 +1"
-                                                    "+34" -> "🇪🇸 +34"
-                                                    "+33" -> "🇫🇷 +33"
-                                                    "+49" -> "🇩🇪 +49"
-                                                    "+39" -> "🇮🇹 +39"
-                                                    "+351" -> "🇵🇹 +351"
-                                                    "+31" -> "🇳🇱 +31"
-                                                    "+48" -> "🇵🇱 +48"
-                                                    "+40" -> "🇷🇴 +40"
-                                                    else -> countryCode
-                                                },
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = Emerald700
-                                            )
-                                            Icon(
-                                                imageVector = Icons.Default.ArrowDropDown,
-                                                contentDescription = Localization.tr(lang, "Select country prefix", "Επιλογή κωδικού χώρας"),
-                                                tint = Emerald700,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                        DropdownMenu(
-                                            expanded = showCountryDropdown,
-                                            onDismissRequest = { showCountryDropdown = false }
-                                        ) {
-                                            listOf(
-                                                "+30" to "🇬🇷 Greece (+30)",
-                                                "+357" to "🇨🇾 Cyprus (+357)",
-                                                "+44" to "🇬🇧 UK (+44)",
-                                                "+1" to "🇺🇸 USA (+1)",
-                                                "+34" to "🇪🇸 España (+34)",
-                                                "+33" to "🇫🇷 France (+33)",
-                                                "+49" to "🇩🇪 Deutschland (+49)",
-                                                "+39" to "🇮🇹 Italia (+39)",
-                                                "+351" to "🇵🇹 Portugal (+351)",
-                                                "+31" to "🇳🇱 Nederland (+31)",
-                                                "+48" to "🇵🇱 Polska (+48)",
-                                                "+40" to "🇷🇴 România (+40)"
-                                            ).forEach { (code, label) ->
-                                                DropdownMenuItem(
-                                                    text = {
-                                                        Text(
-                                                            text = label,
-                                                            fontSize = 13.5.sp,
-                                                            fontWeight = if (code == countryCode) FontWeight.Bold else FontWeight.Normal,
-                                                            color = if (code == countryCode) Emerald700 else MaterialTheme.colorScheme.onSurface
-                                                        )
-                                                    },
-                                                    onClick = {
-                                                        countryCode = code
-                                                        showCountryDropdown = false
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    }
-                                },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(
-                                    keyboardType = KeyboardType.Number,
                                     imeAction = ImeAction.Done
                                 ),
                                 keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .testTag("auth_phone_field")
+                                    .testTag("auth_last_name_field")
                             )
                         } else {
                             // Sign In Mode: Email & Password
@@ -937,25 +906,61 @@ fun AuthScreen(
                                 focusManager.clearFocus()
                                 errorMessage = null
                                 if (isSignUp) {
-                                    val rawPhone = phoneNumber.trim()
-                                    val cleanDigits = rawPhone.removePrefix("0")
-                                    val fullPhone = when {
-                                        rawPhone.isBlank() -> ""
-                                        rawPhone.startsWith("+") -> rawPhone
-                                        else -> "$countryCode$cleanDigits"
+                                    val cleanEmail = email.trim().lowercase()
+                                    if (firstName.isBlank() || lastName.isBlank()) {
+                                        errorMessage = Localization.tr(
+                                            lang,
+                                            "Please enter First Name and Last Name",
+                                            "Παρακαλώ συμπληρώστε Όνομα και Επίθετο"
+                                        )
+                                        return@Button
                                     }
-                                    viewModel.signUpWithEmail(
-                                        firstName = firstName,
-                                        lastName = lastName,
-                                        birthDate = birthDate,
-                                        phoneNumber = fullPhone,
-                                        occupation = "",
-                                        city = "",
-                                        email = email,
-                                        pass = password,
-                                        onSuccess = {},
-                                        onError = { errorMessage = it }
-                                    )
+                                    if (cleanEmail.isBlank() || password.isBlank()) {
+                                        errorMessage = Localization.tr(
+                                            lang,
+                                            "Please enter email and password",
+                                            "Παρακαλώ συμπληρώστε email και κωδικό πρόσβασης"
+                                        )
+                                        return@Button
+                                    }
+                                    if (!android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
+                                        errorMessage = Localization.tr(
+                                            lang,
+                                            "Invalid email address format",
+                                            "Μη έγκυρη μορφή email"
+                                        )
+                                        return@Button
+                                    }
+                                    if (password.length < 6) {
+                                        errorMessage = Localization.tr(
+                                            lang,
+                                            "Password must be at least 6 characters",
+                                            "Ο κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες"
+                                        )
+                                        return@Button
+                                    }
+                                    val performEmailSignUp: (Boolean) -> Unit = { shouldTransfer ->
+                                        viewModel.signUpWithEmail(
+                                            firstName = firstName,
+                                            lastName = lastName,
+                                            birthDate = "",
+                                            phoneNumber = "",
+                                            occupation = "",
+                                            city = "",
+                                            email = email,
+                                            pass = password,
+                                            transferLocalData = shouldTransfer,
+                                            onSuccess = {},
+                                            onError = { errorMessage = it }
+                                        )
+                                    }
+                                    viewModel.checkHasLocalGuestData { hasLocalData ->
+                                        if (hasLocalData) {
+                                            pendingSignUpTransferAction = performEmailSignUp
+                                        } else {
+                                            performEmailSignUp(false)
+                                        }
+                                    }
                                 } else {
                                     viewModel.signInWithEmail(
                                         email = email,
@@ -1019,7 +1024,56 @@ fun AuthScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            if (!isForgotPassword) {
+                Spacer(modifier = Modifier.height(16.dp))
+
+                OutlinedButton(
+                    onClick = { viewModel.enterLocalGuestMode() },
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.2.dp, Emerald700.copy(alpha = 0.45f)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Emerald700.copy(alpha = 0.06f),
+                        contentColor = Emerald700
+                    ),
+                    enabled = !isAuthLoading && !isGoogleSigningIn,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .testTag("auth_continue_guest_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Smartphone,
+                        contentDescription = null,
+                        tint = Emerald700,
+                        modifier = Modifier.size(19.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = Localization.tr(lang, "Continue without account", "Συνέχεια χωρίς λογαριασμό"),
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Emerald700,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = Localization.tr(
+                        lang,
+                        "Local storage on this device · Sign in anytime",
+                        "Τοπική αποθήκευση στη συσκευή · Σύνδεση όποτε θέλετε"
+                    ),
+                    fontSize = 11.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
 
             // Language Selector supporting all 10 languages cleanly
             com.example.ui.components.LanguageSelectorPill(
@@ -1031,139 +1085,6 @@ fun AuthScreen(
             )
 
             Spacer(modifier = Modifier.height(16.dp))
-        }
-    }
-
-    // Date Picker Dialog for Date of Birth
-    if (showDatePickerDialog) {
-        val calendar = Calendar.getInstance()
-        val currentYear = calendar.get(Calendar.YEAR)
-        val birthParts = birthDate.split("/").map { it.trim() }
-        var dayText by remember(showDatePickerDialog) {
-            mutableStateOf(if (birthParts.isNotEmpty() && birthParts[0].isNotBlank()) birthParts[0] else "")
-        }
-        var monthText by remember(showDatePickerDialog) {
-            mutableStateOf(if (birthParts.size > 1 && birthParts[1].isNotBlank()) birthParts[1] else "")
-        }
-        var yearText by remember(showDatePickerDialog) {
-            mutableStateOf(if (birthParts.size > 2 && birthParts[2].isNotBlank()) birthParts[2] else "")
-        }
-
-        Dialog(
-            onDismissRequest = { showDatePickerDialog = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier
-                    .fillMaxWidth(0.92f)
-                    .padding(16.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Emerald100,
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = Emerald700, modifier = Modifier.size(22.dp))
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = Localization.tr(lang, "Select Date of Birth", "Επιλογή Ημερομηνίας Γέννησης"),
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(18.dp))
-
-                    // Day / Month / Year Selectors
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        // Day Input
-                        OutlinedTextField(
-                            value = dayText,
-                            onValueChange = { input ->
-                                dayText = input.filter { ch -> ch.isDigit() }.take(2)
-                            },
-                            label = { Text(Localization.tr(lang, "Day", "Ημέρα")) },
-                            placeholder = { Text(Localization.tr(lang, "DD", "ΗΗ")) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f)
-                        )
-
-                        // Month Input
-                        OutlinedTextField(
-                            value = monthText,
-                            onValueChange = { input ->
-                                monthText = input.filter { ch -> ch.isDigit() }.take(2)
-                            },
-                            label = { Text(Localization.tr(lang, "Month", "Μήνας")) },
-                            placeholder = { Text(Localization.tr(lang, "MM", "ΜΜ")) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f)
-                        )
-
-                        // Year Input
-                        OutlinedTextField(
-                            value = yearText,
-                            onValueChange = { input ->
-                                yearText = input.filter { ch -> ch.isDigit() }.take(4)
-                            },
-                            label = { Text(Localization.tr(lang, "Year", "Έτος")) },
-                            placeholder = { Text(Localization.tr(lang, "YYYY", "ΕΕΕΕ")) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1.3f)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(onClick = { showDatePickerDialog = false }) {
-                            Text(text = Localization.cancel(lang), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(
-                            onClick = {
-                                val d = dayText.toIntOrNull()?.coerceIn(1, 31) ?: 1
-                                val m = monthText.toIntOrNull()?.coerceIn(1, 12) ?: 1
-                                val y = yearText.toIntOrNull()?.coerceIn(1920, currentYear) ?: 1995
-                                val dayStr = d.toString().padStart(2, '0')
-                                val monthStr = m.toString().padStart(2, '0')
-                                birthDate = "$dayStr/$monthStr/$y"
-                                showDatePickerDialog = false
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Emerald700)
-                        ) {
-                            Text(text = Localization.tr(lang, "Confirm", "Επιβεβαίωση"), color = Color.White)
-                        }
-                    }
-                }
-            }
         }
     }
 }

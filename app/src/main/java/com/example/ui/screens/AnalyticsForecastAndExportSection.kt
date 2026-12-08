@@ -75,6 +75,7 @@ import com.example.ui.theme.TABULAR_NUMBERS_FEATURE
 import com.example.ui.theme.finsayColors
 import com.example.util.AnalyticsForecastHelper
 import com.example.util.ExpenseReportExporter
+import com.example.util.HouseholdSplitConfig
 import com.example.util.LocalCurrencySymbol
 import com.example.util.Localization
 import java.text.SimpleDateFormat
@@ -377,6 +378,7 @@ internal fun AnalyticsDataExportCard(
     isPro: Boolean,
     lang: Localization.Language,
     context: Context,
+    splitConfig: HouseholdSplitConfig? = null,
     onShowPremiumPaywall: (String) -> Unit
 ) {
     val colors = MaterialTheme.finsayColors
@@ -770,7 +772,8 @@ internal fun AnalyticsDataExportCard(
                                 incomes = targetIncomes,
                                 members = members,
                                 currencySymbol = currencySymbol,
-                                lang = lang
+                                lang = lang,
+                                splitConfig = splitConfig
                             )
                         }
                     }
@@ -817,7 +820,8 @@ internal fun AnalyticsDataExportCard(
                                 incomes = targetIncomes,
                                 members = members,
                                 currencySymbol = currencySymbol,
-                                lang = lang
+                                lang = lang,
+                                splitConfig = splitConfig
                             )
                         }
                     }

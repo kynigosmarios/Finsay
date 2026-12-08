@@ -1,6 +1,8 @@
 package com.example.ui.components
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Category
@@ -56,57 +58,68 @@ internal object GuideContentData {
         return listOf(
             QuickStartStep(
                 number = 1,
+                title = t("Local Mode or Cloud Account", "Τοπική Χρήση ή Λογαριασμός Cloud"),
+                whereLabel = t("Sign-In Screen / Settings", "Οθόνη Σύνδεσης / Ρυθμίσεις"),
+                description = t(
+                    "Start immediately offline on your device without registering, or sign in with Google or Email to sync across devices and invite others to share your expense books. You can start locally and transfer all local data to a new cloud account anytime from Settings.",
+                    "Ξεκινήστε αμέσως τοπικά στη συσκευή σας χωρίς εγγραφή (Guest Mode), ή συνδεθείτε με Google / Email για συγχρονισμό μεταξύ συσκευών και πρόσκληση άλλων χρηστών στα εξοδολόγιά σας. Μπορείτε να ξεκινήσετε τοπικά και να μεταφέρετε τα δεδομένα σας σε νέο λογαριασμό Cloud όποτε θελήσετε από τις Ρυθμίσεις."
+                ),
+                icon = Icons.Default.CloudSync,
+                accentColor = Color(0xFF059669)
+            ),
+            QuickStartStep(
+                number = 2,
                 title = t("Add Members", "Προσθήκη Μελών"),
                 whereLabel = t("Members Tab", "Καρτέλα «Μέλη»"),
                 description = t(
-                    "Add family members or roommates with their role (Parent, Child, Roommate), color, and voice keywords. Link each member to their user account so they are automatically pre-selected as the default payer.",
-                    "Καταχωρήστε τα άτομα της οικογένειας ή της παρέας (Γονέας, Παιδί, Συγκάτοικος κ.ά.) με χρώμα και λέξεις φωνής. Συνδέστε κάθε μέλος με τον λογαριασμό του ώστε να προεπιλέγεται αυτόματα ως πληρωτής."
+                    "Add family members or roommates with their role (Parent, Child, Roommate), color, and voice keywords. In shared cloud books, link each member to their user account so they are automatically pre-selected as the default payer.",
+                    "Καταχωρήστε τα άτομα της οικογένειας ή της παρέας (Γονέας, Παιδί, Συγκάτοικος κ.ά.) με χρώμα και λέξεις φωνής. Στα κοινά εξοδολόγια Cloud, συνδέστε κάθε μέλος με τον λογαριασμό του ώστε να προεπιλέγεται αυτόματα ως πληρωτής."
                 ),
                 icon = Icons.Default.Group,
                 accentColor = Color(0xFF0284C7),
                 actionType = "ADD_MEMBER"
             ),
             QuickStartStep(
-                number = 2,
+                number = 3,
                 title = t("Categories & Budgets", "Κατηγορίες & Όρια"),
                 whereLabel = t("Categories Tab", "Καρτέλα «Κατηγορίες»"),
                 description = t(
-                    "Add the standard categories in 1 tap or create your own with custom icons, colors, voice keywords, and monthly budget limits to get automatic overspending alerts.",
-                    "Προσθέστε τις βασικές κατηγορίες με 1 πάτημα ή φτιάξτε δικές σας με εικονίδια, χρώματα, λέξεις-κλειδιά φωνής και μηνιαίο προϋπολογισμό (budget) για έγκαιρες ειδοποιήσεις."
+                    "Add the standard categories in 1 tap or create custom expense and income categories with icons, colors, voice keywords, and monthly budget limits for automatic overspending alerts.",
+                    "Προσθέστε τις βασικές κατηγορίες με 1 πάτημα ή φτιάξτε δικές σας κατηγορίες εξόδων και εσόδων με εικονίδια, χρώματα, λέξεις-κλειδιά φωνής και μηνιαίο προϋπολογισμό (budget) για έγκαιρες ειδοποιήσεις."
                 ),
                 icon = Icons.Default.Category,
                 accentColor = Color(0xFF059669),
                 actionType = "SEED_CATEGORIES"
             ),
             QuickStartStep(
-                number = 3,
+                number = 4,
                 title = t("Manage & Share Books", "Εξοδολόγια & Κοινοποίηση"),
                 whereLabel = t("Top Bar → Manage Books", "Επάνω Μπάρα / Διαχείριση"),
                 description = t(
-                    "Rename your active expense book, create separate books (e.g. Home, Personal, Vacation) with any currency, or share with verified users by assigning roles (Creator, Editor, Registrar).",
-                    "Μετονομάστε το εξοδολόγιό σας, δημιουργήστε ξεχωριστά βιβλία (π.χ. Σπίτι, Προσωπικό, Ταξίδι) με το νόμισμα που θέλετε ή κοινοποιήστε το σε άλλους χρήστες με ρόλους (Δημιουργός, Συντάκτης, Καταχωρητής)."
+                    "Rename your active expense book, create separate books (e.g. Home, Personal, Vacation) with any currency, or—with a cloud account—invite verified users by email with roles (Creator, Editor, Registrar).",
+                    "Μετονομάστε το εξοδολόγιό σας, δημιουργήστε ξεχωριστά βιβλία (π.χ. Σπίτι, Προσωπικό, Ταξίδι) με το νόμισμα που θέλετε ή—με λογαριασμό Cloud—προσκαλέστε άλλους χρήστες με ρόλους (Δημιουργός, Συντάκτης, Καταχωρητής)."
                 ),
                 icon = Icons.Default.Book,
                 accentColor = Color(0xFF0D9488)
             ),
             QuickStartStep(
-                number = 4,
-                title = t("First Entry", "Πρώτη Καταχώρηση"),
+                number = 5,
+                title = t("First Entry & Daily Limit", "Πρώτη Καταχώρηση & Ημερήσιο Όριο"),
                 whereLabel = t("Home Tab", "Καρτέλα «Αρχική»"),
                 description = t(
-                    "Use the 4 quick buttons on Home to add an Expense or Income, speak naturally with Voice entry in your language, or scan a paper receipt with your camera or supported QR code.",
-                    "Χρησιμοποιήστε τα 4 γρήγορα κουμπιά στην Αρχική για να προσθέσετε Έξοδο ή Έσοδο, να καταχωρήσετε με Φωνή στη γλώσσα σας, ή να σαρώσετε απόδειξη με την κάμερα ή κωδικό QR."
+                    "Use the 4 quick buttons on Home to add an Expense or Income, speak naturally with Voice entry, or scan a paper receipt or supported QR code. Check your automatic Suggested Daily Limit inside the green summary card and tap \"?\" for the live breakdown.",
+                    "Χρησιμοποιήστε τα 4 γρήγορα κουμπιά στην Αρχική για Έξοδο, Έσοδο, Φωνητική καταχώρηση ή Σάρωση απόδειξης/QR. Δείτε το αυτόματο «Προτεινόμενο ημερήσιο όριο» μέσα στο πράσινο πλαίσιο και πατήστε «?» για την αναλυτική του εξήγηση."
                 ),
                 icon = Icons.Default.Mic,
                 accentColor = Color(0xFF7C3AED)
             ),
             QuickStartStep(
-                number = 5,
-                title = t("Alerts, Goals & Banks", "Υπενθυμίσεις & Τράπεζες"),
+                number = 6,
+                title = t("Reminders, Goals, Banks & Backup", "Υπενθυμίσεις, Στόχοι, Τράπεζες & Backup"),
                 whereLabel = t("Side Menu & Settings", "Πλευρικό Μενού & Ρυθμίσεις"),
                 description = t(
-                    "Schedule recurring bill reminders (rent, utilities, subscriptions), create savings goals that link directly to your expenses, and optionally enable automatic bank & digital wallet notification capture in Settings.",
-                    "Ορίστε υπενθυμίσεις πάγιων λογαριασμών, φτιάξτε στόχους αποταμίευσης που συνδέονται άμεσα με τα έξοδα και ενεργοποιήστε (προαιρετικά) τον αυτόματο εντοπισμό ειδοποιήσεων τραπεζών και ψηφιακών πορτοφολιών στις Ρυθμίσεις."
+                    "Schedule bill reminders (one-time, weekly, biweekly, monthly, quarterly, or yearly), create savings goals linked directly to your expenses, optionally enable automatic Bank & Wallet notification capture, and export or restore full local backups anytime.",
+                    "Ορίστε υπενθυμίσεις λογαριασμών (μία φορά, εβδομαδιαία, 15ήμερη, μηνιαία, τριμηνιαία ή ετήσια), φτιάξτε στόχους αποταμίευσης συνδεδεμένους με τα έξοδα, ενεργοποιήστε (προαιρετικά) τις τραπεζικές ειδοποιήσεις και κάντε εξαγωγή ή επαναφορά αντιγράφου ασφαλείας όποτε θέλετε."
                 ),
                 icon = Icons.Default.NotificationsActive,
                 accentColor = Color(0xFFD97706)
@@ -120,38 +133,42 @@ internal object GuideContentData {
             TabGuideSection(
                 id = "home",
                 title = t("Home", "Αρχική"),
-                subtitle = t("Daily ledger, fast entry & filters", "Καθημερινές κινήσεις, γρήγορη καταχώρηση & φίλτρα"),
+                subtitle = t("Daily limit, fast entry, filters & bulk actions", "Ημερήσιο όριο, γρήγορη καταχώρηση, φίλτρα & μαζικές ενέργειες"),
                 locationBadge = t("Bottom Tab 1", "1η Καρτέλα"),
                 icon = Icons.Default.Receipt,
                 accentColor = Color(0xFF059669),
                 capabilities = listOf(
                     t(
-                        "View your monthly summary card (Total Expenses, Income & Net Balance) and switch between months.",
-                        "Δείτε τη σύνοψη του μήνα (Συνολικά Έξοδα, Έσοδα & Υπόλοιπο) και μετακινηθείτε εύκολα μεταξύ μηνών."
+                        "View your summary card (Total Expenses, Income, Net Balance & Budget progress bar) and switch between Month, Year, or All Months.",
+                        "Δείτε τη σύνοψη στο πράσινο πλαίσιο (Συνολικά Έξοδα, Έσοδα, Καθαρό Υπόλοιπο & μπάρα προϋπολογισμού) και αλλάξτε εύκολα μεταξύ Μήνα, Έτους ή Όλων των μηνών."
                     ),
                     t(
-                        "Add expenses manually with category, date, single or multi-payer split, beneficiary members, and notes.",
-                        "Καταχωρήστε έξοδα χειροκίνητα με κατηγορία, ημερομηνία, πληρωτή (ή πολλαπλούς πληρωτές), επιμερισμό σε μέλη και σημείωση."
+                        "Check your automatic Suggested Daily Limit right inside the green summary card, and tap the \"?\" button next to it to see how your payday cycle, expected income, upcoming & regular bills, savings goals, and today's spending shape your daily amount.",
+                        "Δείτε το αυτόματο «Προτεινόμενο ημερήσιο όριο» μέσα στο πράσινο πλαίσιο και πατήστε το κουμπί «?» δεξιά του για να δείτε αναλυτικά τον κύκλο μισθοδοσίας, τα αναμενόμενα έσοδα, τα επερχόμενα πάγια/τακτικούς λογαριασμούς, τους στόχους και τα σημερινά έξοδα."
                     ),
                     t(
-                        "Record household incomes (salary, freelance, benefits, etc.) per member.",
-                        "Προσθέστε έσοδα (μισθός, επίδομα, ελεύθερο επάγγελμα κ.ά.) ανά μέλος."
+                        "Add expenses manually with category, date, single or multi-payer split, beneficiary members, optional receipt photo attachment, bill reminder option, and notes.",
+                        "Καταχωρήστε έξοδα χειροκίνητα με κατηγορία, ημερομηνία, πληρωτή (ή πολλαπλούς πληρωτές), επιμερισμό σε μέλη, επισύναψη φωτογραφίας απόδειξης, προαιρετική υπενθύμιση και σημείωση."
                     ),
                     t(
-                        "Log expenses by voice in your selected language using the Home Voice button, or scan receipts via Camera OCR & supported QR codes.",
-                        "Καταγράψτε έξοδα με τη φωνή σας στη γλώσσα της εφαρμογής από το κουμπί Φωνής στην Αρχική ή σκανάρετε αποδείξεις με Κάμερα OCR & QR."
+                        "Record household incomes per member and switch cleanly between the Expenses and Income lists.",
+                        "Καταχωρήστε έσοδα ανά μέλος και εναλλάξτε άμεσα τη λίστα μεταξύ Εξόδων και Εσόδων."
+                    ),
+                    t(
+                        "Log expenses by voice in your selected language using the Home Voice button, or scan receipts via Camera/Gallery OCR & supported QR codes.",
+                        "Καταγράψτε έξοδα με τη φωνή σας στη γλώσσα της εφαρμογής από το κουμπί Φωνής στην Αρχική ή σκανάρετε αποδείξεις με Κάμερα/Συλλογή (OCR) & κωδικούς QR."
                     ),
                     t(
                         "Confirm or dismiss detected bank and digital wallet payment notifications and due bill reminders right from the top banners.",
                         "Επιβεβαιώστε ή απορρίψτε αυτόματα εντοπισμένες ειδοποιήσεις τραπεζών/πορτοφολιών και πάγιων λογαριασμών από το επάνω μέρος."
                     ),
                     t(
-                        "Filter transactions by month, type (Expenses / Income / All), member, category, or free-text search.",
-                        "Φιλτράρετε τις κινήσεις ανά μήνα, τύπο (Έξοδα / Έσοδα / Όλα), μέλος, κατηγορία ή ελεύθερη αναζήτηση."
+                        "Search transactions by text, filter by member or category, or open Advanced Filters (min/max amount, custom date range, payer, and category).",
+                        "Αναζητήστε κινήσεις με κείμενο, φιλτράρετε ανά μέλος ή κατηγορία ή ανοίξτε τα Σύνθετα Φίλτρα (εύρος ποσού, εύρος ημερομηνιών, πληρωτής και κατηγορία)."
                     ),
                     t(
-                        "Tap any entry to edit it, swipe left on an expense card to delete it immediately (with a 5-second Undo banner), or swipe right to repeat the expense today.",
-                        "Πατήστε σε οποιαδήποτε εγγραφή για επεξεργασία, σύρετε αριστερά σε μια κάρτα εξόδου για άμεση διαγραφή (με 5 δευτ. Αναίρεση), ή σύρετε δεξιά για άμεση «Επανάληψη σήμερα»."
+                        "Tap any entry to edit, swipe left on an expense to delete (with 5-second Undo), swipe right to repeat today, or long-press entries for Bulk Selection (change category, export, or delete multiple items at once).",
+                        "Πατήστε σε μια εγγραφή για επεξεργασία, σύρετε αριστερά για διαγραφή (με 5 δευτ. Αναίρεση), σύρετε δεξιά για «Επανάληψη σήμερα» ή πατήστε παρατεταμένα για Μαζική Επιλογή (αλλαγή κατηγορίας, εξαγωγή ή διαγραφή πολλών κινήσεων μαζί)."
                     ),
                     t(
                         "Long-press the Finsay app icon on your home screen for instant App Shortcuts: Voice Entry, Scan Receipt, or New Expense.",
@@ -162,7 +179,7 @@ internal object GuideContentData {
             TabGuideSection(
                 id = "analytics",
                 title = t("Statistics", "Στατιστικά"),
-                subtitle = t("Charts, forecasts, budgets & settle-up", "Γραφήματα, προβλέψεις, προϋπολογισμός & εκκαθάριση"),
+                subtitle = t("Interactive charts, forecasts, budgets & settle-up", "Διαδραστικά γραφήματα, προβλέψεις, budget & εκκαθάριση"),
                 locationBadge = t("Bottom Tab 2", "2η Καρτέλα"),
                 icon = Icons.Default.PieChart,
                 accentColor = Color(0xFF0D9488),
@@ -176,16 +193,24 @@ internal object GuideContentData {
                         "Λάβετε ειδοποιήσεις προϋπολογισμού (Budget Alerts) όταν μια κατηγορία πλησιάζει ή ξεπερνά το όριο."
                     ),
                     t(
-                        "Inspect KPI totals (Income, Expenses, Balance, Savings Rate, Daily Average & Peak Spending Day) and monthly forecast vs. previous month.",
-                        "Δείτε συγκεντρωτικούς δείκτες (Έσοδα, Έξοδα, Καθαρό Υπόλοιπο, Δείκτη Αποταμίευσης, Μέσο Όρο/Ημέρα & Ημέρα αιχμής) και μηνιαία πρόβλεψη σε σύγκριση με τον προηγούμενο μήνα."
+                        "Inspect KPI totals (Income, Expenses, Net Balance, Savings Rate, Daily Average & Peak Spending Day).",
+                        "Δείτε συγκεντρωτικούς δείκτες (Έσοδα, Έξοδα, Καθαρό Υπόλοιπο, Δείκτη Αποταμίευσης, Μέσο Όρο/Ημέρα & Ημέρα αιχμής)."
                     ),
                     t(
-                        "Explore breakdowns by Income, Family vs. Children, Members/Payers, Categories, and Savings Goals — tap any item to drill down straight into matching Home transactions.",
-                        "Εξερευνήστε γραφήματα για Έσοδα, Γονείς/Παιδιά, Μέλη/Πληρωτές, Κατηγορίες και Στόχους Αποταμίευσης — πατήστε σε κάθε στοιχείο για άμεσο φιλτράρισμα στην Αρχική."
+                        "Explore the Income & Expenses Over Time bar chart and Expenses by Category pie chart—switchable by Day, Week, Month, Year, or All, synchronized with the top period and with built-in Month/Year navigation.",
+                        "Δείτε το ραβδόγραμμα Εσόδων & Εξόδων στον χρόνο και το διάγραμμα πίτας Εξόδων ανά κατηγορία—με επιλογή Ημέρας, Εβδομάδας, Μήνα, Έτους ή Όλων, συγχρονισμένα με την επάνω περίοδο και δικό τους επιλογέα μήνα/έτους."
                     ),
                     t(
-                        "Use automatic Settle-Up to see exactly who owes whom and record a settlement transfer in 1 tap.",
-                        "Χρησιμοποιήστε την Εκκαθάριση Οφειλών (Settle-Up) για να δείτε ποιος χρωστάει σε ποιον και να καταχωρήσετε εξόφληση με 1 πάτημα."
+                        "Review Month Comparison & End-of-Month Forecast comparing your pace and remaining scheduled bills against the previous month.",
+                        "Παρακολουθήστε τη Σύγκριση και Πρόβλεψη Μήνα με εκτίμηση τέλους μήνα βάσει ρυθμού εξόδων και επερχόμενων παγίων."
+                    ),
+                    t(
+                        "Explore breakdowns by Income, Family vs. Children, Members/Payers, Categories, and Savings Goals—tap any item to drill down straight into matching Home transactions.",
+                        "Εξερευνήστε αναλύσεις για Έσοδα, Γονείς/Παιδιά, Μέλη/Πληρωτές, Κατηγορίες και Στόχους Αποταμίευσης—πατήστε σε κάθε στοιχείο για άμεσο φιλτράρισμα στην Αρχική."
+                    ),
+                    t(
+                        "Use automatic Settle-Up to see exactly who owes whom and record a settlement transfer in 1 tap (settlements are automatically excluded from real spending totals).",
+                        "Χρησιμοποιήστε την Εκκαθάριση Οφειλών (Settle-Up) για να δείτε ποιος χρωστάει σε ποιον και να καταχωρήσετε εξόφληση με 1 πάτημα (οι συμψηφισμοί εξαιρούνται αυτόματα από τα πραγματικά έξοδα)."
                     ),
                     t(
                         "Export and share structured reports to Excel (CSV) and PDF.",
@@ -210,8 +235,8 @@ internal object GuideContentData {
                         "Ορίστε λέξεις-κλειδιά φωνής για κάθε μέλος ώστε να αναγνωρίζεται άμεσα στη φωνητική καταγραφή."
                     ),
                     t(
-                        "Link each member to a connected user account so their expenses automatically pre-select them as Payer.",
-                        "Συνδέστε ένα μέλος με λογαριασμό χρήστη ώστε όταν αυτός καταχωρεί έξοδα να επιλέγεται αυτόματα ως Πληρωτής."
+                        "In shared cloud books, link each member to a connected user account so their expenses automatically pre-select them as Payer.",
+                        "Στα κοινά εξοδολόγια Cloud, συνδέστε κάθε μέλος με λογαριασμό χρήστη ώστε όταν αυτός καταχωρεί έξοδα να προεπιλέγεται αυτόματα ως Πληρωτής."
                     ),
                     t(
                         "Move removed members to the Recycle Bin and restore or permanently delete them anytime.",
@@ -232,8 +257,8 @@ internal object GuideContentData {
                         "Διαχειριστείτε τόσο Κατηγορίες Εξόδων όσο και Κατηγορίες Εσόδων από τον επιλογέα στο επάνω μέρος."
                     ),
                     t(
-                        "Free edition allows up to 5 active Expense Categories — upgrade to Finsay Pro for unlimited expense categories.",
-                        "Στη δωρεάν έκδοση επιτρέπονται έως 5 ενεργές Κατηγορίες Εξόδων — με το Finsay Pro έχετε απεριόριστες κατηγορίες εξόδων."
+                        "Free edition allows up to 8 active Expense Categories and 5 Income Categories—upgrade to Finsay Pro for unlimited categories.",
+                        "Στη δωρεάν έκδοση επιτρέπονται έως 8 ενεργές Κατηγορίες Εξόδων και 5 Εσόδων—με το Finsay Pro έχετε απεριόριστες κατηγορίες."
                     ),
                     t(
                         "Customize icons, badge colors, ledger font colors, display order, and voice keywords for both expenses and incomes.",
@@ -251,27 +276,27 @@ internal object GuideContentData {
             ),
             TabGuideSection(
                 id = "households",
-                title = t("Expense Books", "Εξοδολόγια"),
-                subtitle = t("Multiple books, cloud sync, sharing & history", "Πολλαπλά βιβλία, cloud συγχρονισμός & κοινοποίηση"),
+                title = t("Expense Books & Sharing", "Εξοδολόγια & Κοινοποίηση"),
+                subtitle = t("Multiple books, cloud sync, user invites & history", "Πολλαπλά βιβλία, cloud συγχρονισμός & προσκλήσεις χρηστών"),
                 locationBadge = t("Top Bar & Menu", "Επάνω Μπάρα & Μενού"),
                 icon = Icons.Default.Book,
                 accentColor = Color(0xFF047857),
                 capabilities = listOf(
                     t(
-                        "Quickly switch your active expense book from the top bar or check real-time Cloud Sync status with manual refresh.",
-                        "Αλλάξτε ενεργό εξοδολόγιο από την επάνω μπάρα και ελέγξτε/ανανεώστε τον συγχρονισμό Cloud με ένα πάτημα."
+                        "Quickly switch your active expense book from the top bar or check real-time Cloud Sync status with manual refresh (when signed in).",
+                        "Αλλάξτε ενεργό εξοδολόγιο από την επάνω μπάρα και ελέγξτε/ανανεώστε τον συγχρονισμό Cloud με ένα πάτημα (όταν είστε συνδεδεμένοι)."
                     ),
                     t(
                         "Open the Activity History bell to see who added, updated, or deleted items in shared books.",
-                        "Ανοίξτε το Ιστορικό Δραστηριότητας (καμπανάκι) για να βλέπετε ποιος πρόσθεσε ή άλλαξε κάθε εγγραφή."
+                        "Ανοίξτε το Ιστορικό Δραστηριότητας (καμπανάκι) για να βλέπετε ποιος πρόσθεσε ή άλλαξε κάθε εγγραφή στα κοινά βιβλία."
                     ),
                     t(
-                        "Create, rename, pick a custom currency (€, $, £, CHF, etc.), clear expenses, or delete books in Manage Expense Books.",
-                        "Δημιουργήστε νέα εξοδολόγια, μετονομάστε τα, επιλέξτε νόμισμα (€, $, £, CHF κ.λπ.), καθαρίστε τα έξοδα ή διαγράψτε τα από τη «Διαχείριση εξοδολογίων»."
+                        "Create, rename, pick a custom currency (€, $, £, CHF, etc.), clear data, or delete books in Manage Expense Books.",
+                        "Δημιουργήστε νέα εξοδολόγια, μετονομάστε τα, επιλέξτε νόμισμα (€, $, £, CHF κ.λπ.), καθαρίστε δεδομένα ή διαγράψτε βιβλία από τη «Διαχείριση εξοδολογίων»."
                     ),
                     t(
-                        "Share a book with verified email accounts, manage roles (Creator, Editor, Registrar), and assign each user's default payer.",
-                        "Κοινοποιήστε εξοδολόγια σε επιβεβαιωμένους χρήστες με ρόλους (Δημιουργός, Συντάκτης, Καταχωρητής) και αντιστοίχιση προεπιλεγμένου πληρωτή."
+                        "Cloud Account Sharing: Sign in or create a free account to invite verified users (family, partners, roommates) by email, assign roles (Creator, Editor, Registrar), and link each user's default payer.",
+                        "Κοινοποίηση με Λογαριασμό Cloud: Δημιουργώντας δωρεάν λογαριασμό μπορείτε να προσκαλέσετε άλλους χρήστες (οικογένεια, σύντροφο, συγκατοίκους) μέσω email, να ορίσετε ρόλους (Δημιουργός, Συντάκτης, Καταχωρητής) και να συγχρονίζεστε σε πραγματικό χρόνο."
                     )
                 )
             ),
@@ -284,20 +309,20 @@ internal object GuideContentData {
                 accentColor = Color(0xFFD97706),
                 capabilities = listOf(
                     t(
-                        "Create bill reminders with Weekly, Biweekly, Monthly, Bimonthly, or Yearly frequency.",
-                        "Προγραμματίστε πάγιους λογαριασμούς με συχνότητα Εβδομαδιαία, Δεκαπενθήμερη, Μηνιαία, Διμηνιαία ή Ετήσια."
+                        "Create bill reminders with Once, Weekly, Biweekly, Monthly, Quarterly, or Yearly frequency.",
+                        "Προγραμματίστε πάγιους λογαριασμούς με συχνότητα Μία φορά, Εβδομαδιαία, Δεκαπενθήμερη, Μηνιαία, Τριμηνιαία ή Ετήσια."
                     ),
                     t(
-                        "Pick the exact day, month (for bimonthly/yearly), and time (hour & minute) for the alert.",
-                        "Επιλέξτε την ακριβή ημέρα, μήνα εκκίνησης (όπου χρειάζεται) και ώρα υπενθύμισης."
+                        "Pick the exact date or day, starting month (for quarterly/yearly), and time (hour & minute) for the alert.",
+                        "Επιλέξτε την ακριβή ημερομηνία ή ημέρα, τον μήνα εκκίνησης (για τριμηνιαία/ετήσια) και την ώρα υπενθύμισης."
                     ),
                     t(
-                        "Receive a reminder banner only at the exact scheduled day & time, and log the pre-filled expense in 1 tap.",
-                        "Η κάρτα υπενθύμισης εμφανίζεται ακριβώς τη μέρα και ώρα που ορίσατε, με καταχώρηση του εξόδου με 1 πάτημα."
+                        "Active scheduled bills are automatically factored into your Suggested Daily Limit and End-of-Month Forecast.",
+                        "Οι ενεργοί προγραμματισμένοι λογαριασμοί συνυπολογίζονται αυτόματα στο Προτεινόμενο Ημερήσιο Όριο και στην Πρόβλεψη Μήνα."
                     ),
                     t(
-                        "Pause, re-enable, edit, or delete reminders anytime.",
-                        "Ενεργοποιήστε, παύστε προσωρινά, επεξεργαστείτε ή διαγράψτε οποιαδήποτε υπενθύμιση."
+                        "Receive a reminder banner at the scheduled day & time, log the pre-filled expense in 1 tap, or pause, edit, and delete reminders anytime.",
+                        "Η κάρτα υπενθύμισης εμφανίζεται τη μέρα και ώρα που ορίσατε με καταχώρηση σε 1 πάτημα, ενώ μπορείτε να κάνετε παύση, επεξεργασία ή διαγραφή ανά πάσα στιγμή."
                     )
                 )
             ),
@@ -310,8 +335,8 @@ internal object GuideContentData {
                 accentColor = Color(0xFF10B981),
                 capabilities = listOf(
                     t(
-                        "Create savings goals with target amount, calendar deadline, notes, or quick-start templates.",
-                        "Δημιουργήστε στόχους με ποσό στόχου, προθεσμία από ημερολόγιο, σημείωση ή έτοιμα πρότυπα."
+                        "Create savings goals with target amount, calendar deadline, notes, or quick-start templates. Goals with a target date are also automatically reserved in your Suggested Daily Limit.",
+                        "Δημιουργήστε στόχους με ποσό στόχου, προθεσμία από ημερολόγιο, σημείωση ή έτοιμα πρότυπα. Οι στόχοι με προθεσμία δεσμεύονται αυτόματα και στο Προτεινόμενο Ημερήσιο Όριο."
                     ),
                     t(
                         "Tap Deposit to transfer money into any goal, choosing the amount, payer member, and optional note.",
@@ -329,27 +354,31 @@ internal object GuideContentData {
             ),
             TabGuideSection(
                 id = "profile_settings",
-                title = t("Profile & Settings", "Προφίλ & Ρυθμίσεις"),
-                subtitle = t("Account, theme, language, notifications & privacy", "Λογαριασμός, θέμα, γλώσσα, ειδοποιήσεις & απόρρητο"),
+                title = t("Local Mode, Profile & Settings", "Τοπική Χρήση, Προφίλ & Ρυθμίσεις"),
+                subtitle = t("Guest mode, backups, account, theme & security", "Guest mode, αντίγραφα, λογαριασμός, θέμα & ασφάλεια"),
                 locationBadge = t("Side Menu & Avatar", "Πλευρικό Μενού & Άβαταρ"),
                 icon = Icons.Default.Settings,
                 accentColor = Color(0xFF475569),
                 capabilities = listOf(
                     t(
+                        "Local (Guest) Mode & Account Switch: Use Finsay fully offline without signing up. Anytime from Settings → Sign In / Sign Up, log into an existing cloud account or register a new one—choosing whether to transfer your local data to the cloud or start fresh. Local and cloud accounts stay strictly isolated.",
+                        "Τοπική Χρήση (Guest Mode) & Μετάβαση στο Cloud: Χρησιμοποιήστε το Finsay εντελώς τοπικά χωρίς εγγραφή. Από Ρυθμίσεις → Sign In / Sign Up μπορείτε να συνδεθείτε ή να φτιάξετε λογαριασμό Cloud και να επιλέξετε αν θέλετε να μεταφερθούν τα τοπικά σας δεδομένα ή να ξεκινήσετε από την αρχή. Τα τοπικά δεδομένα δεν αναμειγνύονται ποτέ με άλλους λογαριασμούς."
+                    ),
+                    t(
+                        "Backup & Restore: Under Settings → Backup & Restore, export a complete local backup file (.json) of all your expenses, incomes, categories, members, recurring bills, and savings goals—perfect for moving to a new phone—or restore from a previous backup.",
+                        "Εξαγωγή & Επαναφορά Δεδομένων: Από Ρυθμίσεις → Εξαγωγή & Επαναφορά Δεδομένων, αποθηκεύστε πλήρες αντίγραφο ασφαλείας (.json) με όλα τα έξοδα, έσοδα, κατηγορίες, μέλη, πάγια και στόχους (ιδανικό αν αλλάξετε συσκευή) ή επαναφέρετε από παλαιότερο αρχείο."
+                    ),
+                    t(
                         "Profile: Update personal details and avatar photo, review account stats, manage Pro access, sign out, or delete your account.",
                         "Προφίλ: Ενημερώστε τα προσωπικά στοιχεία και τη φωτογραφία σας, δείτε στατιστικά, διαχειριστείτε την έκδοση Pro, αποσυνδεθείτε ή διαγράψτε τον λογαριασμό."
                     ),
                     t(
-                        "Settings: Switch Light / Dark / System theme, choose from 10 supported languages, enable optional App Lock (Biometrics / 4-digit PIN), and toggle Quick Launch Chooser.",
-                        "Ρυθμίσεις: Επιλέξτε Θέμα (Ανοιχτό / Σκούρο / Συστήματος), επιλέξτε ανάμεσα σε 10 υποστηριζόμενες γλώσσες, προαιρετικό Κλείδωμα Εφαρμογής (Βιομετρικά / 4-ψήφιο PIN) και γρήγορο μενού εκκίνησης."
+                        "Settings & Security: Switch Light / Dark / System theme, choose from 10 supported languages, enable optional App Lock (Biometrics / 4-digit PIN), and toggle Quick Launch Chooser.",
+                        "Ρυθμίσεις & Ασφάλεια: Επιλέξτε Θέμα (Ανοιχτό / Σκούρο / Συστήματος), 10 υποστηριζόμενες γλώσσες, προαιρετικό Κλείδωμα Εφαρμογής (Βιομετρικά / 4-ψήφιο PIN) και γρήγορο μενού εκκίνησης."
                     ),
                     t(
-                        "Notifications: Configure Evening Daily Reminder time and enable Bank & Wallet Push Auto-Catcher (which remembers your category corrections per merchant).",
-                        "Ειδοποιήσεις: Ορίστε ώρα βραδινής υπενθύμισης και ενεργοποιήστε τον Αυτόματο Εντοπισμό Τραπεζικών Συναλλαγών (με έξυπνη μνήμη κατηγορίας ανά έμπορο)."
-                    ),
-                    t(
-                        "Widgets & Legal: Pin a Quick-Add Home Screen shortcut/tile and review Terms of Service & Privacy Policy.",
-                        "Συντομεύσεις & Όροι: Προσθέστε γρήγορο πλακίδιο (Widget) στην αρχική οθόνη και διαβάστε τους Όρους Χρήσης & την Πολιτική Απορρήτου."
+                        "Notifications, Widgets & Support: Configure Evening Daily Reminder, enable optional Bank & Wallet Auto-Catcher (with per-merchant category memory), pin a Home Screen Quick-Add Widget/Tile, contact Support, and review Terms & Privacy Policy.",
+                        "Ειδοποιήσεις, Widgets & Υποστήριξη: Ρυθμίστε βραδινή υπενθύμιση, ενεργοποιήστε τον Αυτόματο Εντοπισμό Τραπεζών (με μνήμη κατηγορίας ανά έμπορο), προσθέστε Widget στην αρχική οθόνη, επικοινωνήστε με την Υποστήριξη και διαβάστε Όρους & Απόρρητο."
                     )
                 )
             ),
@@ -362,36 +391,36 @@ internal object GuideContentData {
                 accentColor = Color(0xFFD97706),
                 capabilities = listOf(
                     t(
-                        "What is Finsay Pro? The upgraded edition of Finsay that removes Free limits and unlocks all smart automation and reporting tools.",
-                        "Τι είναι το Finsay Pro; Είναι η αναβαθμισμένη έκδοση του Finsay που καταργεί τα όρια της δωρεάν έκδοσης και ξεκλειδώνει όλους τους έξυπνους αυτοματισμούς."
+                        "What is Finsay Pro? The upgraded edition of Finsay that removes Free limits and unlocks all smart automation and reporting tools—available for both Cloud accounts and Local (Guest) users via Google Play.",
+                        "Τι είναι το Finsay Pro; Είναι η αναβαθμισμένη έκδοση του Finsay που καταργεί τα όρια της δωρεάν έκδοσης και ξεκλειδώνει όλους τους έξυπνους αυτοματισμούς—διαθέσιμο τόσο για χρήστες Cloud όσο και για τοπικούς (Guest) χρήστες μέσω Google Play."
                     ),
                     t(
                         "Plans & Pricing: Monthly 2.99€/month • Yearly 29€/year (Popular — save over 19%) • Lifetime 49€ (one-time payment, forever).",
                         "Κόστος & Πακέτα: Μηνιαία 2,99€/μήνα • Ετήσια 29€/έτος (Δημοφιλές — εξοικονόμηση άνω του 19%) • Lifetime 49€ (εφάπαξ πληρωμή για πάντα)."
                     ),
                     t(
-                        "Unlimited Expense Categories (Free edition includes up to 5 active expense categories).",
-                        "Απεριόριστες Κατηγορίες Εξόδων (η δωρεάν έκδοση επιτρέπει έως 5 κατηγορίες εξόδων)."
+                        "Unlimited Expense & Income Categories (Free edition includes up to 8 active expense categories and 5 income categories).",
+                        "Απεριόριστες Κατηγορίες Εξόδων & Εσόδων (η δωρεάν έκδοση επιτρέπει έως 8 κατηγορίες εξόδων και 5 εσόδων)."
                     ),
                     t(
-                        "Unlimited Voice Entries (Free edition includes 15 voice entries per month).",
-                        "Απεριόριστη Φωνητική Καταχώρηση (η δωρεάν έκδοση περιλαμβάνει 15 φωνητικές καταχωρήσεις τον μήνα)."
-                    ),
-                    t(
-                        "Receipt Scanner with Camera & Gallery OCR and supported fiscal QR recognition.",
-                        "Σάρωση Αποδείξεων με Κάμερα, Συλλογή (OCR) & αναγνώριση φορολογικών QR."
+                        "Unlimited Receipt Scanner with Camera & Gallery OCR and supported fiscal QR recognition (Free edition includes 10 scans per month; Voice Input is unlimited on Free).",
+                        "Απεριόριστη Σάρωση Αποδείξεων με Κάμερα, Συλλογή (OCR) & φορολογικά QR (η δωρεάν έκδοση περιλαμβάνει 10 σαρώσεις τον μήνα· η Φωνητική Καταχώρηση είναι απεριόριστη και στο δωρεάν πλάνο)."
                     ),
                     t(
                         "Automatic Bank & Wallet Notification Catcher for expenses and incomes worldwide.",
                         "Αυτόματος Αναγνώστης Τραπεζικών Ειδοποιήσεων (παγκόσμιες τράπεζες & ψηφιακά πορτοφόλια) για έξοδα και έσοδα."
                     ),
                     t(
-                        "Multiple independent Expense Books (Households) with custom currencies and sharing.",
-                        "Πολλαπλά ανεξάρτητα Εξοδολόγια με επιλογή νομίσματος και κοινοποίηση σε μέλη."
+                        "Multiple independent Expense Books with custom currencies & Unlimited Members (Free: 1 book & up to 4 members).",
+                        "Πολλαπλά ανεξάρτητα Εξοδολόγια με επιλογή νομίσματος & Απεριόριστα Μέλη (δωρεάν: 1 βιβλίο & έως 4 μέλη)."
                     ),
                     t(
-                        "Unlimited Savings Goals (Free: 1) and Unlimited Bill Reminders / Standing Orders (Free: 2).",
-                        "Απεριόριστοι Στόχοι Αποταμίευσης (δωρεάν: 1) & Απεριόριστες Υπενθυμίσεις / Πάγιες Εντολές (δωρεάν: 2)."
+                        "Unlimited Savings Goals (Free: 2 active) and Unlimited Bill Reminders / Standing Orders (Free: 3 active).",
+                        "Απεριόριστοι Στόχοι Αποταμίευσης (δωρεάν: 2 ενεργοί) & Απεριόριστες Υπενθυμίσεις / Πάγιες Εντολές (δωρεάν: 3 ενεργές)."
+                    ),
+                    t(
+                        "Proportional Expense Split (e.g. 60%-40% or 50%-50%-0%-0%) for all months or specific months, plus 1 Pro for the whole household (share your Pro with all members of one household).",
+                        "Αναλογικός Επιμερισμός Εξόδων (π.χ. 60%-40% ή 50%-50%-0%-0%) για όλους τους μήνες ή συγκεκριμένους μήνες, και 1 Pro για όλο το Σπίτι (μοιραστείτε το Pro με όλα τα μέλη ενός εξοδολογίου)."
                     ),
                     t(
                         "Export detailed financial reports to PDF and Excel (CSV).",
@@ -406,10 +435,66 @@ internal object GuideContentData {
         fun t(en: String, el: String) = Localization.tr(lang, en, el)
         return listOf(
             SmartFeatureItem(
+                id = "daily_limit",
+                title = t("Suggested Daily Limit", "Προτεινόμενο Ημερήσιο Όριο"),
+                summary = t(
+                    "Displayed right inside the Home green card, it automatically calculates how much you can comfortably spend today based on your real income and expense history—no manual setup required.",
+                    "Εμφανίζεται μέσα στο πράσινο πλαίσιο της Αρχικής και υπολογίζει αυτόματα πόσα μπορείτε να ξοδέψετε σήμερα με ασφάλεια, βάσει του πραγματικού ιστορικού εσόδων και εξόδων σας—χωρίς καμία ρύθμιση."
+                ),
+                highlights = listOf(
+                    t(
+                        "Auto-detects your typical payday cycle (e.g. paid on the 11th → cycle runs 11th to 10th), anticipates regular household salaries with a built-in safety cutoff, and falls back to previous period surplus or monthly budgets when needed.",
+                        "Αναγνωρίζει αυτόματα τον κύκλο μισθοδοσίας σας (π.χ. πληρωμή στις 11 → κύκλος 11 έως 10), προβλέπει τακτικά έσοδα με δικλείδα ασφαλείας και αξιοποιεί τυχόν υπόλοιπο προηγούμενης περιόδου ή τον μηνιαίο προϋπολογισμό."
+                    ),
+                    t(
+                        "Automatically sets aside upcoming official recurring bills, regular monthly bills detected from your history (like rent or utilities), and deadline-based savings goals.",
+                        "Κρατάει αυτόματα στην άκρη επερχόμενα πάγια, τακτικούς λογαριασμούς που εντοπίζει από το ιστορικό σας (π.χ. ενοίκιο, ρεύμα) και στόχους αποταμίευσης με προθεσμία."
+                    ),
+                    t(
+                        "Subtracts today's everyday spending 1-to-1 while ensuring paying a fixed bill or making a savings goal deposit today never wipes out your daily limit.",
+                        "Αφαιρεί άμεσα 1-προς-1 τα σημερινά καθημερινά έξοδα, ενώ πάγια ή καταθέσεις σε στόχους που γίνονται σήμερα δεν μηδενίζουν το ημερήσιο όριό σας."
+                    )
+                ),
+                tipText = t(
+                    "Tap the small \"?\" button next to the amount on Home anytime to see the exact live breakdown.",
+                    "Πατήστε το μικρό κουμπί «?» δίπλα στο ποσό στην Αρχική για να βλέπετε πάντα την αναλυτική εξήγηση."
+                ),
+                icon = Icons.AutoMirrored.Filled.TrendingUp,
+                accentColor = Color(0xFF059669)
+            ),
+            SmartFeatureItem(
+                id = "local_guest_backup",
+                title = t("Local Mode, Cloud Upgrade & Backups", "Τοπική Χρήση, Cloud & Αντίγραφα"),
+                summary = t(
+                    "Use Finsay completely offline on your phone without an account, keep portable backup files, or upgrade to a cloud account anytime to sync across devices and share books with others.",
+                    "Χρησιμοποιήστε το Finsay εντελώς τοπικά στο κινητό χωρίς εγγραφή, κρατήστε φορητά αντίγραφα ασφαλείας ή δημιουργήστε λογαριασμό Cloud όποτε θέλετε για συγχρονισμό και κοινά εξοδολόγια."
+                ),
+                highlights = listOf(
+                    t(
+                        "Guest / Local Mode: Tap \"Continue locally\" on the sign-in screen to use the app offline on your device. Local users can also unlock Finsay Pro via Google Play.",
+                        "Τοπική Χρήση (Guest Mode): Ξεκινήστε κατευθείαν τοπικά από την οθόνη σύνδεσης χωρίς λογαριασμό. Οι τοπικοί χρήστες μπορούν επίσης να αποκτήσουν Finsay Pro μέσω Google Play."
+                    ),
+                    t(
+                        "Export & Restore Backups: Save all data to a single .json backup file from Settings → Backup & Restore and import it on a new phone anytime.",
+                        "Εξαγωγή & Επαναφορά Δεδομένων: Αποθηκεύστε όλα τα δεδομένα σε ένα αρχείο αντιγράφου (.json) από Ρυθμίσεις → Εξαγωγή & Επαναφορά και μεταφέρετέ τα εύκολα σε νέα συσκευή."
+                    ),
+                    t(
+                        "Safe Cloud Transition: Creating a new cloud account lets you choose whether to transfer all local data to the cloud or start fresh—and signing into another account keeps local and cloud data strictly separate.",
+                        "Ασφαλής Μετάβαση στο Cloud: Όταν κάνετε εγγραφή σε νέο λογαριασμό, επιλέγετε αν θα μεταφερθούν τα τοπικά σας δεδομένα στο Cloud ή αν θα ξεκινήσετε από την αρχή—ενώ τα δεδομένα διαφορετικών λογαριασμών δεν αναμειγνύονται ποτέ."
+                    )
+                ),
+                tipText = t(
+                    "Create a free cloud account anytime from Settings → Sign In / Sign Up to invite family or roommates.",
+                    "Δημιουργήστε δωρεάν λογαριασμό όποτε θέλετε από Ρυθμίσεις → Sign In / Sign Up για να προσκαλέσετε μέλη."
+                ),
+                icon = Icons.Default.Backup,
+                accentColor = Color(0xFF0D9488)
+            ),
+            SmartFeatureItem(
                 id = "voice",
                 title = t("Voice Entry", "Φωνητική Καταχώρηση"),
                 summary = t(
-                    "Speak naturally in your app language to log an expense in seconds — amount, category, payer, and split members are parsed automatically before you confirm.",
+                    "Speak naturally in your app language to log an expense in seconds—amount, category, payer, and split members are parsed automatically before you confirm.",
                     "Πείτε το έξοδο με φυσικό λόγο στη γλώσσα σας και η εφαρμογή αναγνωρίζει αυτόματα ποσό, κατηγορία, πληρωτή και μέλη σε λίγα δευτερόλεπτα."
                 ),
                 highlights = listOf(
@@ -433,8 +518,8 @@ internal object GuideContentData {
                 id = "receipt",
                 title = t("Receipt & QR Scanner", "Σάρωση Αποδείξεων & QR"),
                 summary = t(
-                    "Point your camera at a printed receipt or supported fiscal QR code to auto-fill total amount, merchant name, and date.",
-                    "Σαρώστε έντυπες αποδείξεις με την κάμερα ή υποστηριζόμενο κωδικό QR για άμεση συμπλήρωση καταστήματος, ποσού και ημερομηνίας."
+                    "Point your camera at a printed receipt or supported fiscal QR code—or pick a receipt photo from your gallery—to auto-fill total amount, merchant name, and date.",
+                    "Σαρώστε έντυπες αποδείξεις με την κάμερα ή επιλέξτε φωτογραφία από τη συλλογή σας (ή υποστηριζόμενο QR) για άμεση συμπλήρωση καταστήματος, ποσού και ημερομηνίας."
                 ),
                 highlights = listOf(
                     t(
@@ -463,8 +548,8 @@ internal object GuideContentData {
                         "Ξεχωρίζει αυτόματα τα Έξοδα από τα Έσοδα (πιστώσεις/καταθέσεις) και αγνοεί προσφορές, διαφημίσεις και κωδικούς OTP."
                     ),
                     t(
-                        "Scoped strictly to the active expense book — nothing is saved silently until you confirm.",
-                        "Τίποτα δεν αποθηκεύεται χωρίς την έγκρισή σας — επιλέγετε Καταχώρηση ή Αγνόηση."
+                        "Scoped strictly to the active expense book—nothing is saved silently until you confirm.",
+                        "Τίποτα δεν αποθηκεύεται χωρίς την έγκρισή σας—επιλέγετε Καταχώρηση ή Αγνόηση."
                     )
                 ),
                 tipText = t(
@@ -478,8 +563,8 @@ internal object GuideContentData {
                 id = "goals_sync",
                 title = t("Goals & Cashflow Sync", "Στόχοι & Συγχρονισμός"),
                 summary = t(
-                    "Money put aside for your goals is part of your real cashflow — never isolated from your budget.",
-                    "Τα χρήματα που αποταμιεύετε στους στόχους αποτυπώνονται άμεσα στις κινήσεις και στα οικονομικά σας στατιστικά."
+                    "Money put aside for your goals is part of your real cashflow—never isolated from your budget or daily limit.",
+                    "Τα χρήματα που αποταμιεύετε στους στόχους αποτυπώνονται άμεσα στις κινήσεις, στα στατιστικά και στο ημερήσιο όριό σας."
                 ),
                 highlights = listOf(
                     t(
@@ -502,8 +587,8 @@ internal object GuideContentData {
                 id = "roles_settle",
                 title = t("Shared Books & Settle-Up", "Κοινά Βιβλία & Εκκαθάριση"),
                 summary = t(
-                    "Collaborate in real time with family, partners, or roommates with role-based permissions and fair debt settlement.",
-                    "Συνεργαστείτε σε πραγματικό χρόνο με οικογένεια ή συγκατοίκους, με σαφή δικαιώματα και αυτόματο υπολογισμό οφειλών."
+                    "With a cloud account, invite family, partners, or roommates to collaborate in real time with role-based permissions, Activity History, and fair debt settlement.",
+                    "Με λογαριασμό Cloud, προσκαλέστε οικογένεια, σύντροφο ή συγκατοίκους για συνεργασία σε πραγματικό χρόνο, Ιστορικό Δραστηριότητας, σαφή δικαιώματα και αυτόματο υπολογισμό οφειλών."
                 ),
                 highlights = listOf(
                     t(
@@ -521,23 +606,23 @@ internal object GuideContentData {
             ),
             SmartFeatureItem(
                 id = "export_cloud",
-                title = t("Cloud Sync & Reports", "Cloud & Αναφορές"),
+                title = t("Cloud Sync, Bulk Tools & Reports", "Cloud, Μαζικές Ενέργειες & Αναφορές"),
                 summary = t(
-                    "Your books stay backed up in the cloud across devices with full accountability and safe editing.",
-                    "Τα δεδομένα σας συγχρονίζονται με ασφάλεια στο cloud με πλήρη έλεγχο αλλαγών και εύκολη εξαγωγή."
+                    "Your books stay synchronized across devices with fast bulk editing, undo protection, and clean financial exports.",
+                    "Τα δεδομένα σας συγχρονίζονται με ασφάλεια μεταξύ συσκευών, με γρήγορη μαζική επεξεργασία, αναίρεση διαγραφών και αναλυτικές εξαγωγές."
                 ),
                 highlights = listOf(
                     t(
-                        "Live Firestore synchronization with instant manual refresh from the top bar.",
-                        "Ζωντανός συγχρονισμός μεταξύ συσκευών και χειροκίνητη ανανέωση από το επάνω σύμβολο cloud."
+                        "Live Firestore synchronization with instant manual refresh from the top bar when signed in.",
+                        "Ζωντανός συγχρονισμός μεταξύ συσκευών και χειροκίνητη ανανέωση από το επάνω σύμβολο cloud όταν είστε συνδεδεμένοι."
                     ),
                     t(
-                        "5-second Undo banner after deleting any expense or income.",
-                        "Μπάρα Αναίρεσης (5 δευτ.) μετά από διαγραφή εξόδου ή εσόδου για προστασία από λάθη."
+                        "Long-press entries on Home for Bulk Selection (change category, export, or delete multiple items) plus a 5-second Undo banner after any single deletion.",
+                        "Παρατεταμένο πάτημα στην Αρχική για Μαζική Επιλογή (αλλαγή κατηγορίας, εξαγωγή ή διαγραφή πολλών κινήσεων) και μπάρα Αναίρεσης (5 δευτ.) μετά από διαγραφή."
                     ),
                     t(
-                        "Export clean Excel (CSV) and PDF summaries directly from Statistics.",
-                        "Εξαγωγή αναλυτικών αναφορών σε Excel (CSV) και PDF μέσα από τα Στατιστικά."
+                        "Export clean Excel (CSV) and PDF summaries directly from Statistics or Bulk Selection.",
+                        "Εξαγωγή αναλυτικών αναφορών σε Excel (CSV) και PDF μέσα από τα Στατιστικά ή τη Μαζική Επιλογή."
                     )
                 ),
                 tipText = null,

@@ -49,6 +49,8 @@ object GreekVoiceParser {
             .replace('ϋ', 'υ')
             .replace('ώ', 'ω')
             .replace("€", " ευρω ")
+            .replace("$", " dollar ")
+            .replace("£", " pound ")
         // Normalize time-like speech transcription (e.g. "5:30" -> "5.30")
         res = res.replace(Regex("(\\d+):(\\d{2})"), "$1.$2")
         // Normalize comma/dot decimals with surrounding digits (e.g. "4,30" or "4 , 30" or "4.30" -> "4.30")
@@ -59,8 +61,8 @@ object GreekVoiceParser {
     }
 
     /**
-     * Requirement 8: Extract Greek date expressions like "3 Οκτωβρίου", "στις 3 Οκτωβρίου",
-     * "3 του Οκτώβρη", "χθες", "προχθές", etc.
+     * Requirement 8: Extract multilingual date expressions like "3 Οκτωβρίου", "στις 3 Οκτωβρίου",
+     * "3 του Οκτώβρη", "29 Νοεμβρίου", "November 29", "χθες", "yesterday", "προχθές", etc.
      * Returns the timestamp (in millis) and the cleaned prompt with date expressions removed.
      */
     data class DateExtractionResult(
@@ -68,122 +70,12 @@ object GreekVoiceParser {
         val cleanedNorm: String
     )
 
-    fun extractDate(norm: String): DateExtractionResult {
-        val nowCal = Calendar.getInstance()
-        val currentYear = nowCal.get(Calendar.YEAR)
-
-        // 1. Relative dates: "σημερα", "χθες", "χτες", "προχθες", "προχτες"
-        if (containsWord(norm, "προχθες") || containsWord(norm, "προχτες")) {
-            val cal = Calendar.getInstance()
-            cal.add(Calendar.DAY_OF_YEAR, -2)
-            cal.set(Calendar.HOUR_OF_DAY, 12)
-            cal.set(Calendar.MINUTE, 0)
-            cal.set(Calendar.SECOND, 0)
-            cal.set(Calendar.MILLISECOND, 0)
-            val cleaned = norm.replace(Regex("(?:\\bπροχθες\\b|\\bπροχτες\\b)"), " ").trim()
-            return DateExtractionResult(cal.timeInMillis, cleaned)
-        }
-
-        if (containsWord(norm, "χθες") || containsWord(norm, "χτες")) {
-            val cal = Calendar.getInstance()
-            cal.add(Calendar.DAY_OF_YEAR, -1)
-            cal.set(Calendar.HOUR_OF_DAY, 12)
-            cal.set(Calendar.MINUTE, 0)
-            cal.set(Calendar.SECOND, 0)
-            cal.set(Calendar.MILLISECOND, 0)
-            val cleaned = norm.replace(Regex("(?:\\bχθες\\b|\\bχτες\\b)"), " ").trim()
-            return DateExtractionResult(cal.timeInMillis, cleaned)
-        }
-
-        if (containsWord(norm, "σημερα")) {
-            val cleaned = norm.replace(Regex("\\bσημερα\\b"), " ").trim()
-            return DateExtractionResult(System.currentTimeMillis(), cleaned)
-        }
-
-        // Relative days ago: "πριν 2 μερες", "πριν 3 ημερες"
-        val daysAgoRegex = Regex("πριν\\s*(\\d+)\\s*(?:μερες|ημερες)")
-        val daysAgoMatch = daysAgoRegex.find(norm)
-        if (daysAgoMatch != null) {
-            val days = daysAgoMatch.groupValues[1].toIntOrNull() ?: 1
-            val cal = Calendar.getInstance()
-            cal.add(Calendar.DAY_OF_YEAR, -days)
-            cal.set(Calendar.HOUR_OF_DAY, 12)
-            cal.set(Calendar.MINUTE, 0)
-            val cleaned = norm.replace(daysAgoMatch.value, " ").trim()
-            return DateExtractionResult(cal.timeInMillis, cleaned)
-        }
-
-        // 2. Specific day + month
-        // Greek Month names mapping (1..12)
-        val monthMap = listOf(
-            1 to listOf("ιανουαριου", "ιανουαριος", "γεναρη", "γεναρης"),
-            2 to listOf("φεβρουαριου", "φεβρουαριος", "φλεβαρη", "φλεβαρης"),
-            3 to listOf("μαρτιου", "μαρτιος", "μαρτη", "μαρτης"),
-            4 to listOf("απριλιου", "απριλιος", "απριλη", "απριλης"),
-            5 to listOf("μαιου", "μαιος", "μαη", "μαης"),
-            6 to listOf("ιουνιου", "ιουνιος", "ιουνη", "ιουνης"),
-            7 to listOf("ιουλιου", "ιουλιος", "ιουλη", "ιουλης"),
-            8 to listOf("αυγουστου", "αυγουστος"),
-            9 to listOf("σεπτεμβριου", "σεπτεμβριος", "σεπτεμβρη", "σεπτεμβρης"),
-            10 to listOf("οκτωβριου", "οκτωβριος", "οκτωβρη", "οκτωβρης"),
-            11 to listOf("νοεμβριου", "νοεμβριος", "νοεμβρη", "νοεμβρης"),
-            12 to listOf("δεκεμβριου", "δεκεμβριος", "δεκεμβρη", "δεκεμβρης")
-        )
-
-        // Day numbers in Greek words
-        val wordDays = mapOf(
-            "πρωτη" to 1, "μια" to 1, "δυο" to 2, "τρεις" to 3, "τρια" to 3,
-            "τεσσερις" to 4, "τεσσερα" to 4, "πεντε" to 5, "εξι" to 6,
-            "επτα" to 7, "εφτα" to 7, "οκτω" to 8, "οχτω" to 8, "εννια" to 9,
-            "δεκα" to 10, "εντεκα" to 11, "δωδεκα" to 12, "δεκαπεντε" to 15,
-            "εικοσι" to 20, "εικοσιπεντε" to 25
-        )
-
-        for ((monthNum, monthNames) in monthMap) {
-            for (monthName in monthNames) {
-                // Check pattern: [στις ] [day] [του/ης ] [monthName]
-                val pattern = Regex("(?:στις\\s+)?(?:την\\s+)?(\\d{1,2}|${wordDays.keys.joinToString("|")})\\s*(?:η|ου|ης)?\\s*(?:του\\s+)?(?:του\\s+μηνος\\s+)?$monthName")
-                val match = pattern.find(norm)
-                if (match != null) {
-                    val dayStr = match.groupValues[1]
-                    val day = dayStr.toIntOrNull() ?: wordDays[dayStr] ?: 1
-
-                    val cal = Calendar.getInstance()
-                    cal.set(Calendar.YEAR, currentYear)
-                    cal.set(Calendar.MONTH, monthNum - 1)
-                    cal.set(Calendar.DAY_OF_MONTH, day.coerceIn(1, 31))
-                    cal.set(Calendar.HOUR_OF_DAY, 12)
-                    cal.set(Calendar.MINUTE, 0)
-                    cal.set(Calendar.SECOND, 0)
-                    cal.set(Calendar.MILLISECOND, 0)
-
-                    val cleaned = norm.replace(match.value, " ").trim()
-                    return DateExtractionResult(cal.timeInMillis, cleaned)
-                }
-            }
-        }
-
-        // Numeric date format: "3/10", "03/10", "3-10"
-        val numericDatePattern = Regex("(?:στις\\s+)?(\\d{1,2})[/-](\\d{1,2})")
-        val numMatch = numericDatePattern.find(norm)
-        if (numMatch != null) {
-            val d = numMatch.groupValues[1].toIntOrNull() ?: 1
-            val m = numMatch.groupValues[2].toIntOrNull() ?: 1
-            if (m in 1..12 && d in 1..31) {
-                val cal = Calendar.getInstance()
-                cal.set(Calendar.YEAR, currentYear)
-                cal.set(Calendar.MONTH, m - 1)
-                cal.set(Calendar.DAY_OF_MONTH, d)
-                cal.set(Calendar.HOUR_OF_DAY, 12)
-                cal.set(Calendar.MINUTE, 0)
-                cal.set(Calendar.SECOND, 0)
-                cal.set(Calendar.MILLISECOND, 0)
-                val cleaned = norm.replace(numMatch.value, " ").trim()
-                return DateExtractionResult(cal.timeInMillis, cleaned)
-            }
-        }
-
-        return DateExtractionResult(System.currentTimeMillis(), norm)
+    fun extractDate(
+        norm: String,
+        nowMillis: Long = System.currentTimeMillis()
+    ): DateExtractionResult {
+        val extracted = VoiceDateExtractor.extract(norm, nowMillis)
+        return DateExtractionResult(extracted.timestamp, extracted.cleanedOriginal)
     }
 
     /**
@@ -545,13 +437,16 @@ object GreekVoiceParser {
         val tokens = mutableListOf<ParsedToken>()
         for (w in words) {
             when {
-                w == "ευρω" || w == "ευρα" -> {
+                w == "ευρω" || w == "ευρα" || w == "euro" || w == "euros" || w == "eur" ||
+                    w == "dollar" || w == "dollars" || w == "usd" ||
+                    w == "pound" || w == "pounds" || w == "gbp" ||
+                    w == "pln" || w == "zloty" || w == "lei" || w == "ron" || w == "chf" -> {
                     tokens.add(ParsedToken(TokenType.CURRENCY, original = w))
                 }
-                w == "λεπτα" || w == "λεπτο" -> {
+                w == "λεπτα" || w == "λεπτο" || w == "cent" || w == "cents" || w == "pence" -> {
                     tokens.add(ParsedToken(TokenType.CENTS_UNIT, original = w))
                 }
-                w == "και" || w == "κι" -> {
+                w == "και" || w == "κι" || w == "and" -> {
                     tokens.add(ParsedToken(TokenType.AND, original = w))
                 }
                 GREEK_WORDS_MAP.containsKey(w) -> {
@@ -822,21 +717,46 @@ object GreekVoiceParser {
         return list.distinct().filter { it.length >= 2 }
     }
 
+    fun parseMultiple(
+        prompt: String,
+        categories: List<ExpenseCategory>,
+        allMembers: List<FamilyMember>,
+        preferredDefaultPayer: FamilyMember? = null,
+        preferredDefaultPayers: List<FamilyMember> = listOfNotNull(preferredDefaultPayer),
+        lang: Localization.Language = Localization.Language.GREEK,
+        nowMillis: Long = System.currentTimeMillis()
+    ): List<ParsedVoiceExpense> {
+        return VoiceMultiExpenseParser.parseMultiple(
+            prompt = prompt,
+            categories = categories,
+            allMembers = allMembers,
+            preferredDefaultPayer = preferredDefaultPayer,
+            preferredDefaultPayers = preferredDefaultPayers,
+            lang = lang,
+            nowMillis = nowMillis
+        )
+    }
+
     fun parse(
         prompt: String,
         categories: List<ExpenseCategory>,
         allMembers: List<FamilyMember>,
         preferredDefaultPayer: FamilyMember? = null,
         preferredDefaultPayers: List<FamilyMember> = listOfNotNull(preferredDefaultPayer),
-        lang: Localization.Language = Localization.Language.GREEK
+        lang: Localization.Language = Localization.Language.GREEK,
+        nowMillis: Long = System.currentTimeMillis()
     ): ParsedVoiceExpense {
-        val norm = normalizeGreek(prompt)
-
-        // 1. Date Extraction (e.g. "3 Οκτωβρίου", "χθες", etc.)
-        val (detectedTimestamp, cleanedNorm) = extractDate(norm)
+        // 1. Date Extraction FIRST on raw prompt so day numbers (e.g. "29 Νοεμβρίου") are never
+        // confused with amounts AND are completely removed from both normalized text & title.
+        val dateExtraction = VoiceDateExtractor.extract(prompt, nowMillis)
+        val detectedTimestamp = dateExtraction.timestamp
+        val cleanedOriginalPrompt = dateExtraction.cleanedOriginal
+        val consumedDateTokens = dateExtraction.consumedTokens
+        val cleanedNorm = normalizeGreek(cleanedOriginalPrompt)
 
         // 2. Amount Extraction (supports numbers from 0.01 to 1,000,000+)
-        val amountDetailed = extractAmountDetailed(cleanedNorm) ?: extractAmountDetailed(norm)
+        val amountDetailed = extractAmountDetailed(cleanedNorm)
+            ?: if (!dateExtraction.hasExplicitDate) extractAmountDetailed(normalizeGreek(prompt)) else null
         val amount = amountDetailed?.amount ?: 10.0
         val consumedAmountWords = amountDetailed?.consumedWords ?: emptySet()
 
@@ -850,14 +770,15 @@ object GreekVoiceParser {
         )
         val (splitType, matchedMembers, memberDisplay) = beneficiaryInfo
 
-        // 4. Category & Title/Description Extraction
+        // 4. Category & Title/Description Extraction (using date-stripped original prompt)
         val (category, title) = extractCategoryAndTitleDetailed(
             norm = cleanedNorm,
-            originalPrompt = prompt,
+            originalPrompt = cleanedOriginalPrompt,
             categories = categories,
             allMembers = allMembers,
             consumedAmountWords = consumedAmountWords,
-            consumedMemberWords = consumedMemberWords
+            consumedMemberWords = consumedMemberWords,
+            consumedDateTokens = consumedDateTokens
         )
 
         val splitPerPerson = if (matchedMembers.isNotEmpty()) {
@@ -1020,12 +941,19 @@ object GreekVoiceParser {
         )
 
         val payerMatch = payerTriggerRegex.find(cleanedNorm)
-        val benMatch = beneficiaryTriggerRegex.find(cleanedNorm)
+        val allBenMatches = beneficiaryTriggerRegex.findAll(cleanedNorm).toList()
+        val benMatch = if (allBenMatches.size >= 2 && payerMatch == null) {
+            allBenMatches.last()
+        } else {
+            allBenMatches.firstOrNull()
+        }
 
         if (payerMatch != null || benMatch != null) {
             // Consume matched trigger words
             payerMatch?.value?.split(Regex("[^\\p{L}\\p{Nd}]+"))?.filter { it.isNotBlank() }?.forEach { consumedWords.add(it) }
-            benMatch?.value?.split(Regex("[^\\p{L}\\p{Nd}]+"))?.filter { it.isNotBlank() }?.forEach { consumedWords.add(it) }
+            allBenMatches.forEach { bm ->
+                bm.value.split(Regex("[^\\p{L}\\p{Nd}]+")).filter { it.isNotBlank() }.forEach { consumedWords.add(it) }
+            }
             consumedWords.addAll(
                 listOf(
                     "πληρωθηκε", "απο", "πληρωσε", "πληρωσαν", "paid", "by", "για", "αφορα", "αφορουν",
@@ -1084,8 +1012,18 @@ object GreekVoiceParser {
                 consumedWords.addAll(bMatch.matchedWords)
                 beneficiaryResult = resolveBeneficiaryDisplay(bMatch, allMembers, lang)
 
-                // Payer extracted from before beneficiary trigger
-                val beforePart = cleanedNorm.substring(0, benMatch.range.first).trim()
+                // Payer extracted from before beneficiary trigger.
+                // When multiple "για" clauses exist (e.g. "δώρο γενεθλίων για την Μαρία Γιώργος για Μαρία"),
+                // skip the descriptive recipient immediately following the earlier "για" so only the
+                // payer right before the final "για" (e.g. Γιώργος) is captured as payer.
+                val beforePart = if (allBenMatches.size >= 2) {
+                    val prevBen = allBenMatches[allBenMatches.size - 2]
+                    val between = cleanedNorm.substring(prevBen.range.last + 1, benMatch.range.first).trim()
+                    stripLeadingDescriptiveRecipient(between, allMembers)
+                        .ifBlank { cleanedNorm.substring(0, prevBen.range.first).trim() }
+                } else {
+                    cleanedNorm.substring(0, benMatch.range.first).trim()
+                }
                 val pMatch = findMembersInSegment(beforePart, allMembers)
                 matchedPayers.addAll(pMatch.members)
                 consumedWords.addAll(pMatch.matchedWords)
@@ -1193,13 +1131,31 @@ object GreekVoiceParser {
         }
     }
 
+    private fun stripLeadingDescriptiveRecipient(
+        betweenText: String,
+        allMembers: List<FamilyMember>
+    ): String {
+        val tokens = betweenText.split(Regex("\\s+")).filter { it.isNotBlank() }
+        if (tokens.size <= 1) return betweenText
+        val firstNorm = tokens.first().replace('ς', 'σ')
+        val firstIsMember = allMembers.any { m ->
+            getMemberNameVariations(m).any { it.replace('ς', 'σ') == firstNorm }
+        }
+        return if (firstIsMember) {
+            tokens.drop(1).joinToString(" ").trim()
+        } else {
+            betweenText
+        }
+    }
+
     private fun extractCategoryAndTitleDetailed(
         norm: String,
         originalPrompt: String,
         categories: List<ExpenseCategory>,
         allMembers: List<FamilyMember>,
         consumedAmountWords: Set<String>,
-        consumedMemberWords: Set<String>
+        consumedMemberWords: Set<String>,
+        consumedDateTokens: Set<String> = emptySet()
     ): Pair<ExpenseCategory, String> {
         val specificTitles = listOf(
             "σουβλακια" to "Σουβλάκια",
@@ -1311,6 +1267,7 @@ object GreekVoiceParser {
         val ignoredWords = mutableSetOf<String>()
         ignoredWords.addAll(consumedAmountWords.map { normalizeGreek(it) })
         ignoredWords.addAll(consumedMemberWords.map { normalizeGreek(it) })
+        ignoredWords.addAll(consumedDateTokens.map { normalizeGreek(it) })
 
         // Only ignore words that are literally part of the Category NAME itself (e.g. "σουπερ", "μαρκετ")
         val catNameNorm = normalizeGreek(category.name)
@@ -1318,12 +1275,15 @@ object GreekVoiceParser {
 
         // Standard structural words to ignore in description
         val systemWords = setOf(
-            "ευρω", "ευρα", "λεπτα", "λεπτο", "cent", "cents",
+            "ευρω", "ευρα", "λεπτα", "λεπτο", "euro", "euros", "eur",
+            "dollar", "dollars", "usd", "pound", "pounds", "gbp", "pln", "zloty", "lei", "ron", "chf",
+            "cent", "cents", "pence",
             "για", "αφορα", "αφορουν", "τον", "την", "το", "τους", "τις", "τα",
             "στο", "στον", "στην", "στα", "στους", "στις", "σε", "απο", "του", "της", "των",
             "ο", "η", "οι", "πληρωσε", "εβαλε", "πληρωμη", "χρεωση", "πληρωσαν", "πληρωθηκε", "paid", "by",
             "καταχωρησε", "βαλε", "γραψε", "σημειωσε", "περασε", "προσθεσε", "εξοδο", "εξοδα", "νεο",
-            "σημερα", "χθες", "χτες", "προχθες", "προχτες"
+            "σημερα", "χθες", "χτες", "προχθες", "προχτες",
+            "today", "yesterday", "on", "for"
         )
         ignoredWords.addAll(systemWords)
 
@@ -1346,8 +1306,8 @@ object GreekVoiceParser {
 
             if (GREEK_WORDS_MAP.containsKey(normClean)) continue
 
-            // Preserve connector "και" / "κι" only if connecting two valid leftover descriptive tokens
-            if (normClean == "και" || normClean == "κι") {
+            // Preserve connector "και" / "κι" / "and" only if connecting two valid leftover descriptive tokens
+            if (normClean == "και" || normClean == "κι" || normClean == "and") {
                 if (leftoverTokens.isNotEmpty() && i + 1 < n) {
                     val nextClean = rawTokens[i + 1].trim().replace(Regex("[^\\p{L}\\p{Nd}]"), "")
                     val nextNorm = normalizeGreek(nextClean)

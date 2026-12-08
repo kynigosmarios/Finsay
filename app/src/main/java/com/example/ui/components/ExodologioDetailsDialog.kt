@@ -49,6 +49,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -74,6 +76,7 @@ import com.example.ui.theme.Emerald700
 import com.example.ui.viewmodel.OikoNomosViewModel
 import com.example.util.DefaultPayerHelper
 import com.example.util.Localization
+import com.example.util.ProEntitlementHelper
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -111,6 +114,9 @@ fun ExodologioDetailsDialog(
     onShowPremiumPaywall: (String) -> Unit,
     onClearExpenses: () -> Unit,
     isGeneratingInvite: Boolean = false,
+    isGuestMode: Boolean = false,
+    isPersonalPro: Boolean = isPremium,
+    onSelectSharedProHousehold: ((String?) -> Unit)? = null,
     onGenerateInviteLink: ((Household, HouseholdRole) -> Unit)? = null,
     onJoinHouseholdByCode: ((String) -> Unit)? = null,
     onDismiss: () -> Unit
@@ -188,12 +194,12 @@ fun ExodologioDetailsDialog(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = if (isPremium)
+                        text = if (isPersonalPro)
                             Localization.tr(lang, "Pro • Unlimited Households", "Pro • Απεριόριστα εξοδολόγια")
                         else
                             Localization.tr(lang, "Basic • 1 Household", "Βασικό • 1 εξοδολόγιο"),
                         fontSize = 11.5.sp,
-                        color = if (isPremium) Amber700 else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (isPersonalPro) Amber700 else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -230,7 +236,7 @@ fun ExodologioDetailsDialog(
                             val isSelected = household.id == currentHousehold?.id
                             val isCreator = isHouseholdOwner(household)
                             val householdRole = getHouseholdRole(household)
-                            val isShareExpanded = isCreator && expandedShareHouseholdId == household.id
+                            val isShareExpanded = !isGuestMode && isCreator && expandedShareHouseholdId == household.id
                             val sharedCount = household.memberUids
                                 .count { it.isNotBlank() && it != household.ownerId && it != currentUserId }
 
@@ -371,9 +377,38 @@ fun ExodologioDetailsDialog(
                                                     )
                                                 }
                                             }
+
+                                            if (ProEntitlementHelper.isSharedProActiveOnHousehold(household)) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = Amber700.copy(alpha = 0.16f),
+                                                    border = BorderStroke(0.8.dp, Amber700.copy(alpha = 0.45f))
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Star,
+                                                            contentDescription = null,
+                                                            tint = Amber700,
+                                                            modifier = Modifier.size(11.dp)
+                                                        )
+                                                        Text(
+                                                            text = Localization.tr(lang, "PRO HOME", "PRO ΣΠΙΤΙ"),
+                                                            color = Amber700,
+                                                            fontSize = 9.5.sp,
+                                                            fontWeight = FontWeight.ExtraBold,
+                                                            maxLines = 1,
+                                                            softWrap = false
+                                                        )
+                                                    }
+                                                }
+                                            }
                                         }
 
-                                        if (isCreator) {
+                                        if (isCreator && !isGuestMode) {
                                             Surface(
                                                 shape = RoundedCornerShape(10.dp),
                                                 color = if (isShareExpanded) Emerald700 else Emerald700.copy(alpha = 0.12f),
@@ -438,6 +473,72 @@ fun ExodologioDetailsDialog(
                                         )
                                     }
 
+                                    // 1 Pro for the Whole Household toggle (personal Pro creators only; max 1 household)
+                                    if (isPersonalPro && isCreator && !isGuestMode && onSelectSharedProHousehold != null) {
+                                        val isSharedProHere = ProEntitlementHelper.isSharedProActiveOnHousehold(household) &&
+                                            household.sharedProOwnerUid == currentUserId
+                                        Surface(
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = if (isSharedProHere) Amber700.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
+                                            border = BorderStroke(
+                                                width = 0.8.dp,
+                                                color = if (isSharedProHere) Amber700.copy(alpha = 0.42f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                            ),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Star,
+                                                    contentDescription = null,
+                                                    tint = if (isSharedProHere) Amber700 else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = Localization.tr(lang, "Pro for whole household", "1 Pro για όλο το Σπίτι"),
+                                                        fontSize = 12.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    Text(
+                                                        text = if (isSharedProHere) {
+                                                            Localization.tr(
+                                                                lang,
+                                                                "Active: all invited members get Pro here.",
+                                                                "Ενεργό: όλα τα προσκεκλημένα μέλη έχουν Pro εδώ."
+                                                            )
+                                                        } else {
+                                                            Localization.tr(
+                                                                lang,
+                                                                "Share your Pro with all members (1 household max).",
+                                                                "Μοιράσου το Pro με όλα τα μέλη (έως 1 εξοδολόγιο)."
+                                                            )
+                                                        },
+                                                        fontSize = 10.5.sp,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                                Switch(
+                                                    checked = isSharedProHere,
+                                                    onCheckedChange = { checked ->
+                                                        onSelectSharedProHousehold(if (checked) household.id else null)
+                                                    },
+                                                    colors = SwitchDefaults.colors(
+                                                        checkedThumbColor = Color.White,
+                                                        checkedTrackColor = Amber700
+                                                    ),
+                                                    modifier = Modifier.testTag("shared_pro_toggle_details_${household.id}")
+                                                )
+                                            }
+                                        }
+                                    }
+
                                     AnimatedVisibility(
                                         visible = isShareExpanded,
                                         enter = FinsayMotion.ExpandEnter,
@@ -468,6 +569,7 @@ fun ExodologioDetailsDialog(
                     }
 
                     // Button to create a new household (below the list)
+                    if (!isGuestMode) {
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = Amber700.copy(alpha = 0.09f),
@@ -475,7 +577,7 @@ fun ExodologioDetailsDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
-                                if (isPremium) {
+                                if (isPersonalPro) {
                                     showCreateDialog = true
                                 } else {
                                     onShowPremiumPaywall("multi_exodologio")
@@ -524,9 +626,10 @@ fun ExodologioDetailsDialog(
                             }
                         }
                     }
+                    }
 
                     // Join existing household via Invite Link / QR / Code
-                    if (onJoinHouseholdByCode != null) {
+                    if (!isGuestMode && onJoinHouseholdByCode != null) {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = Emerald700.copy(alpha = 0.08f),

@@ -113,6 +113,32 @@ internal fun coerceSafeStringMap(raw: Any?): Map<String, String>? = try {
     null
 }
 
+internal fun coerceSafeDoubleMap(raw: Any?): Map<String, Double>? = try {
+    when (raw) {
+        is Map<*, *> -> raw.entries.mapNotNull { (k, v) ->
+            val key = k?.toString()?.takeIf { it.isNotBlank() }
+            val value = coerceSafeDouble(v)
+            if (key != null && value != null) key to value else null
+        }.toMap()
+        else -> null
+    }
+} catch (_: Throwable) {
+    null
+}
+
+internal fun coerceSafeNestedDoubleMap(raw: Any?): Map<String, Map<String, Double>>? = try {
+    when (raw) {
+        is Map<*, *> -> raw.entries.mapNotNull { (k, v) ->
+            val outerKey = k?.toString()?.takeIf { it.isNotBlank() }
+            val innerMap = coerceSafeDoubleMap(v)
+            if (outerKey != null && innerMap != null) outerKey to innerMap else null
+        }.toMap()
+        else -> null
+    }
+} catch (_: Throwable) {
+    null
+}
+
 fun DocumentSnapshot.safeGet(field: String): Any? = try {
     get(field)
 } catch (_: Throwable) {
@@ -321,6 +347,10 @@ fun mapHouseholdFromFields(
     val emailsMap = coerceSafeStringMap(getField("memberEmails")) ?: existing?.memberEmails ?: emptyMap()
     val namesMap = coerceSafeStringMap(getField("memberNames")) ?: existing?.memberNames ?: emptyMap()
     val defaultPayersMap = coerceSafeStringMap(getField("memberDefaultPayers")) ?: existing?.memberDefaultPayers ?: emptyMap()
+    val sharedProAct = coerceSafeBoolean(getField("sharedProActive")) ?: existing?.sharedProActive ?: false
+    val sharedProOwner = coerceSafeString(getField("sharedProOwnerUid")) ?: existing?.sharedProOwnerUid ?: ""
+    val splitDefaultMap = coerceSafeDoubleMap(getField("expenseSplitDefault")) ?: existing?.expenseSplitDefault ?: emptyMap()
+    val splitByMonthMap = coerceSafeNestedDoubleMap(getField("expenseSplitByMonth")) ?: existing?.expenseSplitByMonth ?: emptyMap()
 
     (existing ?: Household()).copy(
         id = resolvedId,
@@ -336,6 +366,10 @@ fun mapHouseholdFromFields(
         pendingInviteRole = coerceSafeString(getField("pendingInviteRole")) ?: existing?.pendingInviteRole ?: "REGISTAR",
         currencyCode = coerceSafeString(getField("currencyCode"))?.ifBlank { null } ?: existing?.currencyCode?.ifBlank { null } ?: "EUR",
         isPremium = isPrem,
+        sharedProActive = sharedProAct,
+        sharedProOwnerUid = sharedProOwner,
+        expenseSplitDefault = splitDefaultMap,
+        expenseSplitByMonth = splitByMonthMap,
         createdAt = coerceSafeTimestamp(getField("createdAt")) ?: existing?.createdAt,
         updatedAt = coerceSafeTimestamp(getField("updatedAt")) ?: existing?.updatedAt
     )
@@ -378,6 +412,7 @@ fun mapUserProfileFromFields(
         householdId = coerceSafeString(getField("householdId")) ?: existing?.householdId ?: "",
         householdIds = hids,
         isPremium = isPrem,
+        sharedProHouseholdId = coerceSafeString(getField("sharedProHouseholdId")) ?: existing?.sharedProHouseholdId ?: "",
         photoUrl = coerceSafeString(getField("photoUrl")) ?: existing?.photoUrl ?: "",
         authProvider = coerceSafeString(getField("authProvider")) ?: existing?.authProvider ?: "password",
         appLanguage = coerceSafeString(getField("appLanguage")) ?: existing?.appLanguage ?: "EN",

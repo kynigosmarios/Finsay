@@ -122,12 +122,14 @@ fun UserProfileDialog(
     onSaveFullProfile: (firstName: String, lastName: String, birthDate: String, phone: String, occupation: String, city: String) -> Unit = { _, _, _, _, _, _ -> },
     onUpdateProfilePhoto: (String) -> Unit = {},
     onShowPremiumPaywall: () -> Unit,
+    onSignIn: () -> Unit = {},
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit = {},
     onDeleteAccountWithPassword: ((password: String, onSuccess: () -> Unit, onError: (String) -> Unit) -> Unit)? = null,
     onDeleteAccountWithGoogleToken: ((idToken: String, onSuccess: () -> Unit, onError: (String) -> Unit) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
+    val isGuest = currentUser == null
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val lang = Localization.Language.fromCode(appLanguage)
@@ -330,11 +332,17 @@ fun UserProfileDialog(
                                 Box(
                                     modifier = Modifier
                                         .size(64.dp)
-                                        .clickable {
-                                            photoPickerLauncher.launch(
-                                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                            )
-                                        }
+                                        .then(
+                                            if (!isGuest) {
+                                                Modifier.clickable {
+                                                    photoPickerLauncher.launch(
+                                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                                    )
+                                                }
+                                            } else {
+                                                Modifier
+                                            }
+                                        )
                                 ) {
                                     UserAvatar(
                                         photoUrl = userProfile?.photoUrl?.ifBlank { null } ?: currentUser?.photoUrl?.toString(),
@@ -342,21 +350,23 @@ fun UserProfileDialog(
                                         modifier = Modifier.fillMaxSize(),
                                         fontSize = 24.sp
                                     )
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = Emerald700,
-                                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
-                                        modifier = Modifier
-                                            .size(24.dp)
-                                            .align(Alignment.BottomEnd)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = Icons.Default.PhotoCamera,
-                                                contentDescription = Localization.tr(lang, "Change photo", "Αλλαγή φωτογραφίας"),
-                                                tint = Color.White,
-                                                modifier = Modifier.size(14.dp)
-                                            )
+                                    if (!isGuest) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = Emerald700,
+                                            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
+                                            modifier = Modifier
+                                                .size(24.dp)
+                                                .align(Alignment.BottomEnd)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.Default.PhotoCamera,
+                                                    contentDescription = Localization.tr(lang, "Change photo", "Αλλαγή φωτογραφίας"),
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -392,93 +402,95 @@ fun UserProfileDialog(
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(12.dp))
+                            if (!isGuest) {
+                                Spacer(modifier = Modifier.height(12.dp))
 
-                            // Avatar Action Buttons
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = Emerald700.copy(alpha = 0.12f),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable {
-                                            photoPickerLauncher.launch(
-                                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                            )
-                                        }
+                                // Avatar Action Buttons
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.PhotoCamera,
-                                            contentDescription = null,
-                                            tint = Emerald700,
-                                            modifier = Modifier.size(15.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = Localization.tr(lang, "Change Avatar", "Αλλαγή Avatar"),
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Emerald700
-                                        )
-                                    }
-                                }
-
-                                if (currentUser?.photoUrl != null && userProfile?.photoUrl != currentUser.photoUrl.toString()) {
                                     Surface(
                                         shape = RoundedCornerShape(10.dp),
-                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                                        modifier = Modifier.clickable {
-                                            onUpdateProfilePhoto(currentUser.photoUrl.toString())
-                                        }
+                                        color = Emerald700.copy(alpha = 0.12f),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clickable {
+                                                photoPickerLauncher.launch(
+                                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                                )
+                                            }
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.Center
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Default.Sync,
+                                                imageVector = Icons.Default.PhotoCamera,
                                                 contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(14.dp)
+                                                tint = Emerald700,
+                                                modifier = Modifier.size(15.dp)
                                             )
-                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Spacer(modifier = Modifier.width(6.dp))
                                             Text(
-                                                text = "Google",
-                                                fontSize = 11.5.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.onSurface
+                                                text = Localization.tr(lang, "Change Avatar", "Αλλαγή Avatar"),
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Emerald700
                                             )
                                         }
                                     }
-                                }
 
-                                if (userProfile?.photoUrl?.isNotBlank() == true) {
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f),
-                                        modifier = Modifier.clickable {
-                                            onUpdateProfilePhoto("")
-                                        }
-                                    ) {
-                                        Box(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                            contentAlignment = Alignment.Center
+                                    if (currentUser?.photoUrl != null && userProfile?.photoUrl != currentUser.photoUrl.toString()) {
+                                        Surface(
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                                            modifier = Modifier.clickable {
+                                                onUpdateProfilePhoto(currentUser.photoUrl.toString())
+                                            }
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Delete,
-                                                contentDescription = Localization.tr(lang, "Remove avatar", "Αφαίρεση avatar"),
-                                                tint = MaterialTheme.colorScheme.error,
-                                                modifier = Modifier.size(15.dp)
-                                            )
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Sync,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text(
+                                                    text = "Google",
+                                                    fontSize = 11.5.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    if (userProfile?.photoUrl?.isNotBlank() == true) {
+                                        Surface(
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f),
+                                            modifier = Modifier.clickable {
+                                                onUpdateProfilePhoto("")
+                                            }
+                                        ) {
+                                            Box(
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Delete,
+                                                    contentDescription = Localization.tr(lang, "Remove avatar", "Αφαίρεση avatar"),
+                                                    tint = MaterialTheme.colorScheme.error,
+                                                    modifier = Modifier.size(15.dp)
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -487,6 +499,7 @@ fun UserProfileDialog(
                     }
 
                     // 2. Personal Information Section (View Mode vs Spacious Edit Mode)
+                    if (!isGuest) {
                     AnimatedContent(
                         targetState = isEditingProfile,
                         transitionSpec = {
@@ -933,6 +946,7 @@ fun UserProfileDialog(
                         }
                         }
                     }
+                    }
 
                     // 3. Plan / Subscription Card (highlighted only for non-Pro users)
                     Surface(
@@ -1083,68 +1097,103 @@ fun UserProfileDialog(
                         }
                     }
 
-                    // 5. Sign Out Button (Primary visual emphasis)
-                    Button(
-                        onClick = {
-                            onDismiss()
-                            onSignOut()
-                        },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Emerald700,
-                            contentColor = Color.White
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("profile_dialog_signout_button")
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Logout,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = Localization.signOutAccount(lang),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.5.sp,
-                                color = Color.White
-                            )
+                    // 5. Primary Account Action (Sign In for Guest Mode, Sign Out for Signed-In Account)
+                    if (isGuest) {
+                        Button(
+                            onClick = {
+                                onDismiss()
+                                onSignIn()
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Emerald700,
+                                contentColor = Color.White
+                            ),
+                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("profile_dialog_signin_button")
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.Sync,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = Localization.tr(lang, "Sign In / Sign Up", "Σύνδεση / Εγγραφή"),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.5.sp,
+                                    color = Color.White
+                                )
+                            }
                         }
-                    }
+                    } else {
+                        Button(
+                            onClick = {
+                                onDismiss()
+                                onSignOut()
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Emerald700,
+                                contentColor = Color.White
+                            ),
+                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("profile_dialog_signout_button")
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Logout,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = Localization.signOutAccount(lang),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.5.sp,
+                                    color = Color.White
+                                )
+                            }
+                        }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
 
-                    // 7. Delete Account & Cloud Data (Subtle low-emphasis destructive action)
-                    TextButton(
-                        onClick = { showDeleteConfirmDialog = true },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error.copy(alpha = 0.72f)
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("profile_delete_account_btn")
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.DeleteForever,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error.copy(alpha = 0.72f),
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = Localization.deleteAccountButton(lang),
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.5.sp,
-                                color = MaterialTheme.colorScheme.error.copy(alpha = 0.72f)
-                            )
+                        // 7. Delete Account & Cloud Data (Subtle low-emphasis destructive action)
+                        TextButton(
+                            onClick = { showDeleteConfirmDialog = true },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error.copy(alpha = 0.72f)
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("profile_delete_account_btn")
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.DeleteForever,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.72f),
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = Localization.deleteAccountButton(lang),
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.5.sp,
+                                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.72f)
+                                )
+                            }
                         }
                     }
 

@@ -74,6 +74,7 @@ fun BurgerMenuDrawer(
     currentUser: FirebaseUser?,
     userProfile: UserProfile?,
     isPro: Boolean = false,
+    isSharedHouseholdPro: Boolean = false,
     currentHousehold: Household?,
     currentTab: Int,
     appLanguage: String = "EL",
@@ -87,15 +88,12 @@ fun BurgerMenuDrawer(
     onOpenReminders: (() -> Unit)? = null,
     onOpenGoals: (() -> Unit)? = null,
     onOpenLegal: (String) -> Unit = {},
+    onSignIn: () -> Unit = onOpenSettings,
     onSignOut: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val lang = Localization.Language.fromCode(appLanguage)
-    val householdSubtitle = currentHousehold?.name
-        ?.takeIf { it.isNotBlank() }
-        ?.let { Localization.translateHouseholdName(it, lang) }
-        ?: Localization.defaultHouseholdName(lang)
 
     BackHandler(enabled = isOpen) {
         onDismiss()
@@ -212,7 +210,7 @@ fun BurgerMenuDrawer(
                                         if (currentUser != null || userProfile != null) {
                                             onOpenProfile()
                                         } else {
-                                            onOpenSettings()
+                                            onSignIn()
                                         }
                                     }
                             ) {
@@ -253,13 +251,22 @@ fun BurgerMenuDrawer(
                                                 if (isPro) {
                                                     Surface(
                                                         shape = RoundedCornerShape(6.dp),
-                                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                                                        modifier = Modifier.testTag(
+                                                            if (isSharedHouseholdPro) "drawer_shared_pro_badge" else "drawer_pro_badge"
+                                                        )
                                                     ) {
                                                         Text(
-                                                            text = "PRO",
+                                                            text = if (isSharedHouseholdPro) {
+                                                                Localization.tr(lang, "PRO · Shared Household", "PRO · Κοινό Εξοδολόγιο")
+                                                            } else {
+                                                                "PRO"
+                                                            },
                                                             color = MaterialTheme.colorScheme.primary,
                                                             fontSize = 10.sp,
                                                             fontWeight = FontWeight.Bold,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
                                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                         )
                                                     }
@@ -306,19 +313,21 @@ fun BurgerMenuDrawer(
                                             )
                                         }
                                         Spacer(modifier = Modifier.width(12.dp))
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = Localization.tr(lang, "Sign In / Cloud Sync", "Σύνδεση / Cloud Sync"),
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 14.5.sp,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
-                                            Text(
-                                                text = Localization.tr(lang, "Connect Google Account", "Συνδέστε λογαριασμό Google"),
-                                                fontSize = 12.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
+                                        Text(
+                                            text = Localization.tr(lang, "Sign In / Sign Up", "Σύνδεση / Εγγραφή"),
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.5.sp,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp)
+                                        )
                                     }
                                 }
                             }
@@ -334,7 +343,6 @@ fun BurgerMenuDrawer(
                                 Column(modifier = Modifier.fillMaxWidth()) {
                                     DrawerRowItem(
                                         title = Localization.tr(lang, "Households", "Εξοδολόγια"),
-                                        subtitle = householdSubtitle,
                                         icon = Icons.Outlined.Home,
                                         testTag = "burger_item_exodologio",
                                         onClick = {
@@ -503,35 +511,37 @@ fun BurgerMenuDrawer(
                                 .padding(top = 20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable {
-                                        onDismiss()
-                                        onSignOut()
-                                    }
-                                    .padding(horizontal = 14.dp, vertical = 14.dp)
-                                    .testTag("burger_menu_signout_button"),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Logout,
-                                    contentDescription = Localization.signOut(lang),
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = Localization.signOutAccount(lang),
-                                    color = MaterialTheme.colorScheme.error,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp
-                                )
-                            }
+                            if (currentUser != null) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable {
+                                            onDismiss()
+                                            onSignOut()
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 14.dp)
+                                        .testTag("burger_menu_signout_button"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Logout,
+                                        contentDescription = Localization.signOut(lang),
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = Localization.signOutAccount(lang),
+                                        color = MaterialTheme.colorScheme.error,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp
+                                    )
+                                }
 
-                            Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(6.dp))
+                            }
 
                             Row(
                                 modifier = Modifier

@@ -847,11 +847,6 @@ internal fun AnalyticsSummaryKpiCard(
                         color = netColor
                     )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                FinsayBadgePill(
-                    text = if (totalIncome > 0) Localization.savingsRateLabel(savingsRate.toInt(), lang) else Localization.balanceLabel(lang),
-                    tone = if (netPositive) FinsayBadgeTone.INCOME else FinsayBadgeTone.EXPENSE
-                )
             }
         }
 

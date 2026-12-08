@@ -150,59 +150,6 @@ fun VoiceInputDialog(
                 .testTag("voice_input_dialog"),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            val monthlyFreeLimit = 15
-            val remainingVoiceEntries = (monthlyFreeLimit - monthlyUsage).coerceAtLeast(0)
-            if (!isPro && remainingVoiceEntries in 1..5) {
-                val isCritical = remainingVoiceEntries <= 2
-                val reminderColor = if (isCritical) colors.expense else colors.warning
-                val reminderBg = if (isCritical) colors.expenseSoft else colors.warningSoft
-                val reminderText = if (remainingVoiceEntries == 1) {
-                    Localization.trFormat(
-                        lang,
-                        "1 of %1\$d free voice entries left this month",
-                        "Απομένει 1 από %1\$d δωρεάν φωνητικές καταχωρήσεις",
-                        monthlyFreeLimit
-                    )
-                } else {
-                    Localization.trFormat(
-                        lang,
-                        "%1\$d of %2\$d free voice entries left this month",
-                        "Απομένουν %1\$d από %2\$d δωρεάν φωνητικές καταχωρήσεις",
-                        remainingVoiceEntries,
-                        monthlyFreeLimit
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = reminderBg,
-                    border = BorderStroke(1.dp, reminderColor.copy(alpha = 0.30f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("voice_limit_reminder_banner")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.WarningAmber,
-                            contentDescription = null,
-                            tint = reminderColor,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = reminderText,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = reminderColor,
-                            lineHeight = 16.sp
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-
             // Pulsing Mic Animation
             Box(
                 contentAlignment = Alignment.Center,

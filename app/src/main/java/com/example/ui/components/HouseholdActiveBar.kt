@@ -49,6 +49,7 @@ fun HouseholdActiveBar(
     onSwitchClick: () -> Unit,
     modifier: Modifier = Modifier,
     isPro: Boolean = false,
+    isSharedHouseholdPro: Boolean = false,
     currentUserId: String = "",
     syncStatus: SyncStatusState = SyncStatusState.SYNCED,
     activityCount: Int = 0,
@@ -133,13 +134,20 @@ fun HouseholdActiveBar(
                 if (isPro) {
                     Surface(
                         shape = CircleShape,
-                        color = colors.brandSoft
+                        color = if (isSharedHouseholdPro) colors.warningSoft else colors.brandSoft,
+                        modifier = Modifier.testTag(
+                            if (isSharedHouseholdPro) "household_shared_pro_badge" else "household_pro_badge"
+                        )
                     ) {
                         Text(
-                            text = "PRO",
+                            text = if (isSharedHouseholdPro) {
+                                Localization.tr(lang, "PRO · Shared", "PRO · Κοινό")
+                            } else {
+                                "PRO"
+                            },
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = colors.brand,
+                            color = if (isSharedHouseholdPro) colors.warning else colors.brand,
                             maxLines = 1,
                             softWrap = false,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp)

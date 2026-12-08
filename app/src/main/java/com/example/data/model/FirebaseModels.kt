@@ -70,6 +70,10 @@ data class Household(
     var pendingInviteRole: String = "REGISTAR",
     var currencyCode: String = "EUR",
     var isPremium: Boolean = false,
+    var sharedProActive: Boolean = false,
+    var sharedProOwnerUid: String = "",
+    var expenseSplitDefault: Map<String, Double> = emptyMap(), // FamilyMember.id -> percentage (0..100)
+    var expenseSplitByMonth: Map<String, Map<String, Double>> = emptyMap(), // "yyyy-MM" -> (FamilyMember.id -> pct)
     var createdAt: Timestamp? = null,
     var updatedAt: Timestamp? = null
 )
@@ -113,6 +117,7 @@ data class UserProfile(
     var householdId: String = "",
     var householdIds: List<String> = emptyList(),
     var isPremium: Boolean = false,
+    var sharedProHouseholdId: String = "",
     var photoUrl: String = "",
     var authProvider: String = "password", // "password" or "google"
     var appLanguage: String = "EN",

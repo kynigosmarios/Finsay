@@ -15,7 +15,10 @@ import com.example.data.repository.FirestoreSyncRepository
 import com.example.data.repository.FirestoreTransactionsDelegate
 import com.example.util.CurrencyFormatter
 import com.example.util.DefaultPayerHelper
+import com.example.util.ExpenseSplitRulesHelper
+import com.example.util.HouseholdSplitConfig
 import com.example.util.Localization
+import com.example.util.ProEntitlementHelper
 import com.example.util.QrCodeHelper
 import com.example.util.StartupSafety
 import com.example.util.TelemetryHelper
@@ -32,16 +35,19 @@ internal class OikoNomosHouseholdDelegate(
         currentUser: FirebaseUser?,
         currentProfile: UserProfile?
     ): List<ConnectedHouseholdUser> {
+        if (currentUser == null || household?.id == OikoNomosViewModel.LOCAL_GUEST_HOUSEHOLD_ID) {
+            return emptyList()
+        }
         if (household == null) {
-            val uid = currentUser?.uid.orEmpty()
-            if (uid.isBlank()) return emptyList()
+            val uid = currentUser.uid
+            if (uid.isBlank() || uid == OikoNomosViewModel.LOCAL_GUEST_UID) return emptyList()
             return listOf(
                 ConnectedHouseholdUser(
                     uid = uid,
-                    email = currentUser?.email ?: currentProfile?.email.orEmpty(),
+                    email = currentUser.email ?: currentProfile?.email.orEmpty(),
                     displayName = currentProfile?.displayName?.ifBlank { null }
-                        ?: currentUser?.displayName?.ifBlank { null }
-                        ?: currentUser?.email?.substringBefore("@")
+                        ?: currentUser.displayName?.ifBlank { null }
+                        ?: currentUser.email?.substringBefore("@")
                         ?: "User",
                     role = HouseholdRole.CREATOR,
                     isCreator = true
@@ -49,10 +55,16 @@ internal class OikoNomosHouseholdDelegate(
             )
         }
         val uids = buildList {
-            if (household.ownerId.isNotBlank()) add(household.ownerId)
-            household.memberUids.filter { it.isNotBlank() && it != household.ownerId }.forEach { add(it) }
-            val selfUid = currentUser?.uid.orEmpty()
-            if (selfUid.isNotBlank() && !contains(selfUid)) add(selfUid)
+            if (household.ownerId.isNotBlank() && household.ownerId != OikoNomosViewModel.LOCAL_GUEST_UID) {
+                add(household.ownerId)
+            }
+            household.memberUids
+                .filter { it.isNotBlank() && it != household.ownerId && it != OikoNomosViewModel.LOCAL_GUEST_UID }
+                .forEach { add(it) }
+            val selfUid = currentUser.uid
+            if (selfUid.isNotBlank() && selfUid != OikoNomosViewModel.LOCAL_GUEST_UID && !contains(selfUid)) {
+                add(selfUid)
+            }
         }.distinct()
 
         return uids.map { uid ->
@@ -131,7 +143,8 @@ internal class OikoNomosHouseholdDelegate(
     }
 
     fun getOrEnsureHouseholdId(user: FirebaseUser? = null): String {
-        val effectiveUser = user ?: vm._currentUser.value ?: vm.auth.currentUser ?: return ""
+        val effectiveUser = user ?: vm._currentUser.value ?: vm.auth.currentUser
+            ?: return vm._currentHousehold.value?.id?.takeIf { it.isNotBlank() } ?: OikoNomosViewModel.LOCAL_GUEST_HOUSEHOLD_ID
         val savedLastHid = vm.prefs.getString("last_household_id", "").orEmpty()
         val userSpecificPrefHid = vm.prefs.getString("user_household_${effectiveUser.uid}", "").orEmpty()
         val cachedProfile = vm._userProfile.value
@@ -196,14 +209,18 @@ internal class OikoNomosHouseholdDelegate(
     fun openExodologioDetailsDialog() {
         vm.dismissAllSubPages()
         vm._showExodologioDetailsDialog.value = true
-        resolveMissingHouseholdMemberEmails(vm._userHouseholds.value)
-        vm.viewModelScope.launch(vm.coroutineExceptionHandler) { refreshUserHouseholds() }
+        if (!vm.isGuestMode()) {
+            resolveMissingHouseholdMemberEmails(vm._userHouseholds.value)
+            vm.viewModelScope.launch(vm.coroutineExceptionHandler) { refreshUserHouseholds() }
+        }
     }
 
     fun openExodologioManager() {
         vm._showExodologioManagerDialog.value = true
-        resolveMissingHouseholdMemberEmails(vm._userHouseholds.value)
-        vm.viewModelScope.launch(vm.coroutineExceptionHandler) { refreshUserHouseholds() }
+        if (!vm.isGuestMode()) {
+            resolveMissingHouseholdMemberEmails(vm._userHouseholds.value)
+            vm.viewModelScope.launch(vm.coroutineExceptionHandler) { refreshUserHouseholds() }
+        }
     }
 
     fun createHousehold(familyName: String) {
@@ -215,6 +232,7 @@ internal class OikoNomosHouseholdDelegate(
                 val household = vm.firestoreSyncRepo.createHousehold(user.uid, familyName)
                 vm.prefs.edit().putString("last_household_id", household.id).apply()
                 vm._currentHousehold.value = household
+                vm.recomputeProEntitlement()
                 vm.observeHouseholdData(household.id)
                 val lang = Localization.Language.fromCode(vm._appLanguage.value)
                 vm.showSnackbar(
@@ -244,7 +262,10 @@ internal class OikoNomosHouseholdDelegate(
     }
 
     fun generateHouseholdInvite(household: Household, role: HouseholdRole) {
-        val user = vm._currentUser.value ?: vm.auth.currentUser ?: return
+        val user = vm._currentUser.value ?: vm.auth.currentUser ?: run {
+            vm.openAuthScreen()
+            return
+        }
         val lang = Localization.Language.fromCode(vm._appLanguage.value)
         if (!vm.isUserCreatorOfHousehold(household)) {
             vm.showSnackbar(
@@ -295,7 +316,10 @@ internal class OikoNomosHouseholdDelegate(
     }
 
     fun joinHousehold(code: String, role: String? = null) {
-        val user = vm._currentUser.value ?: vm.auth.currentUser ?: return
+        val user = vm._currentUser.value ?: vm.auth.currentUser ?: run {
+            vm.openAuthScreen()
+            return
+        }
         val cleanCode = QrCodeHelper.extractInviteCode(code) ?: code.trim()
         val lang = Localization.Language.fromCode(vm._appLanguage.value)
         if (cleanCode.isBlank()) {
@@ -358,7 +382,10 @@ internal class OikoNomosHouseholdDelegate(
     }
 
     fun updateHouseholdInviteRole(role: String) {
-        val hid = vm._currentHousehold.value?.id ?: return
+        val household = vm._currentHousehold.value ?: return
+        if (!vm.isUserCreatorOfHousehold(household)) return
+        val hid = household.id
+        if (hid.isBlank()) return
         vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             try {
                 vm.firestoreSyncRepo.updateHouseholdInviteRole(hid, role)
@@ -368,7 +395,10 @@ internal class OikoNomosHouseholdDelegate(
     }
 
     fun searchVerifiedUserForSharing(email: String, householdId: String) {
-        val user = vm._currentUser.value ?: return
+        val user = vm._currentUser.value ?: run {
+            vm.openAuthScreen()
+            return
+        }
         val cleanEmail = email.trim()
         val lang = Localization.Language.fromCode(vm._appLanguage.value)
         if (cleanEmail.isBlank() || !Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
@@ -424,6 +454,10 @@ internal class OikoNomosHouseholdDelegate(
     }
 
     fun shareHouseholdWithVerifiedUser(householdId: String, targetUser: UserProfile, role: HouseholdRole) {
+        if (vm.isGuestMode()) {
+            vm.openAuthScreen()
+            return
+        }
         val targetHousehold = vm._userHouseholds.value.find { it.id == householdId } ?: vm._currentHousehold.value
         val lang = Localization.Language.fromCode(vm._appLanguage.value)
         if (targetHousehold != null && !vm.isUserCreatorOfHousehold(targetHousehold)) {
@@ -545,7 +579,7 @@ internal class OikoNomosHouseholdDelegate(
      */
     fun assignUserDefaultPayers(householdId: String, targetUid: String, memberIds: List<Long>) {
         val cleanUid = targetUid.trim()
-        val currentUserUid = vm._currentUser.value?.uid.orEmpty().trim()
+        val currentUserUid = (vm._currentUser.value?.uid ?: OikoNomosViewModel.LOCAL_GUEST_UID).trim()
         if (cleanUid.isBlank() || currentUserUid.isBlank()) return
 
         val resolvedHid = householdId.ifBlank { vm._currentHousehold.value?.id.orEmpty() }.trim()
@@ -588,7 +622,7 @@ internal class OikoNomosHouseholdDelegate(
         vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             vm.trackSyncStart()
             try {
-                if (resolvedHid.isNotBlank()) {
+                if (vm.isCloudSyncActive(resolvedHid)) {
                     val synced = vm.firestoreSyncRepo.updateUserDefaultPayers(resolvedHid, cleanUid, csv)
                     if (synced != null) {
                         vm._userHouseholds.value = vm._userHouseholds.value.map {
@@ -716,8 +750,26 @@ internal class OikoNomosHouseholdDelegate(
     }
 
     fun deleteHousehold(household: Household) {
-        val user = vm._currentUser.value ?: vm.auth.currentUser ?: return
         val lang = Localization.Language.fromCode(vm._appLanguage.value)
+        if (vm.isGuestMode() || household.id == OikoNomosViewModel.LOCAL_GUEST_HOUSEHOLD_ID) {
+            vm.dismissExodologioManager()
+            vm.dismissExodologioDetailsDialog()
+            vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
+                vm.clearLocalGuestVault()
+                vm.repository.clearAllData()
+                vm.initializeLocalGuestMode(forceReload = true)
+                vm.showSnackbar(
+                    Localization.trFormat(
+                        lang,
+                        "Household \"%1\$s\" deleted successfully",
+                        "Το εξοδολόγιο «%1\$s» διαγράφηκε επιτυχώς",
+                        household.name
+                    )
+                )
+            }
+            return
+        }
+        val user = vm._currentUser.value ?: vm.auth.currentUser ?: return
         if (!vm.isUserCreatorOfHousehold(household)) {
             vm.showSnackbar(Localization.tr(lang, "Only the household creator can delete it", "Μόνο ο δημιουργός μπορεί να διαγράψει το εξοδολόγιο"))
             return
@@ -732,7 +784,8 @@ internal class OikoNomosHouseholdDelegate(
             val updatedIds = p.householdIds.filter { it != household.id && !getDeletedHouseholdIds().contains(it) }
             val updatedProfile = p.copy(
                 householdIds = updatedIds,
-                householdId = if (isCurrent && nextHid.isNotBlank()) nextHid else p.householdId
+                householdId = if (isCurrent && nextHid.isNotBlank()) nextHid else p.householdId,
+                sharedProHouseholdId = if (p.sharedProHouseholdId == household.id) "" else p.sharedProHouseholdId
             )
             vm._userProfile.value = updatedProfile
         }
@@ -788,6 +841,7 @@ internal class OikoNomosHouseholdDelegate(
                 resolveMissingHouseholdMemberEmails(merged)
                 val cur = vm._currentHousehold.value
                 vm._currentHousehold.value = if (cur != null) merged.find { it.id == cur.id } ?: merged.first() else merged.first()
+                vm.recomputeProEntitlement()
                 val p = vm._userProfile.value
                 if (p != null) {
                     val validIds = merged.map { it.id }.filter { !deletedHids.contains(it) }.distinct()
@@ -835,8 +889,10 @@ internal class OikoNomosHouseholdDelegate(
                 trimmed
             )
         )
-        vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
-            try { vm.firestoreSyncRepo.renameHousehold(householdId, trimmed) } catch (_: Exception) {}
+        if (vm.isCloudSyncActive(householdId)) {
+            vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
+                try { vm.firestoreSyncRepo.renameHousehold(householdId, trimmed) } catch (_: Exception) {}
+            }
         }
     }
 
@@ -878,16 +934,21 @@ internal class OikoNomosHouseholdDelegate(
                 option.code
             )
         )
-        vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
-            try { vm.firestoreSyncRepo.updateHouseholdCurrency(householdId, cleanCode) } catch (_: Exception) {}
+        if (vm.isCloudSyncActive(householdId)) {
+            vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
+                try { vm.firestoreSyncRepo.updateHouseholdCurrency(householdId, cleanCode) } catch (_: Exception) {}
+            }
         }
     }
 
     fun createNewExodologio(name: String, currencyCode: String = "EUR") {
-        val user = vm._currentUser.value ?: return
+        val user = vm._currentUser.value ?: run {
+            vm.openAuthScreen()
+            return
+        }
         val profile = vm._userProfile.value ?: return
         val ownedCount = vm._userHouseholds.value.count { it.ownerId == user.uid }
-        if (!vm.isCurrentUserPro() && ownedCount >= 1) {
+        if (!vm.isPersonalPro() && ownedCount >= 1) {
             vm.showPremiumPaywall("multi_exodologio")
             return
         }
@@ -972,6 +1033,7 @@ internal class OikoNomosHouseholdDelegate(
                 vm.firestoreSyncRepo.switchActiveHousehold(user.uid, household.id)
                 vm._currentHousehold.value = household
                 vm._userProfile.value = vm._userProfile.value?.copy(householdId = household.id)
+                vm.recomputeProEntitlement()
                 vm.lastHouseholdExpenses = emptyList()
                 vm.lastHouseholdIncomes = emptyList()
                 vm.lastHouseholdMembers = emptyList()
@@ -1046,6 +1108,250 @@ internal class OikoNomosHouseholdDelegate(
                         e.localizedMessage ?: e.message.orEmpty()
                     )
                 )
+            }
+        }
+    }
+
+    fun updateHouseholdSplitRules(config: HouseholdSplitConfig) {
+        val lang = Localization.Language.fromCode(vm._appLanguage.value)
+        if (!vm.hasOwnerPermissions()) {
+            vm.showSnackbar(
+                Localization.tr(
+                    lang,
+                    "Only Creators or Editors can configure expense split rules",
+                    "Μόνο ο Δημιουργός ή Συντάκτης μπορεί να ορίσει επιμερισμό εξόδων"
+                )
+            )
+            return
+        }
+        if (!vm.isCurrentUserPro()) {
+            vm.showPremiumPaywall("expense_split")
+            return
+        }
+        val currentHousehold = vm._currentHousehold.value ?: return
+        val hid = currentHousehold.id
+        if (hid.isBlank()) return
+
+        // Validate every non-empty default or monthly rule sums cleanly to 100%
+        if (config.defaultPercentages.isNotEmpty() && !ExpenseSplitRulesHelper.validatePercentages(config.defaultPercentages)) {
+            vm.showSnackbar(
+                Localization.tr(
+                    lang,
+                    "Member percentages must add up to 100%",
+                    "Τα ποσοστά των μελών πρέπει να αθροίζουν ακριβώς 100%"
+                )
+            )
+            return
+        }
+        for ((monthKey, map) in config.monthlyPercentages) {
+            if (!ExpenseSplitRulesHelper.isValidMonthKey(monthKey) ||
+                !ExpenseSplitRulesHelper.validatePercentages(map)
+            ) {
+                vm.showSnackbar(
+                    Localization.tr(
+                        lang,
+                        "Member percentages must add up to 100%",
+                        "Τα ποσοστά των μελών πρέπει να αθροίζουν ακριβώς 100%"
+                    )
+                )
+                return
+            }
+        }
+
+        val cleanLongDefault = config.defaultPercentages
+            .filterKeys { it > 0L }
+            .mapValues { (_, v) -> kotlin.math.round(v.coerceIn(0.0, 100.0) * 100.0) / 100.0 }
+        val cleanLongMonthly = config.monthlyPercentages
+            .filterKeys { ExpenseSplitRulesHelper.isValidMonthKey(it) }
+            .mapValues { (_, inner) ->
+                inner.filterKeys { it > 0L }
+                    .mapValues { (_, v) -> kotlin.math.round(v.coerceIn(0.0, 100.0) * 100.0) / 100.0 }
+            }
+        val cleanConfig = HouseholdSplitConfig(
+            defaultPercentages = cleanLongDefault,
+            monthlyPercentages = cleanLongMonthly
+        )
+        val firestoreDefault = cleanConfig.toFirestoreDefaultMap()
+        val firestoreMonthly = cleanConfig.toFirestoreMonthlyMap()
+
+        val optimisticHousehold = currentHousehold.copy(
+            expenseSplitDefault = firestoreDefault,
+            expenseSplitByMonth = firestoreMonthly
+        )
+        vm._currentHousehold.value = optimisticHousehold
+        vm._userHouseholds.value = vm._userHouseholds.value.map {
+            if (it.id == hid) optimisticHousehold else it
+        }
+
+        if (vm.isGuestMode() || hid == OikoNomosViewModel.LOCAL_GUEST_HOUSEHOLD_ID) {
+            vm.prefs.edit()
+                .putString(
+                    "guest_expense_split_config_v1",
+                    ExpenseSplitRulesHelper.serializeForPrefs(cleanConfig)
+                )
+                .apply()
+            vm.showSnackbar(
+                Localization.tr(
+                    lang,
+                    "Expense split rules saved",
+                    "Οι κανόνες επιμερισμού εξόδων αποθηκεύτηκαν"
+                )
+            )
+            return
+        }
+
+        vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
+            vm.trackSyncStart()
+            try {
+                if (vm.isCloudSyncActive(hid)) {
+                    val synced = vm.firestoreSyncRepo.updateHouseholdSplitRules(
+                        householdId = hid,
+                        defaultPercentages = firestoreDefault,
+                        monthlyPercentages = firestoreMonthly
+                    )
+                    if (synced != null) {
+                        vm._userHouseholds.value = vm._userHouseholds.value.map {
+                            if (it.id == hid) synced else it
+                        }
+                        if (vm._currentHousehold.value?.id == hid) {
+                            vm._currentHousehold.value = synced
+                        }
+                    }
+                }
+                vm.logHouseholdActivity(
+                    actionType = "SPLIT_RULES_UPDATED",
+                    targetType = "HOUSEHOLD",
+                    summaryEl = "Ενημερώθηκε ο επιμερισμός κοινών εξόδων",
+                    summaryEn = "Updated common expense split rules",
+                    householdIdOverride = hid
+                )
+                vm.showSnackbar(
+                    Localization.tr(
+                        lang,
+                        "Expense split rules saved",
+                        "Οι κανόνες επιμερισμού εξόδων αποθηκεύτηκαν"
+                    )
+                )
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                // Roll back optimistic state on server rejection
+                vm._currentHousehold.value = currentHousehold
+                vm._userHouseholds.value = vm._userHouseholds.value.map {
+                    if (it.id == hid) currentHousehold else it
+                }
+                vm.showSnackbar(
+                    Localization.trFormat(
+                        lang,
+                        "Error saving split rules: %1\$s",
+                        "Σφάλμα αποθήκευσης επιμερισμού: %1\$s",
+                        e.localizedMessage ?: e.message.orEmpty()
+                    )
+                )
+            } finally {
+                vm.trackSyncEnd()
+            }
+        }
+    }
+
+    fun selectSharedProHousehold(targetHouseholdId: String?) {
+        val lang = Localization.Language.fromCode(vm._appLanguage.value)
+        if (vm.isGuestMode()) {
+            vm.openAuthScreen()
+            return
+        }
+        val user = vm._currentUser.value ?: vm.auth.currentUser ?: return
+        if (!vm.isPersonalPro()) {
+            vm.showPremiumPaywall("shared_pro_household")
+            return
+        }
+
+        val allHouseholds = vm._userHouseholds.value
+        val plan = ProEntitlementHelper.computeSharedProSwitchPlan(
+            ownerUid = user.uid,
+            hasPersonalPro = vm.isPersonalPro(),
+            ownedHouseholds = allHouseholds,
+            targetHouseholdId = targetHouseholdId,
+            currentProfileSharedProHouseholdId = vm._userProfile.value?.sharedProHouseholdId
+        )
+        if (!plan.isValid) {
+            vm.showSnackbar(
+                Localization.tr(
+                    lang,
+                    "Only the household creator can enable Pro for the household",
+                    "Μόνο ο δημιουργός μπορεί να ενεργοποιήσει το Pro για το εξοδολόγιο"
+                )
+            )
+            return
+        }
+        if (!plan.hasChanges) {
+            return
+        }
+
+        val prevHouseholds = allHouseholds
+        val prevCurrent = vm._currentHousehold.value
+        val prevProfile = vm._userProfile.value
+
+        val updatedHouseholds = allHouseholds.map { h ->
+            when {
+                h.id == plan.targetHouseholdId -> h.copy(sharedProActive = true, sharedProOwnerUid = user.uid)
+                plan.householdIdsToDisable.contains(h.id) -> h.copy(sharedProActive = false, sharedProOwnerUid = "")
+                else -> h
+            }
+        }
+        vm._userHouseholds.value = updatedHouseholds
+        prevCurrent?.let { cur ->
+            vm._currentHousehold.value = updatedHouseholds.find { it.id == cur.id } ?: cur
+        }
+        prevProfile?.let { prof ->
+            vm._userProfile.value = prof.copy(sharedProHouseholdId = plan.targetHouseholdId.orEmpty())
+        }
+        vm.recomputeProEntitlement()
+
+        vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
+            vm.trackSyncStart()
+            try {
+                vm.firestoreSyncRepo.setSharedProHousehold(
+                    ownerUid = user.uid,
+                    targetHouseholdId = plan.targetHouseholdId,
+                    householdIdsToDisable = plan.householdIdsToDisable
+                )
+                val targetName = plan.targetHouseholdId?.let { tid ->
+                    updatedHouseholds.find { it.id == tid }?.name
+                }.orEmpty()
+                if (plan.targetHouseholdId != null && targetName.isNotBlank()) {
+                    vm.showSnackbar(
+                        Localization.trFormat(
+                            lang,
+                            "Pro unlocked for all members of \"%1\$s\"",
+                            "Το Pro ενεργοποιήθηκε για όλα τα μέλη του «%1\$s»",
+                            targetName
+                        )
+                    )
+                } else {
+                    vm.showSnackbar(
+                        Localization.tr(
+                            lang,
+                            "Shared Pro for household disabled",
+                            "Η κοινοποίηση Pro για το εξοδολόγιο απενεργοποιήθηκε"
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                vm._userHouseholds.value = prevHouseholds
+                vm._currentHousehold.value = prevCurrent
+                vm._userProfile.value = prevProfile
+                vm.recomputeProEntitlement()
+                vm.showSnackbar(
+                    Localization.trFormat(
+                        lang,
+                        "Could not update shared Pro household: %1\$s",
+                        "Αποτυχία ενημέρωσης Pro εξοδολογίου: %1\$s",
+                        e.localizedMessage ?: e.message.orEmpty()
+                    )
+                )
+            } finally {
+                vm.trackSyncEnd()
             }
         }
     }

@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -57,7 +60,13 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -67,8 +76,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
 import com.example.ui.theme.FinsayTextStyles
 import com.example.ui.theme.TABULAR_NUMBERS_FEATURE
 import com.example.ui.theme.finsayColors
@@ -422,6 +433,30 @@ fun FinsayBadgePill(
 }
 
 /**
+ * Gesture-threshold policy preventing accidental swipe-down dismissal of entry forms
+ * when the user nudges or lightly flicks downward near the top of the sheet.
+ */
+object BottomSheetDismissPolicy {
+    const val DEFAULT_MIN_DISMISS_DRAG_DP = 220f
+    const val DRAG_SETTLE_WINDOW_MS = 450L
+
+    fun shouldAllowHide(
+        isDragActive: Boolean,
+        movedBeyondTouchSlop: Boolean,
+        downwardDragPx: Float,
+        minDismissDragPx: Float,
+        elapsedSincePointerUpMs: Long
+    ): Boolean {
+        val isFromSheetDrag = movedBeyondTouchSlop &&
+            (isDragActive || elapsedSincePointerUpMs in 0L..DRAG_SETTLE_WINDOW_MS)
+        if (!isFromSheetDrag) {
+            return true
+        }
+        return downwardDragPx >= minDismissDragPx
+    }
+}
+
+/**
  * Standardized Material 3 ModalBottomSheet container for Finsay entry & filter flows.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -432,15 +467,99 @@ fun FinsayBottomSheet(
     title: String? = null,
     subtitle: String? = null,
     closeContentDescription: String = "Close",
-    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    preventAccidentalSwipeDismiss: Boolean = false,
+    sheetState: SheetState? = null,
     headerTrailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = MaterialTheme.finsayColors
+    val density = LocalDensity.current
+    val viewConfiguration = LocalViewConfiguration.current
+    val minDismissDragPx = remember(density) {
+        with(density) { BottomSheetDismissPolicy.DEFAULT_MIN_DISMISS_DRAG_DP.dp.toPx() }
+    }
+    val touchSlopPx = viewConfiguration.touchSlop
+    val dragTracker = remember {
+        object {
+            var coords: LayoutCoordinates? = null
+            var isDragActive: Boolean = false
+            var movedBeyondTouchSlop: Boolean = false
+            var startWindowY: Float = 0f
+            var downwardDragPx: Float = 0f
+            var lastPointerUpTimeMs: Long = 0L
+        }
+    }
+
+    val effectiveSheetState = sheetState ?: rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { targetValue ->
+            if (!preventAccidentalSwipeDismiss || targetValue != SheetValue.Hidden) {
+                true
+            } else {
+                BottomSheetDismissPolicy.shouldAllowHide(
+                    isDragActive = dragTracker.isDragActive,
+                    movedBeyondTouchSlop = dragTracker.movedBeyondTouchSlop,
+                    downwardDragPx = dragTracker.downwardDragPx,
+                    minDismissDragPx = minDismissDragPx,
+                    elapsedSincePointerUpMs = System.currentTimeMillis() - dragTracker.lastPointerUpTimeMs
+                )
+            }
+        }
+    )
+
+    val effectiveModifier = if (preventAccidentalSwipeDismiss) {
+        modifier
+            .onGloballyPositioned { dragTracker.coords = it }
+            .pointerInput(touchSlopPx) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(
+                        requireUnconsumed = false,
+                        pass = PointerEventPass.Initial
+                    )
+                    val downCoords = dragTracker.coords
+                    val startY = if (downCoords != null && downCoords.isAttached) {
+                        downCoords.localToWindow(down.position).y
+                    } else {
+                        down.position.y
+                    }
+                    dragTracker.isDragActive = true
+                    dragTracker.movedBeyondTouchSlop = false
+                    dragTracker.startWindowY = startY
+                    dragTracker.downwardDragPx = 0f
+
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val activeChange = event.changes.firstOrNull { it.id == down.id }
+                            ?: event.changes.firstOrNull()
+                        if (activeChange != null) {
+                            val currentCoords = dragTracker.coords
+                            val currentY = if (currentCoords != null && currentCoords.isAttached) {
+                                currentCoords.localToWindow(activeChange.position).y
+                            } else {
+                                activeChange.position.y
+                            }
+                            val deltaY = currentY - dragTracker.startWindowY
+                            dragTracker.downwardDragPx = deltaY
+                            if (abs(deltaY) >= touchSlopPx) {
+                                dragTracker.movedBeyondTouchSlop = true
+                            }
+                        }
+                        if (event.changes.none { it.pressed }) {
+                            break
+                        }
+                    }
+
+                    dragTracker.isDragActive = false
+                    dragTracker.lastPointerUpTimeMs = System.currentTimeMillis()
+                }
+            }
+    } else {
+        modifier
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        sheetState = sheetState,
+        sheetState = effectiveSheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = colors.cardSurface,
         contentColor = colors.textPrimary,
@@ -452,7 +571,7 @@ fun FinsayBottomSheet(
                 height = 4.dp
             )
         },
-        modifier = modifier
+        modifier = effectiveModifier
     ) {
         Column(
             modifier = Modifier
@@ -601,14 +720,16 @@ fun FinsayEmptyState(
 }
 
 /**
- * Calmer vertical scroll for form sheets: reduces drag sensitivity and fling velocity
- * without blocking parent ModalBottomSheet pull-to-dismiss at the top boundary.
+ * Calmer vertical scroll for form sheets: reduces drag sensitivity and fling velocity.
+ * When [blockParentPullToDismiss] is true, consumes downward overscroll and fling at the top
+ * boundary so scrolling inside an entry form never accidentally closes the parent bottom sheet.
  */
 @Composable
 fun Modifier.gentleVerticalScroll(
     state: ScrollState,
-    dragScale: Float = 0.72f,
-    flingVelocityScale: Float = 0.45f
+    dragScale: Float = 0.92f,
+    flingVelocityScale: Float = 0.78f,
+    blockParentPullToDismiss: Boolean = false
 ): Modifier {
     val baseFling = ScrollableDefaults.flingBehavior()
     val gentleFling = remember(baseFling, flingVelocityScale) {
@@ -618,7 +739,7 @@ fun Modifier.gentleVerticalScroll(
             }
         }
     }
-    val dampingConnection = remember(state, dragScale) {
+    val dampingConnection = remember(state, dragScale, blockParentPullToDismiss) {
         val absorbFraction = (1f - dragScale).coerceIn(0f, 0.6f)
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -630,6 +751,26 @@ fun Modifier.gentleVerticalScroll(
                     Offset(0f, available.y * absorbFraction)
                 } else {
                     Offset.Zero
+                }
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                return if (blockParentPullToDismiss && available.y > 0f) {
+                    Offset(0f, available.y)
+                } else {
+                    Offset.Zero
+                }
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                return if (blockParentPullToDismiss && available.y > 0f) {
+                    Velocity(0f, available.y)
+                } else {
+                    Velocity.Zero
                 }
             }
         }

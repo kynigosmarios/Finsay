@@ -39,6 +39,8 @@ import com.example.data.entity.Expense
 import com.example.data.entity.ExpenseCategory
 import com.example.data.entity.FamilyMember
 import com.example.data.entity.Income
+import com.example.data.entity.RecurringExpense
+import com.example.data.entity.SavingsGoal
 import com.example.data.entity.getBeneficiaryCategoryOrNamesDisplay
 import com.example.data.entity.getPayerCategoryOrNamesDisplay
 import com.example.data.entity.isSettlement
@@ -47,8 +49,10 @@ import com.example.ui.theme.Emerald700
 import com.example.ui.viewmodel.AdvancedExpenseFilter
 import com.example.util.AnalyticsSpecialFilter
 import com.example.util.ExpenseReportExporter
+import com.example.util.HouseholdSplitConfig
 import com.example.util.LocalCurrencySymbol
 import com.example.util.Localization
+import com.example.util.SafeToSpendHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -106,6 +110,8 @@ fun ExpensesScreen(
     incomes: List<Income>,
     allExpenses: List<Expense> = expenses,
     allIncomes: List<Income> = incomes,
+    recurringExpenses: List<RecurringExpense> = emptyList(),
+    savingsGoals: List<SavingsGoal> = emptyList(),
     categories: List<ExpenseCategory>,
     members: List<FamilyMember>,
     selectedMemberFilter: Long?,
@@ -144,6 +150,7 @@ fun ExpensesScreen(
     onBulkUpdateExpenseCategory: (Set<Long>, ExpenseCategory) -> Unit = { _, _ -> },
     onBulkDeleteSelected: (Set<Long>, Set<Long>) -> Unit = { _, _ -> },
     householdName: String = "",
+    splitConfig: HouseholdSplitConfig? = null,
     hasMoreOlderHistory: Boolean = false,
     isLoadingOlderHistory: Boolean = false,
     onLoadOlderHistory: () -> Unit = {},
@@ -296,13 +303,22 @@ fun ExpensesScreen(
     val filteredIncomesAmount = remember(monthIncomes) { monthIncomes.sumOf { it.amount } }
     val netBalance = totalIncomesAmount - totalExpensesAmount
 
-    val totalBudget = remember(categories, effectiveMonthKey, availableMonths) {
-        val baseMonthlyBudget = categories.sumOf { it.monthlyBudget }
+    val baseMonthlyBudget = remember(categories) { categories.sumOf { it.monthlyBudget } }
+    val totalBudget = remember(baseMonthlyBudget, effectiveMonthKey, availableMonths) {
         when {
             effectiveMonthKey == "ALL" -> baseMonthlyBudget * availableMonths.size.coerceAtLeast(1)
             effectiveMonthKey.startsWith("YEAR:") -> baseMonthlyBudget * 12
             else -> baseMonthlyBudget
         }
+    }
+    val safeToSpendResult = remember(allExpenses, allIncomes, recurringExpenses, savingsGoals, baseMonthlyBudget) {
+        SafeToSpendHelper.calculate(
+            allExpenses = allExpenses,
+            allIncomes = allIncomes,
+            recurringExpenses = recurringExpenses,
+            savingsGoals = savingsGoals,
+            totalMonthlyBudget = baseMonthlyBudget
+        )
     }
     val budgetPercent = remember(totalBudget, totalExpensesAmount) {
         if (totalBudget > 0.0) ((totalExpensesAmount / totalBudget) * 100).toInt() else 0
@@ -543,6 +559,7 @@ fun ExpensesScreen(
                     totalBudget = totalBudget,
                     budgetPercent = budgetPercent,
                     animatedBudgetProgress = animatedBudgetProgress,
+                    safeToSpend = safeToSpendResult,
                     lang = lang,
                     onMonthKeyChange = onMonthKeyChange,
                     onTypeFilterChange = onTypeFilterChange
@@ -805,7 +822,8 @@ fun ExpensesScreen(
                         members = members,
                         currencySymbol = currencySymbol,
                         householdName = householdName,
-                        lang = lang
+                        lang = lang,
+                        splitConfig = splitConfig
                     )
                 }
             },
@@ -821,7 +839,8 @@ fun ExpensesScreen(
                         members = members,
                         currencySymbol = currencySymbol,
                         householdName = householdName,
-                        lang = lang
+                        lang = lang,
+                        splitConfig = splitConfig
                     )
                 }
             },
@@ -837,7 +856,8 @@ fun ExpensesScreen(
                         members = members,
                         currencySymbol = currencySymbol,
                         householdName = householdName,
-                        lang = lang
+                        lang = lang,
+                        splitConfig = splitConfig
                     )
                 }
             },

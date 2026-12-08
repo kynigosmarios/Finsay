@@ -234,14 +234,21 @@ internal class FirestoreTransactionsDelegate(
         try {
             if (householdId.isNotBlank()) {
                 val docs = db.collection("households").document(householdId).collection("expenses").get().await()
-                for (doc in docs.documents) doc.reference.delete().await()
+                for (chunk in docs.documents.chunked(400)) {
+                    val batch = db.batch()
+                    chunk.forEach { batch.delete(it.reference) }
+                    batch.commit().await()
+                }
             }
             if (userId.isNotBlank() && householdId.isNotBlank()) {
-                val docs = db.collection("users").document(userId).collection("expenses").get().await()
-                for (doc in docs.documents) {
-                    if (doc.getString("householdId") == householdId) {
-                        doc.reference.delete().await()
-                    }
+                val docs = db.collection("users").document(userId).collection("expenses")
+                    .whereEqualTo("householdId", householdId)
+                    .get()
+                    .await()
+                for (chunk in docs.documents.chunked(400)) {
+                    val batch = db.batch()
+                    chunk.forEach { batch.delete(it.reference) }
+                    batch.commit().await()
                 }
             }
         } catch (e: Exception) {

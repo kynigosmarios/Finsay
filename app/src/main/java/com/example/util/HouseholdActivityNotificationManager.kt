@@ -81,6 +81,7 @@ object HouseholdActivityNotificationManager {
                 .setContentText(summaryText)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(summaryText))
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setAutoCancel(true)
                 .setContentIntent(pendingIntent)
                 .build()

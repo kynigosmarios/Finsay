@@ -6,6 +6,7 @@ import android.util.Log
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
@@ -26,6 +27,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.billing.BillingManager
 import com.example.ui.components.AppLockScreen
+import com.example.ui.components.ForceUpdateBlockingDialog
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.EmailVerificationScreen
 import com.example.ui.screens.LegalConsentGateScreen
@@ -48,6 +50,11 @@ class MainActivity : FragmentActivity() {
     private val viewModel: OikoNomosViewModel by viewModels()
     private lateinit var billingManager: com.example.billing.BillingManager
     private var isAppLocked by mutableStateOf(false)
+    private val immediateUpdateLauncher = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        com.example.util.AppUpdateChecker.onImmediateUpdateResult(result.resultCode)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,6 +81,11 @@ class MainActivity : FragmentActivity() {
                         viewModel.onPurchasePending()
                     }
                 },
+                onItemAlreadyOwned = {
+                    runOnUiThread {
+                        viewModel.onPlayItemAlreadyOwned()
+                    }
+                },
                 onActivePurchasesUpdated = { purchases, isFreshPurchase ->
                     runOnUiThread {
                         viewModel.onPlayPurchasesUpdated(purchases, isFreshPurchase)
@@ -96,7 +108,7 @@ class MainActivity : FragmentActivity() {
         }
 
         try {
-            com.example.util.AppUpdateChecker.checkForUpdate(this)
+            com.example.util.AppUpdateChecker.checkForUpdate(this, immediateUpdateLauncher)
         } catch (t: Throwable) {
             Log.w("MainActivity", "AppUpdateChecker init: ${t.message}")
         }
@@ -135,7 +147,7 @@ class MainActivity : FragmentActivity() {
                                         billingManager.launchPurchaseFlow(
                                             activity = act,
                                             productId = planId,
-                                            obfuscatedAccountId = viewModel.currentUser.value?.uid
+                                            obfuscatedAccountId = viewModel.currentUser.value?.uid ?: OikoNomosViewModel.LOCAL_GUEST_UID
                                         )
                                     } else {
                                         false
@@ -151,6 +163,18 @@ class MainActivity : FragmentActivity() {
                             AppLockScreen(
                                 appLanguage = appLanguage,
                                 onUnlocked = { isAppLocked = false }
+                            )
+                        }
+
+                        val isForceUpdateBlockingVisible by com.example.util.AppUpdateChecker
+                            .isForceUpdateBlockingVisible
+                            .collectAsStateWithLifecycle()
+                        if (isForceUpdateBlockingVisible) {
+                            ForceUpdateBlockingDialog(
+                                appLanguage = appLanguage,
+                                onUpdateNowClick = {
+                                    com.example.util.AppUpdateChecker.openPlayStoreForUpdate(this@MainActivity)
+                                }
                             )
                         }
                     }
@@ -206,7 +230,7 @@ class MainActivity : FragmentActivity() {
             com.example.util.BankNotificationHolder.reloadFromPrefs(this)
             com.example.service.BankNotificationListenerService.requestRebindIfPossible(this)
             com.example.service.BankNotificationListenerService.scanActiveNotifications(this)
-            com.example.util.AppUpdateChecker.checkForUpdate(this)
+            com.example.util.AppUpdateChecker.checkForUpdate(this, immediateUpdateLauncher)
         } catch (t: Throwable) {
             Log.w("MainActivity", "onResume safe fallback: ${t.message}")
         }
@@ -301,13 +325,14 @@ fun AppRootNavigator(
     val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
     val isUserVerified by viewModel.isUserVerifiedState.collectAsStateWithLifecycle()
     val isAuthInitialized by viewModel.isAuthInitialized.collectAsStateWithLifecycle()
+    val showAuthScreen by viewModel.showAuthScreen.collectAsStateWithLifecycle()
     val hasAcceptedCurrentLegal by viewModel.hasAcceptedCurrentLegal.collectAsStateWithLifecycle()
     val isLegalStatusResolved by viewModel.isLegalStatusResolved.collectAsStateWithLifecycle()
 
     val currentScreen = when {
         !isAuthInitialized -> RootScreen.LOADING
-        currentUser == null -> RootScreen.AUTH
-        !isUserVerified -> RootScreen.EMAIL_VERIFICATION
+        showAuthScreen && currentUser == null -> RootScreen.AUTH
+        currentUser != null && !isUserVerified -> RootScreen.EMAIL_VERIFICATION
         !isLegalStatusResolved -> RootScreen.LOADING
         !hasAcceptedCurrentLegal -> RootScreen.LEGAL_CONSENT
         else -> RootScreen.MAIN

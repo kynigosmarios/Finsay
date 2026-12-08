@@ -165,7 +165,7 @@ object RecurringExpenseAutoProcessor {
                         )
                         repository.updateRecurringExpense(updatedRecurring)
 
-                        if (householdId.isNotBlank() && firestoreSyncRepo != null) {
+                        if (user != null && householdId.isNotBlank() && householdId != com.example.ui.viewmodel.OikoNomosViewModel.LOCAL_GUEST_HOUSEHOLD_ID && firestoreSyncRepo != null) {
                             try {
                                 val fbExpense = com.example.data.model.FirebaseExpense(
                                     id = deterministicCloudId,
@@ -209,7 +209,7 @@ object RecurringExpenseAutoProcessor {
         periodKey: String,
         cloudIdResolver: ((Long) -> String)? = null
     ) {
-        if (householdId.isBlank() || firestoreSyncRepo == null) return
+        if (user == null || householdId.isBlank() || householdId == com.example.ui.viewmodel.OikoNomosViewModel.LOCAL_GUEST_HOUSEHOLD_ID || firestoreSyncRepo == null) return
         try {
             val resolvedCloudId = cloudIdResolver?.invoke(updatedRecurring.id)?.takeIf { it.isNotBlank() }
                 ?: if (updatedRecurring.id > 0) updatedRecurring.id.toString() else updatedRecurring.title

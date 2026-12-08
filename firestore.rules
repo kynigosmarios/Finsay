@@ -55,6 +55,7 @@ service cloud.firestore {
         (!('uid' in incoming()) || incoming().uid == userId) &&
         (!('email' in incoming()) || incoming().email is string) &&
         (!('isPremium' in incoming()) || incoming().isPremium == false) &&
+        (!('sharedProHouseholdId' in incoming()) || (incoming().sharedProHouseholdId is string && incoming().sharedProHouseholdId.size() <= 120)) &&
         !('birthDate' in incoming()) &&
         !('phoneNumber' in incoming()) &&
         !('occupation' in incoming()) &&
@@ -67,6 +68,7 @@ service cloud.firestore {
       return isOwner(userId) &&
         (!('uid' in incoming()) || incoming().uid == userId) &&
         (!('isPremium' in incoming()) || incoming().isPremium == existing().get('isPremium', false)) &&
+        (!('sharedProHouseholdId' in incoming()) || (incoming().sharedProHouseholdId is string && incoming().sharedProHouseholdId.size() <= 120)) &&
         (!('birthDate' in incoming()) || incoming().birthDate == existing().get('birthDate', '')) &&
         (!('phoneNumber' in incoming()) || incoming().phoneNumber == existing().get('phoneNumber', '')) &&
         (!('occupation' in incoming()) || incoming().occupation == existing().get('occupation', '')) &&
@@ -84,99 +86,145 @@ service cloud.firestore {
         (!('acceptedLegalAt' in incoming()) || (incoming().acceptedLegalAt is int && incoming().acceptedLegalAt >= 0));
     }
 
-    function isValidHouseholdCreate() {
-      return isAuthenticated() &&
-        incoming().ownerId == request.auth.uid &&
-        incoming().name is string &&
-        incoming().name.size() > 0 &&
-        incoming().name.size() <= 120 &&
-        incoming().memberUids is list &&
-        request.auth.uid in incoming().memberUids &&
-        (!('isPremium' in incoming()) || incoming().isPremium == false);
+    function isValidExpenseSplitFields(inc) {
+      return (!('expenseSplitDefault' in inc) ||
+          (inc.expenseSplitDefault is map && inc.expenseSplitDefault.size() <= 30)) &&
+        (!('expenseSplitByMonth' in inc) ||
+          (inc.expenseSplitByMonth is map && inc.expenseSplitByMonth.size() <= 60));
     }
 
-    function isValidHouseholdCreatorUpdate() {
-      return existing().ownerId == request.auth.uid &&
-        incoming().ownerId == existing().ownerId &&
-        incoming().name is string &&
-        incoming().name.size() > 0 &&
-        incoming().name.size() <= 120 &&
-        incoming().memberUids is list &&
-        (!('isPremium' in incoming()) || incoming().isPremium == existing().get('isPremium', false));
-    }
-
-    function isValidHouseholdOwnerTransfer() {
-      return existing().ownerId == request.auth.uid &&
-        incoming().ownerId is string &&
-        incoming().ownerId != request.auth.uid &&
-        incoming().ownerId in existing().get('memberUids', []) &&
-        incoming().ownerId in incoming().get('memberUids', []) &&
-        !(request.auth.uid in incoming().get('memberUids', [])) &&
-        incoming().name == existing().name &&
-        incoming().get('isPremium', false) == existing().get('isPremium', false);
-    }
-
-    function isSelfUpdatingOwnDefaultPayer() {
-      return isHouseholdMemberData(existing()) &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['memberDefaultPayers', 'updatedAt']) &&
-        incoming().memberDefaultPayers is map &&
-        incoming().memberDefaultPayers.diff(existing().get('memberDefaultPayers', {})).affectedKeys().hasOnly([request.auth.uid]) &&
+    function isValidSharedProState(householdId, inc, uid) {
+      let active = inc.get('sharedProActive', false);
+      let ownerUid = inc.get('sharedProOwnerUid', '');
+      let userPath = /databases/$(database)/documents/users/$(uid);
+      return active is bool &&
+        ownerUid is string &&
+        ownerUid.size() <= 128 &&
         (
-          !(request.auth.uid in incoming().memberDefaultPayers) ||
-          (incoming().memberDefaultPayers[request.auth.uid] is string &&
-            incoming().memberDefaultPayers[request.auth.uid].size() <= 200)
+          (active == false && ownerUid == '') ||
+          (active == true &&
+            ownerUid == uid &&
+            existsAfter(userPath) &&
+            getAfter(userPath).data.get('sharedProHouseholdId', '') == householdId)
         );
     }
 
-    function isSelfLeavingHousehold() {
-      let ex = resource.data;
+    function isValidHouseholdCreate() {
       let inc = request.resource.data;
-      return ex.ownerId != request.auth.uid &&
+      return isAuthenticated() &&
+        inc.ownerId == request.auth.uid &&
+        inc.name is string &&
+        inc.name.size() > 0 &&
+        inc.name.size() <= 120 &&
+        inc.memberUids is list &&
+        request.auth.uid in inc.memberUids &&
+        (!('isPremium' in inc) || inc.isPremium == false) &&
+        (!('sharedProActive' in inc) || inc.sharedProActive == false) &&
+        (!('sharedProOwnerUid' in inc) || inc.sharedProOwnerUid == '') &&
+        isValidExpenseSplitFields(inc);
+    }
+
+    function isValidHouseholdCreatorUpdate(householdId, ex, inc, uid) {
+      return inc.name is string &&
+        inc.name.size() > 0 &&
+        inc.name.size() <= 120 &&
+        inc.memberUids is list &&
+        (!('isPremium' in inc) || inc.isPremium == ex.get('isPremium', false)) &&
+        isValidExpenseSplitFields(inc) &&
+        isValidSharedProState(householdId, inc, uid);
+    }
+
+    function isValidHouseholdOwnerTransfer(ex, inc, uid) {
+      return inc.ownerId is string &&
+        inc.ownerId != uid &&
+        inc.ownerId in ex.get('memberUids', []) &&
+        inc.ownerId in inc.get('memberUids', []) &&
+        !(uid in inc.get('memberUids', [])) &&
+        inc.name == ex.name &&
+        inc.get('isPremium', false) == ex.get('isPremium', false) &&
+        inc.get('sharedProActive', false) == false &&
+        inc.get('sharedProOwnerUid', '') == '';
+    }
+
+    function isSelfUpdatingOwnDefaultPayer(ex, inc, uid, affected) {
+      return 'memberDefaultPayers' in affected &&
+        inc.memberDefaultPayers is map &&
+        inc.memberDefaultPayers.diff(ex.get('memberDefaultPayers', {})).affectedKeys().hasOnly([uid]) &&
+        (
+          !(uid in inc.memberDefaultPayers) ||
+          (inc.memberDefaultPayers[uid] is string &&
+            inc.memberDefaultPayers[uid].size() <= 200)
+        );
+    }
+
+    function isEditorUpdatingSplitRules(ex, inc, affected) {
+      return affected.hasAny(['expenseSplitDefault', 'expenseSplitByMonth']) &&
+        canManageMembersAndCategoriesData(ex) &&
+        isValidExpenseSplitFields(inc);
+    }
+
+    function isSelfLeavingHousehold(ex, inc, uid, affected) {
+      return inc.memberUids is list &&
+        !(uid in inc.memberUids) &&
         inc.ownerId == ex.ownerId &&
         inc.name == ex.name &&
         inc.get('isPremium', false) == ex.get('isPremium', false) &&
-        inc.diff(ex).affectedKeys().hasOnly([
+        affected.hasOnly([
           'memberUids', 'memberRoles', 'memberEmails', 'memberNames', 'memberDefaultPayers', 'updatedAt'
         ]) &&
-        inc.memberUids is list &&
-        !(request.auth.uid in inc.memberUids) &&
         ex.get('memberUids', []).hasAll(inc.memberUids) &&
         inc.memberUids.size() == ex.get('memberUids', []).size() - 1 &&
-        inc.get('memberRoles', {}).diff(ex.get('memberRoles', {})).affectedKeys().hasOnly([request.auth.uid]) &&
-        !(request.auth.uid in inc.get('memberRoles', {})) &&
-        inc.get('memberEmails', {}).diff(ex.get('memberEmails', {})).affectedKeys().hasOnly([request.auth.uid]) &&
-        !(request.auth.uid in inc.get('memberEmails', {})) &&
-        inc.get('memberNames', {}).diff(ex.get('memberNames', {})).affectedKeys().hasOnly([request.auth.uid]) &&
-        !(request.auth.uid in inc.get('memberNames', {})) &&
-        inc.get('memberDefaultPayers', {}).diff(ex.get('memberDefaultPayers', {})).affectedKeys().hasOnly([request.auth.uid]) &&
-        !(request.auth.uid in inc.get('memberDefaultPayers', {}));
+        !(uid in inc.get('memberRoles', {})) &&
+        (!('memberRoles' in affected) || inc.get('memberRoles', {}).diff(ex.get('memberRoles', {})).affectedKeys().hasOnly([uid])) &&
+        !(uid in inc.get('memberEmails', {})) &&
+        (!('memberEmails' in affected) || inc.get('memberEmails', {}).diff(ex.get('memberEmails', {})).affectedKeys().hasOnly([uid])) &&
+        !(uid in inc.get('memberNames', {})) &&
+        (!('memberNames' in affected) || inc.get('memberNames', {}).diff(ex.get('memberNames', {})).affectedKeys().hasOnly([uid])) &&
+        !(uid in inc.get('memberDefaultPayers', {})) &&
+        (!('memberDefaultPayers' in affected) || inc.get('memberDefaultPayers', {}).diff(ex.get('memberDefaultPayers', {})).affectedKeys().hasOnly([uid]));
     }
 
-    function isJoiningViaValidInvite(householdId) {
-      let ex = resource.data;
-      let inc = request.resource.data;
-      let code = inc.get('lastJoinedInviteCode', '');
-      let invitePath = /databases/$(database)/documents/household_invites/$(code);
-      return code is string &&
-        code.size() >= 10 &&
-        code.size() <= 32 &&
-        exists(invitePath) &&
-        isJoiningWithLoadedInvite(householdId, ex, inc, get(invitePath).data, getAfter(invitePath).data);
-    }
-
-    function isJoiningWithLoadedInvite(householdId, ex, inc, inviteData, afterInviteData) {
-      let exUids = ex.get('memberUids', []);
-      let incRoles = inc.get('memberRoles', {});
-      let incEmails = inc.get('memberEmails', {});
-      let incNames = inc.get('memberNames', {});
-      let exDeleted = ex.get('deletedForUsers', []);
-      let incDeleted = inc.get('deletedForUsers', []);
+    function canExistingMemberUpdateHousehold(ex, inc, uid) {
       let affected = inc.diff(ex).affectedKeys();
-      return inviteData.householdId == householdId &&
+      return affected.hasOnly(['memberDefaultPayers', 'updatedAt'])
+        ? isSelfUpdatingOwnDefaultPayer(ex, inc, uid, affected)
+        : (affected.hasOnly(['expenseSplitDefault', 'expenseSplitByMonth', 'updatedAt'])
+            ? isEditorUpdatingSplitRules(ex, inc, affected)
+            : (!(uid in inc.get('memberUids', [])) && isSelfLeavingHousehold(ex, inc, uid, affected)));
+    }
+
+    function isJoiningInviteDetailsValid(householdId, ex, inc, uid, affected) {
+      let invitePath = /databases/$(database)/documents/household_invites/$(inc.lastJoinedInviteCode);
+      let inviteData = get(invitePath).data;
+      return exists(invitePath) &&
+        inviteData.householdId == householdId &&
         inviteData.isActive == true &&
-        afterInviteData.isActive == false &&
+        getAfter(invitePath).data.isActive == false &&
         inviteData.get('expiresAt', 0) is int &&
         inviteData.get('expiresAt', 0) > request.time.toMillis() &&
+        inc.get('memberRoles', {}).diff(ex.get('memberRoles', {})).affectedKeys().hasOnly([uid]) &&
+        inc.memberRoles[uid] == inviteData.role &&
+        inc.memberRoles[uid] in ['EDITOR', 'REGISTAR'] &&
+        (!('memberEmails' in affected) || (
+          inc.get('memberEmails', {}).diff(ex.get('memberEmails', {})).affectedKeys().hasOnly([uid]) &&
+          (!(uid in inc.get('memberEmails', {})) || (inc.memberEmails[uid] is string && inc.memberEmails[uid].size() <= 160))
+        )) &&
+        (!('memberNames' in affected) || (
+          inc.get('memberNames', {}).diff(ex.get('memberNames', {})).affectedKeys().hasOnly([uid]) &&
+          (!(uid in inc.get('memberNames', {})) || (inc.memberNames[uid] is string && inc.memberNames[uid].size() <= 120))
+        )) &&
+        (!('deletedForUsers' in affected) || (
+          !(uid in inc.get('deletedForUsers', [])) &&
+          ex.get('deletedForUsers', []).hasAll(inc.get('deletedForUsers', [])) &&
+          inc.get('deletedForUsers', []).size() == (uid in ex.get('deletedForUsers', []) ? ex.get('deletedForUsers', []).size() - 1 : ex.get('deletedForUsers', []).size())
+        ));
+    }
+
+    function isJoiningViaValidInvite(householdId, ex, inc, uid) {
+      let affected = inc.diff(ex).affectedKeys();
+      return inc.lastJoinedInviteCode is string &&
+        inc.lastJoinedInviteCode.size() >= 10 &&
+        inc.lastJoinedInviteCode.size() <= 32 &&
         inc.ownerId == ex.ownerId &&
         inc.get('name', '') == ex.get('name', '') &&
         inc.get('isPremium', false) == ex.get('isPremium', false) &&
@@ -184,21 +232,25 @@ service cloud.firestore {
           'memberUids', 'memberRoles', 'memberEmails', 'memberNames', 'deletedForUsers', 'lastJoinedInviteCode', 'updatedAt'
         ]) &&
         inc.memberUids is list &&
-        request.auth.uid in inc.memberUids &&
-        inc.memberUids.hasAll(exUids) &&
-        inc.memberUids.size() == exUids.size() + 1 &&
-        incRoles.diff(ex.get('memberRoles', {})).affectedKeys().hasOnly([request.auth.uid]) &&
-        incRoles[request.auth.uid] == inviteData.role &&
-        incRoles[request.auth.uid] in ['EDITOR', 'REGISTAR'] &&
-        incEmails.diff(ex.get('memberEmails', {})).affectedKeys().hasOnly([request.auth.uid]) &&
-        (!(request.auth.uid in incEmails) || (incEmails[request.auth.uid] is string && incEmails[request.auth.uid].size() <= 160)) &&
-        incNames.diff(ex.get('memberNames', {})).affectedKeys().hasOnly([request.auth.uid]) &&
-        (!(request.auth.uid in incNames) || (incNames[request.auth.uid] is string && incNames[request.auth.uid].size() <= 120)) &&
-        (!('deletedForUsers' in affected) || (
-          !(request.auth.uid in incDeleted) &&
-          exDeleted.hasAll(incDeleted) &&
-          incDeleted.size() == (request.auth.uid in exDeleted ? exDeleted.size() - 1 : exDeleted.size())
-        ));
+        uid in inc.memberUids &&
+        inc.memberUids.hasAll(ex.get('memberUids', [])) &&
+        inc.memberUids.size() == ex.get('memberUids', []).size() + 1 &&
+        isJoiningInviteDetailsValid(householdId, ex, inc, uid, affected);
+    }
+
+    function canUpdateHousehold(householdId) {
+      let ex = resource.data;
+      let inc = request.resource.data;
+      let uid = request.auth.uid;
+      return ex.ownerId == uid
+        ? (inc.ownerId == ex.ownerId
+            ? isValidHouseholdCreatorUpdate(householdId, ex, inc, uid)
+            : isValidHouseholdOwnerTransfer(ex, inc, uid))
+        : (uid in ex.get('memberUids', [])
+            ? canExistingMemberUpdateHousehold(ex, inc, uid)
+            : ('lastJoinedInviteCode' in inc &&
+                inc.lastJoinedInviteCode != ex.get('lastJoinedInviteCode', '') &&
+                isJoiningViaValidInvite(householdId, ex, inc, uid)));
     }
 
     function isValidExpenseOrIncomeWrite() {
@@ -362,17 +414,7 @@ service cloud.firestore {
         resource == null ||
         isHouseholdMemberData(existing())
       );
-      allow update: if isAuthenticated() && (
-        (existing().ownerId == request.auth.uid && (
-          isValidHouseholdCreatorUpdate() ||
-          isValidHouseholdOwnerTransfer()
-        )) ||
-        (isHouseholdMemberData(existing()) && (
-          isSelfUpdatingOwnDefaultPayer() ||
-          isSelfLeavingHousehold()
-        )) ||
-        (!isHouseholdMemberData(existing()) && isJoiningViaValidInvite(householdId))
-      );
+      allow update: if isAuthenticated() && canUpdateHousehold(householdId);
       allow delete: if isAuthenticated() && existing().ownerId == request.auth.uid;
 
       // Members & Categories: CREATOR & EDITOR can create, edit, delete; REGISTAR is read-only

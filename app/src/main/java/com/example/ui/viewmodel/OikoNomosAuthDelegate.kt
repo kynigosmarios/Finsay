@@ -13,6 +13,7 @@ import com.example.util.BankNotificationHolder
 import com.example.util.BankNotificationSystemManager
 import com.example.util.Localization
 import com.example.util.MerchantCategoryLearner
+import com.example.reminder.BillReminderManager
 import com.example.util.TelemetryHelper
 import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.Timestamp
@@ -25,8 +26,10 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
@@ -225,13 +228,32 @@ internal class OikoNomosAuthDelegate(
         vm.suppressAuthStateListener = true
         vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             try {
+                // Persist Guest ledger to its isolated vault BEFORE Firebase Auth changes currentUser
+                vm.snapshotGuestRoomToVaultIfOwned()
                 val result = vm.auth.signInWithEmailAndPassword(cleanEmail, pass).await()
                 val rawUser = result.user ?: throw IllegalStateException("Authentication returned no user")
                 try { rawUser.reload().await() } catch (_: Exception) {}
                 val user = vm.auth.currentUser ?: rawUser
                 val verified = isUserVerified(user)
-                val localLegal = vm.prefs.getString("legal_accepted_version_${user.uid}", "") == LegalConstants.CURRENT_LEGAL_VERSION
-                vm.prefs.edit().putString("cached_active_uid", user.uid).apply()
+                // Sign In to an existing account must NEVER upload or mix local guest data
+                vm.clearPendingGuestMigration()
+                vm.prepareLocalStateForCloudTransition(user.uid)
+                val guestAcceptedLegal = vm.prefs.getString("legal_accepted_version_${OikoNomosViewModel.LOCAL_GUEST_UID}", "") == LegalConstants.CURRENT_LEGAL_VERSION
+                var localLegal = vm.prefs.getString("legal_accepted_version_${user.uid}", "") == LegalConstants.CURRENT_LEGAL_VERSION
+                if (!localLegal && guestAcceptedLegal) {
+                    val guestAt = vm.prefs.getLong("legal_accepted_at_${OikoNomosViewModel.LOCAL_GUEST_UID}", System.currentTimeMillis())
+                    vm.prefs.edit()
+                        .putString("legal_accepted_version_${user.uid}", LegalConstants.CURRENT_LEGAL_VERSION)
+                        .putLong("legal_accepted_at_${user.uid}", guestAt)
+                        .apply()
+                    localLegal = true
+                }
+                vm.prefs.edit()
+                    .putString("cached_active_uid", user.uid)
+                    .putBoolean(OikoNomosViewModel.PREF_GUEST_MODE_ACTIVE, false)
+                    .apply()
+                vm._isGuestModeActive.value = false
+                vm._showAuthScreen.value = false
                 vm._hasAcceptedCurrentLegal.value = localLegal
                 vm._isLegalStatusResolved.value = localLegal
                 vm._currentUser.value = user
@@ -305,6 +327,7 @@ internal class OikoNomosAuthDelegate(
         pass: String,
         acceptedLegalVersion: String = "",
         acceptedLegalAt: Long = 0L,
+        transferLocalData: Boolean = false,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
@@ -342,6 +365,8 @@ internal class OikoNomosAuthDelegate(
         val fullName = "${firstName.trim()} ${lastName.trim()}"
         vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             try {
+                // Persist Guest ledger to its isolated vault BEFORE Firebase Auth creates/signs in the new user
+                vm.snapshotGuestRoomToVaultIfOwned()
                 val result = vm.auth.createUserWithEmailAndPassword(cleanEmail, pass).await()
                 val user = result.user ?: throw IllegalStateException("User creation returned null")
                 try {
@@ -386,8 +411,15 @@ internal class OikoNomosAuthDelegate(
                 }
 
                 val verified = isUserVerified(user)
+                if (transferLocalData) {
+                    vm.stageLocalGuestDataForMigration(user.uid)
+                } else {
+                    vm.clearPendingGuestMigration()
+                }
+                vm.prepareLocalStateForCloudTransition(user.uid)
                 val editor = vm.prefs.edit()
                     .putString("cached_active_uid", user.uid)
+                    .putBoolean(OikoNomosViewModel.PREF_GUEST_MODE_ACTIVE, false)
                     .putString("app_language", vm._appLanguage.value)
                 if (hasFreshConsent) {
                     editor
@@ -397,6 +429,8 @@ internal class OikoNomosAuthDelegate(
                         .putBoolean("gdpr_privacy_consent_accepted_${user.uid}", true)
                 }
                 editor.apply()
+                vm._isGuestModeActive.value = false
+                vm._showAuthScreen.value = false
                 vm._hasAcceptedCurrentLegal.value = hasFreshConsent
                 vm._isLegalStatusResolved.value = true
                 vm._isProUser.value = false
@@ -446,6 +480,7 @@ internal class OikoNomosAuthDelegate(
         isSignUpMode: Boolean = false,
         acceptedLegalVersion: String = "",
         acceptedLegalAt: Long = 0L,
+        transferLocalData: Boolean = false,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
@@ -460,6 +495,8 @@ internal class OikoNomosAuthDelegate(
         val credential = GoogleAuthProvider.getCredential(idToken, null)
         vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             try {
+                // Persist Guest ledger to its isolated vault BEFORE Firebase Auth signs in with Google
+                vm.snapshotGuestRoomToVaultIfOwned()
                 val result = vm.auth.signInWithCredential(credential).await()
                 val user = result.user ?: throw IllegalStateException("Google authentication returned no user")
                 val isNewAuthUser = result.additionalUserInfo?.isNewUser == true
@@ -495,8 +532,15 @@ internal class OikoNomosAuthDelegate(
                     } catch (e: Exception) {
                         Log.w("OikoNomosVM", "savePendingUserProfile Google warning: ${e.message}")
                     }
+                    if (transferLocalData) {
+                        vm.stageLocalGuestDataForMigration(user.uid)
+                    } else {
+                        vm.clearPendingGuestMigration()
+                    }
+                    vm.prepareLocalStateForCloudTransition(user.uid)
                     val editor = vm.prefs.edit()
                         .putString("cached_active_uid", user.uid)
+                        .putBoolean(OikoNomosViewModel.PREF_GUEST_MODE_ACTIVE, false)
                         .putString("app_language", vm._appLanguage.value)
                         .remove("pending_google_verification_${user.uid}")
                     if (hasFreshConsent) {
@@ -517,6 +561,8 @@ internal class OikoNomosAuthDelegate(
                         }
                     }
                     vm._userProfile.value = newProfile
+                    vm._isGuestModeActive.value = false
+                    vm._showAuthScreen.value = false
                     vm._isProUser.value = false
                     vm._currentUser.value = user
                     vm._isUserVerifiedState.value = googleVerified
@@ -542,30 +588,38 @@ internal class OikoNomosAuthDelegate(
                     }
                     onSuccess()
                 } else {
+                    // Existing Google account Sign In: NEVER merge local guest data into an existing cloud account
+                    vm.clearPendingGuestMigration()
+                    vm.prepareLocalStateForCloudTransition(user.uid)
+                    val guestAccepted = vm.prefs.getString("legal_accepted_version_${OikoNomosViewModel.LOCAL_GUEST_UID}", "") == LegalConstants.CURRENT_LEGAL_VERSION
                     val existingAccepted = existingProfile.acceptedLegalVersion == LegalConstants.CURRENT_LEGAL_VERSION
                     val localAccepted = vm.prefs.getString("legal_accepted_version_${user.uid}", "") == LegalConstants.CURRENT_LEGAL_VERSION
-                    val finalAccepted = hasFreshConsent || existingAccepted || localAccepted
+                    val finalAccepted = hasFreshConsent || existingAccepted || localAccepted || guestAccepted
                     val finalAcceptedAt = when {
                         hasFreshConsent -> effectiveAcceptedAt
                         existingAccepted && existingProfile.acceptedLegalAt > 0L -> existingProfile.acceptedLegalAt
                         localAccepted -> vm.prefs.getLong("legal_accepted_at_${user.uid}", System.currentTimeMillis())
+                        guestAccepted -> vm.prefs.getLong("legal_accepted_at_${OikoNomosViewModel.LOCAL_GUEST_UID}", System.currentTimeMillis())
                         else -> 0L
                     }
-                    if (hasFreshConsent && !existingAccepted) {
+                    if ((hasFreshConsent || guestAccepted) && !existingAccepted) {
                         try {
-                            vm.firestoreSyncRepo.recordLegalAcceptance(user.uid, acceptedLegalVersion, effectiveAcceptedAt)
+                            vm.firestoreSyncRepo.recordLegalAcceptance(user.uid, LegalConstants.CURRENT_LEGAL_VERSION, finalAcceptedAt)
                         } catch (e: Exception) {
                             Log.w("OikoNomosVM", "recordLegalAcceptance Google warning: ${e.message}")
                         }
                     }
                     val editor = vm.prefs.edit()
                         .putString("cached_active_uid", user.uid)
+                        .putBoolean(OikoNomosViewModel.PREF_GUEST_MODE_ACTIVE, false)
                         .remove("pending_google_verification_${user.uid}")
                     if (finalAccepted) {
                         editor.putString("legal_accepted_version_${user.uid}", LegalConstants.CURRENT_LEGAL_VERSION)
                         editor.putLong("legal_accepted_at_${user.uid}", finalAcceptedAt)
                     }
                     editor.apply()
+                    vm._isGuestModeActive.value = false
+                    vm._showAuthScreen.value = false
                     vm._hasAcceptedCurrentLegal.value = finalAccepted
                     vm._isLegalStatusResolved.value = true
 
@@ -628,181 +682,241 @@ internal class OikoNomosAuthDelegate(
     }
 
     fun acceptCurrentLegalTerms() {
-        val uid = vm.auth.currentUser?.uid ?: vm._currentUser.value?.uid ?: return
+        val signedInUid = vm.auth.currentUser?.uid ?: vm._currentUser.value?.uid
+        val storageUid = signedInUid ?: OikoNomosViewModel.LOCAL_GUEST_UID
         val now = System.currentTimeMillis()
         val version = LegalConstants.CURRENT_LEGAL_VERSION
         vm.prefs.edit()
-            .putString("legal_accepted_version_$uid", version)
-            .putLong("legal_accepted_at_$uid", now)
+            .putString("legal_accepted_version_$storageUid", version)
+            .putLong("legal_accepted_at_$storageUid", now)
             .putBoolean("gdpr_privacy_consent_accepted", true)
-            .putBoolean("gdpr_privacy_consent_accepted_$uid", true)
+            .putBoolean("gdpr_privacy_consent_accepted_$storageUid", true)
             .apply()
-        val updated = vm._userProfile.value?.copy(
-            acceptedLegalVersion = version,
-            acceptedLegalAt = now
-        )
-        if (updated != null) {
-            vm._userProfile.value = updated
-            saveUserProfileToPrefs(updated)
+        if (signedInUid != null) {
+            val updated = vm._userProfile.value?.copy(
+                acceptedLegalVersion = version,
+                acceptedLegalAt = now
+            )
+            if (updated != null) {
+                vm._userProfile.value = updated
+                saveUserProfileToPrefs(updated)
+            }
         }
         vm._hasAcceptedCurrentLegal.value = true
         vm._isLegalStatusResolved.value = true
-        vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
-            try {
-                vm.firestoreSyncRepo.recordLegalAcceptance(uid, version, now)
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                Log.w("OikoNomosVM", "recordLegalAcceptance background sync warning: ${e.message}")
+        if (signedInUid != null) {
+            vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
+                try {
+                    vm.firestoreSyncRepo.recordLegalAcceptance(signedInUid, version, now)
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w("OikoNomosVM", "recordLegalAcceptance background sync warning: ${e.message}")
+                }
             }
         }
     }
 
     fun signOutUser() {
         val prevUid = vm.auth.currentUser?.uid ?: vm._currentUser.value?.uid
+        val signOutMsg = Localization.tr(vm._appLanguage.value, "Signed out successfully", "Αποσυνδεθήκατε επιτυχώς")
+
+        vm.suppressAuthStateListener = true
+        try {
+            // Immediately invalidate all in-flight cloud listeners/coroutines and sign out Firebase synchronously
+            vm.bumpSessionEpoch()
+            vm.cancelAllSyncJobs()
+            vm.loadProfileJob?.cancel()
+            vm.activeLoadProfileUid = null
+            try { vm.auth.signOut() } catch (e: Exception) {
+                Log.w("OikoNomosVM", "auth.signOut warning: ${e.message}")
+            }
+
+            vm._currentUser.value = null
+            vm._isGuestModeActive.value = false
+            vm._showAuthScreen.value = true
+            vm._isUserVerifiedState.value = false
+            val guestAcceptedLegal = vm.prefs.getString("legal_accepted_version_${OikoNomosViewModel.LOCAL_GUEST_UID}", "") ==
+                LegalConstants.CURRENT_LEGAL_VERSION
+            vm._hasAcceptedCurrentLegal.value = guestAcceptedLegal
+            vm._isLegalStatusResolved.value = true
+            vm._isProUser.value = false
+            vm._isPersonalProUser.value = false
+            vm._isSharedHouseholdProActive.value = false
+            vm._userProfile.value = null
+            vm._currentHousehold.value = null
+            vm._userHouseholds.value = emptyList()
+            vm._showOnboardingCarousel.value = false
+            vm._showWelcomeCarousel.value = false
+            vm.syncBankCatcherProEntitlement()
+            vm._showUserProfileDialog.value = false
+            vm._showExodologioDetailsDialog.value = false
+            vm._showRemindersManagerDialog.value = false
+            vm._showSavingsGoalsManagerDialog.value = false
+            vm._showSettingsDialog.value = false
+            vm._legalDocumentsInitialTab.value = null
+            vm._notificationConsentCompleted.value = false
+            vm._householdActivities.value = emptyList()
+            vm._deletedMembers.value = emptyList()
+            vm._deletedCategories.value = emptyList()
+            vm._resolvedUsersByUid.value = emptyMap()
+            vm.resetTransientFiltersAndEditors()
+            clearUserProfileFromPrefs()
+            val editor = vm.prefs.edit()
+                .remove("last_household_id")
+                .remove("cached_active_uid")
+                .remove("has_entered_any_expense")
+                .putBoolean(OikoNomosViewModel.PREF_GUEST_MODE_ACTIVE, false)
+            if (!prevUid.isNullOrBlank()) {
+                editor
+                    .remove("legal_accepted_version_$prevUid")
+                    .remove("legal_accepted_at_$prevUid")
+            }
+            editor.commit()
+            vm.clearPendingGuestMigration()
+            vm.lastObservedHouseholdId = null
+            vm.lastHouseholdExpenses = emptyList()
+            vm.lastUserExpenses = emptyList()
+            vm.lastHouseholdIncomes = emptyList()
+            vm.lastUserIncomes = emptyList()
+            vm.lastHouseholdMembers = emptyList()
+            vm.lastUserMembers = emptyList()
+            vm.lastHouseholdCategories = emptyList()
+            vm.lastUserCategories = emptyList()
+            vm.lastHouseholdSavingsGoals = emptyList()
+            vm.lastUserSavingsGoals = emptyList()
+            vm.savingsGoalCloudIdByLocalId.clear()
+            vm.recurringCloudIdByLocalId.clear()
+            vm.pendingLocalSavingsGoals.clear()
+            vm.pendingDeletedSavingsGoals.clear()
+            vm.inFlightCreateGoalKeys.clear()
+            vm._allExpenses.value = emptyList()
+            vm._allIncomes.value = emptyList()
+            vm._allMembers.value = emptyList()
+            vm._allCategories.value = emptyList()
+            vm._incomeCategories.value = emptyList()
+            vm._allSavingsGoals.value = emptyList()
+        } finally {
+            vm.suppressAuthStateListener = false
+        }
+
         vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             withContext(NonCancellable) {
                 try {
                     CredentialManager.create(vm.getApplication()).clearCredentialState(ClearCredentialStateRequest())
                 } catch (e: Exception) {
                     Log.w("OikoNomosVM", "clearCredentialState warning: ${e.message}")
-                } finally {
-                    vm.auth.signOut()
                 }
             }
         }
-        val signOutMsg = Localization.tr(vm._appLanguage.value, "Signed out successfully", "Αποσυνδεθήκατε επιτυχώς")
-        vm._currentUser.value = null
-        vm._isUserVerifiedState.value = false
-        vm._hasAcceptedCurrentLegal.value = false
-        vm._isLegalStatusResolved.value = true
-        vm._isProUser.value = false
-        vm._appLanguage.value = "EN"
-        try { vm.auth.setLanguageCode("en") } catch (_: Throwable) {}
-        vm._userProfile.value = null
-        vm._currentHousehold.value = null
-        vm._userHouseholds.value = emptyList()
-        vm._showOnboardingCarousel.value = false
-        vm._showWelcomeCarousel.value = false
-        vm.syncBankCatcherProEntitlement()
-        vm._showUserProfileDialog.value = false
-        vm._showExodologioDetailsDialog.value = false
-        vm._showRemindersManagerDialog.value = false
-        vm._showSavingsGoalsManagerDialog.value = false
-        vm._showSettingsDialog.value = false
-        vm._legalDocumentsInitialTab.value = null
-        vm._notificationConsentCompleted.value = false
-        vm._pendingUndoDeletion.value = null
-        vm.undoCountdownJob?.cancel()
-        vm._householdActivities.value = emptyList()
-        clearUserProfileFromPrefs()
-        val editor = vm.prefs.edit()
-            .remove("last_household_id")
-            .remove("cached_active_uid")
-            .remove("has_entered_any_expense")
-            .remove("app_language")
-            .remove("user_explicitly_set_language_v2")
-        if (!prevUid.isNullOrBlank()) {
-            editor
-                .remove("legal_accepted_version_$prevUid")
-                .remove("legal_accepted_at_$prevUid")
-        }
-        editor.apply()
-        vm.cancelAllSyncJobs()
-        vm.lastObservedHouseholdId = null
-        vm.lastHouseholdExpenses = emptyList()
-        vm.lastUserExpenses = emptyList()
-        vm.lastHouseholdIncomes = emptyList()
-        vm.lastUserIncomes = emptyList()
-        vm.lastHouseholdMembers = emptyList()
-        vm.lastUserMembers = emptyList()
-        vm.lastHouseholdCategories = emptyList()
-        vm.lastUserCategories = emptyList()
-        vm.lastHouseholdSavingsGoals = emptyList()
-        vm.lastUserSavingsGoals = emptyList()
-        vm.savingsGoalCloudIdByLocalId.clear()
-        vm.recurringCloudIdByLocalId.clear()
-        vm.pendingLocalSavingsGoals.clear()
-        vm.pendingDeletedSavingsGoals.clear()
-        vm.inFlightCreateGoalKeys.clear()
-        vm._allExpenses.value = emptyList()
-        vm._allIncomes.value = emptyList()
-        vm._allMembers.value = emptyList()
-        vm._allCategories.value = emptyList()
-        vm._incomeCategories.value = emptyList()
-        vm._allSavingsGoals.value = emptyList()
-        vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
-            try { vm.repository.clearAllData() } catch (e: Exception) {
-                Log.w("OikoNomosVM", "Error clearing Room on signOut: ${e.message}")
+
+        vm.roomClearJob = vm.viewModelScope.launch(Dispatchers.IO + vm.coroutineExceptionHandler) {
+            vm.storageMutex.withLock {
+                try {
+                    // Cancel cloud account's recurring bill reminders before wiping Room
+                    try {
+                        vm.repository.getAllRecurringExpensesList().forEach { rec ->
+                            try { BillReminderManager.cancelReminder(vm.getApplication(), rec.id) } catch (_: Exception) {}
+                        }
+                    } catch (_: Exception) {}
+                    // NEVER snapshot cloud data to LocalGuestVault — wipe Room cleanly and clear owner stamp!
+                    vm.repository.clearAllData()
+                    vm.setRoomOwnerUidSync("")
+                    clearExportCacheDir()
+                } catch (e: Exception) {
+                    Log.w("OikoNomosVM", "Error clearing Room on signOut: ${e.message}")
+                }
             }
+            vm.recomputeProEntitlement()
         }
         if (prevUid != null) Log.d("OikoNomosVM", "Signed out user $prevUid")
         vm.showSnackbar(signOutMsg)
     }
 
     fun factoryResetAndSignOut() {
+        vm.suppressAuthStateListener = true
+        try {
+            vm.bumpSessionEpoch()
+            vm.cancelAllSyncJobs()
+            vm.loadProfileJob?.cancel()
+            vm.activeLoadProfileUid = null
+            try { vm.auth.signOut() } catch (_: Exception) {}
+            vm._currentUser.value = null
+            vm._isUserVerifiedState.value = false
+            vm._hasAcceptedCurrentLegal.value = false
+            vm._isLegalStatusResolved.value = true
+            vm._isProUser.value = false
+            vm._isPersonalProUser.value = false
+            vm._isSharedHouseholdProActive.value = false
+            vm._appLanguage.value = "EN"
+            try { vm.auth.setLanguageCode("en") } catch (_: Throwable) {}
+            vm._userProfile.value = null
+            vm._currentHousehold.value = null
+            vm._userHouseholds.value = emptyList()
+            vm._showOnboardingCarousel.value = false
+            vm._showWelcomeCarousel.value = false
+            vm.syncBankCatcherProEntitlement()
+            vm._showUserProfileDialog.value = false
+            vm._showExodologioDetailsDialog.value = false
+            vm._showRemindersManagerDialog.value = false
+            vm._showSavingsGoalsManagerDialog.value = false
+            vm._showSettingsDialog.value = false
+            vm._legalDocumentsInitialTab.value = null
+            vm._notificationConsentCompleted.value = false
+            vm._householdActivities.value = emptyList()
+            vm._deletedMembers.value = emptyList()
+            vm._deletedCategories.value = emptyList()
+            vm._resolvedUsersByUid.value = emptyMap()
+            vm.resetTransientFiltersAndEditors()
+            vm.prefs.edit().clear().commit()
+            AppLockManager.clearAll(vm.getApplication())
+            MerchantCategoryLearner.clearAll(vm.getApplication())
+            BankNotificationHolder.wipeLocalStore(vm.getApplication())
+            BankNotificationSystemManager.setAutoCatcherEnabled(vm.getApplication(), false)
+            vm.clearPendingGuestMigration()
+            vm.clearLocalGuestVault()
+            vm.lastObservedHouseholdId = null
+            vm.lastHouseholdExpenses = emptyList()
+            vm.lastUserExpenses = emptyList()
+            vm.lastHouseholdIncomes = emptyList()
+            vm.lastUserIncomes = emptyList()
+            vm.lastHouseholdMembers = emptyList()
+            vm.lastUserMembers = emptyList()
+            vm.lastHouseholdCategories = emptyList()
+            vm.lastUserCategories = emptyList()
+            vm.lastHouseholdSavingsGoals = emptyList()
+            vm.lastUserSavingsGoals = emptyList()
+            vm.savingsGoalCloudIdByLocalId.clear()
+            vm.recurringCloudIdByLocalId.clear()
+            vm.pendingLocalSavingsGoals.clear()
+            vm.pendingDeletedSavingsGoals.clear()
+            vm.inFlightCreateGoalKeys.clear()
+            vm._allExpenses.value = emptyList()
+            vm._allIncomes.value = emptyList()
+            vm._allMembers.value = emptyList()
+            vm._allCategories.value = emptyList()
+            vm._incomeCategories.value = emptyList()
+            vm._allSavingsGoals.value = emptyList()
+        } finally {
+            vm.suppressAuthStateListener = false
+        }
+
         vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             withContext(NonCancellable) {
                 try {
                     CredentialManager.create(vm.getApplication()).clearCredentialState(ClearCredentialStateRequest())
                 } catch (_: Exception) {}
-                vm.auth.signOut()
             }
         }
-        vm._currentUser.value = null
-        vm._isUserVerifiedState.value = false
-        vm._hasAcceptedCurrentLegal.value = false
-        vm._isLegalStatusResolved.value = true
-        vm._isProUser.value = false
-        vm._appLanguage.value = "EN"
-        try { vm.auth.setLanguageCode("en") } catch (_: Throwable) {}
-        vm._userProfile.value = null
-        vm._currentHousehold.value = null
-        vm._userHouseholds.value = emptyList()
-        vm._showOnboardingCarousel.value = false
-        vm._showWelcomeCarousel.value = false
-        vm.syncBankCatcherProEntitlement()
-        vm._showUserProfileDialog.value = false
-        vm._showExodologioDetailsDialog.value = false
-        vm._showRemindersManagerDialog.value = false
-        vm._showSavingsGoalsManagerDialog.value = false
-        vm._showSettingsDialog.value = false
-        vm._legalDocumentsInitialTab.value = null
-        vm._notificationConsentCompleted.value = false
-        vm._pendingUndoDeletion.value = null
-        vm.undoCountdownJob?.cancel()
-        vm._householdActivities.value = emptyList()
-        vm.prefs.edit().clear().apply()
-        AppLockManager.clearAll(vm.getApplication())
-        MerchantCategoryLearner.clearAll(vm.getApplication())
-        BankNotificationHolder.wipeLocalStore(vm.getApplication())
-        BankNotificationSystemManager.setAutoCatcherEnabled(vm.getApplication(), false)
-        vm.cancelAllSyncJobs()
-        vm.lastObservedHouseholdId = null
-        vm.lastHouseholdExpenses = emptyList()
-        vm.lastUserExpenses = emptyList()
-        vm.lastHouseholdIncomes = emptyList()
-        vm.lastUserIncomes = emptyList()
-        vm.lastHouseholdMembers = emptyList()
-        vm.lastUserMembers = emptyList()
-        vm.lastHouseholdCategories = emptyList()
-        vm.lastUserCategories = emptyList()
-        vm.lastHouseholdSavingsGoals = emptyList()
-        vm.lastUserSavingsGoals = emptyList()
-        vm.savingsGoalCloudIdByLocalId.clear()
-        vm.recurringCloudIdByLocalId.clear()
-        vm.pendingLocalSavingsGoals.clear()
-        vm.pendingDeletedSavingsGoals.clear()
-        vm.inFlightCreateGoalKeys.clear()
-        vm._allExpenses.value = emptyList()
-        vm._allIncomes.value = emptyList()
-        vm._allMembers.value = emptyList()
-        vm._allCategories.value = emptyList()
-        vm._incomeCategories.value = emptyList()
-        vm._allSavingsGoals.value = emptyList()
-        vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
-            if (DataSafetyGuard.validateDestructiveOperation(DataSafetyGuard.DestructionReason.EXPLICIT_FACTORY_RESET)) {
-                vm.repository.clearAllData()
+        vm.roomClearJob = vm.viewModelScope.launch(Dispatchers.IO + vm.coroutineExceptionHandler) {
+            vm.storageMutex.withLock {
+                if (DataSafetyGuard.validateDestructiveOperation(DataSafetyGuard.DestructionReason.EXPLICIT_FACTORY_RESET)) {
+                    vm.repository.clearAllData()
+                }
+                vm.setRoomOwnerUidSync("")
+                clearExportCacheDir()
             }
+            vm._isGuestModeActive.value = false
+            vm._showAuthScreen.value = true
             vm.showSnackbar(
                 Localization.tr(
                     vm._appLanguage.value,
@@ -814,6 +928,8 @@ internal class OikoNomosAuthDelegate(
     }
 
     private suspend fun performPostReauthAccountDeletion(user: FirebaseUser, uid: String) {
+        vm.bumpSessionEpoch()
+        vm.cancelAllSyncJobs()
         val hIds = vm._userHouseholds.value.map { it.id }
         vm.firestoreSyncRepo.deleteUserEntireData(uid, hIds, user.email)
         user.delete().await()
@@ -822,7 +938,13 @@ internal class OikoNomosAuthDelegate(
                 CredentialManager.create(vm.getApplication()).clearCredentialState(ClearCredentialStateRequest())
             } catch (_: Exception) {}
         }
-        vm.repository.clearAllData()
+        withContext(Dispatchers.IO) {
+            vm.storageMutex.withLock {
+                vm.repository.clearAllData()
+                vm.setRoomOwnerUidSync("")
+                clearExportCacheDir()
+            }
+        }
         clearUserProfileFromPrefs()
         vm.prefs.edit().clear().apply()
         AppLockManager.clearAll(vm.getApplication())
@@ -840,6 +962,8 @@ internal class OikoNomosAuthDelegate(
         vm._hasAcceptedCurrentLegal.value = false
         vm._isLegalStatusResolved.value = true
         vm._isProUser.value = false
+        vm._isPersonalProUser.value = false
+        vm._isSharedHouseholdProActive.value = false
         vm._appLanguage.value = "EN"
         try { vm.auth.setLanguageCode("en") } catch (_: Throwable) {}
         vm._userProfile.value = null
@@ -861,8 +985,26 @@ internal class OikoNomosAuthDelegate(
         vm.pendingLocalSavingsGoals.clear()
         vm.pendingDeletedSavingsGoals.clear()
         vm.inFlightCreateGoalKeys.clear()
+        vm._isGuestModeActive.value = false
+        vm._showAuthScreen.value = true
         vm.dismissAllSubPages()
         vm.showSnackbar(deleteSuccessMsg)
+    }
+
+    private fun clearExportCacheDir() {
+        try {
+            val cacheDir = vm.getApplication<android.app.Application>().cacheDir
+            val exportsDir = java.io.File(cacheDir, "exports")
+            if (exportsDir.exists()) {
+                exportsDir.deleteRecursively()
+            }
+            val receiptTmpDir = java.io.File(cacheDir, "receipt_tmp")
+            if (receiptTmpDir.exists()) {
+                receiptTmpDir.deleteRecursively()
+            }
+        } catch (e: Exception) {
+            Log.w("OikoNomosVM", "clearExportCacheDir warning: ${e.javaClass.simpleName}")
+        }
     }
 
     fun deleteCurrentUserAccountWithPassword(
@@ -1158,14 +1300,12 @@ internal class OikoNomosAuthDelegate(
 
     fun dismissWelcomeCarousel() {
         vm._showWelcomeCarousel.value = false
-        val uid = vm.auth.currentUser?.uid ?: vm._currentUser.value?.uid
+        val uid = vm.auth.currentUser?.uid ?: vm._currentUser.value?.uid ?: OikoNomosViewModel.LOCAL_GUEST_UID
         val editor = vm.prefs.edit()
             .putBoolean("onboarding_shown_v3", true)
             .putBoolean("gdpr_privacy_consent_accepted", true)
-        if (!uid.isNullOrBlank()) {
-            editor.putBoolean("onboarding_shown_$uid", true)
-            editor.putBoolean("gdpr_privacy_consent_accepted_$uid", true)
-        }
+            .putBoolean("onboarding_shown_$uid", true)
+            .putBoolean("gdpr_privacy_consent_accepted_$uid", true)
         editor.apply()
     }
 

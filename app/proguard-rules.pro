@@ -50,6 +50,16 @@
 -keep class com.google.mlkit.** { *; }
 -keep class com.google.android.gms.vision.** { *; }
 
+# Tesseract4Android & Leptonica JNI bindings (native C++ calls back into Java classes/fields/methods)
+-keep class com.googlecode.tesseract.android.** { *; }
+-keep class com.googlecode.leptonica.android.** { *; }
+-keepclasseswithmembernames class com.googlecode.tesseract.android.** {
+    native <methods>;
+}
+-keepclasseswithmembernames class com.googlecode.leptonica.android.** {
+    native <methods>;
+}
+
 # Strip verbose, debug, info, and warning logs in release builds
 -assumenosideeffects class android.util.Log {
     public static int v(...);

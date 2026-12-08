@@ -238,7 +238,7 @@ object BillReminderManager {
                 .setStyle(NotificationCompat.BigTextStyle().bigText(notifBody))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setAutoCancel(true)
                 .setContentIntent(tapPendingIntent)
                 .setVibrate(longArrayOf(0, 250, 200, 250))

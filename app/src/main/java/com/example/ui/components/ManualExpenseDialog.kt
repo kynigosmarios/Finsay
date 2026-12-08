@@ -92,9 +92,14 @@ fun ManualExpenseDialog(
     defaultPayerMember: FamilyMember? = null,
     defaultPayerMembers: List<FamilyMember> = listOfNotNull(defaultPayerMember),
     isPro: Boolean = false,
+    monthlyReceiptScanUsage: Int = 0,
+    onReceiptScanConsumed: () -> Unit = {},
     onShowPremiumPaywall: (String) -> Unit = {},
     onSuggestCategory: ((merchantOrText: String, merchantAfm: String) -> ExpenseCategory?)? = null,
     onLearnCategory: ((merchantOrText: String, categoryId: Long, categoryName: String, merchantAfm: String) -> Unit)? = null,
+    receiptBatchProgress: com.example.ui.viewmodel.OikoNomosViewModel.ReceiptBatchProgress? = null,
+    onSkipBatchReceipt: (() -> Unit)? = null,
+    onCancelRemainingBatchReceipts: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onSave: (
         id: Long,
@@ -275,9 +280,12 @@ fun ManualExpenseDialog(
     var isScanningReceipt by remember { mutableStateOf(false) }
 
     fun processReceiptBitmap(bitmap: Bitmap) {
-        if (!isPro) {
+        if (!com.example.util.FreePlanLimitsHelper.canPerformReceiptScan(isPro, monthlyReceiptScanUsage)) {
             onShowPremiumPaywall("ocr_receipt")
             return
+        }
+        if (!isPro) {
+            onReceiptScanConsumed()
         }
         isScanningReceipt = true
         coroutineScope.launch {
@@ -286,7 +294,8 @@ fun ManualExpenseDialog(
                     bitmap = bitmap,
                     categories = categories,
                     lang = lang,
-                    onSuggestCategory = onSuggestCategory
+                    onSuggestCategory = onSuggestCategory,
+                    context = context
                 )
                 if (outcome.merchantAfm.isNotBlank()) scannedMerchantAfm = outcome.merchantAfm
                 if (outcome.title.isNotBlank()) title = outcome.title
@@ -300,7 +309,7 @@ fun ManualExpenseDialog(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("ManualExpenseDialog", "Error parsing receipt: ${e.message}", e)
+                Log.w("ManualExpenseDialog", "Receipt OCR failed: ${e.javaClass.simpleName}")
                 Toast.makeText(
                     context,
                     Localization.tr(lang, "Receipt scan failed", "Σφάλμα ανάγνωσης απόδειξης"),
@@ -329,11 +338,20 @@ fun ManualExpenseDialog(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            try {
-                val bmp = ManualExpenseReceiptScanHelper.decodeBitmap(context.contentResolver, uri)
-                processReceiptBitmap(bmp)
-            } catch (e: Exception) {
-                Log.e("ManualExpenseDialog", "Failed to load picked image: ${e.message}", e)
+            coroutineScope.launch {
+                val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    ManualExpenseReceiptScanHelper.decodeBitmap(context, uri)
+                }
+                if (bmp != null) {
+                    processReceiptBitmap(bmp)
+                } else {
+                    Log.w("ManualExpenseDialog", "Failed to decode picked image")
+                    Toast.makeText(
+                        context,
+                        Localization.tr(lang, "Receipt scan failed", "Σφάλμα ανάγνωσης απόδειξης"),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
         }
     }
@@ -437,11 +455,12 @@ fun ManualExpenseDialog(
         onDismissRequest = onDismiss,
         title = dialogTitle,
         closeContentDescription = Localization.close(lang),
+        preventAccidentalSwipeDismiss = true,
         headerTrailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
                     onClick = {
-                        if (isPro) {
+                        if (com.example.util.FreePlanLimitsHelper.canPerformReceiptScan(isPro, monthlyReceiptScanUsage)) {
                             showCameraChooserDialog = true
                         } else {
                             onShowPremiumPaywall("ocr_receipt")
@@ -509,8 +528,100 @@ fun ManualExpenseDialog(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .gentleVerticalScroll(rememberScrollState())
+                    .gentleVerticalScroll(
+                        state = rememberScrollState(),
+                        blockParentPullToDismiss = true
+                    )
             ) {
+                if (receiptBatchProgress != null) {
+                    Surface(
+                        color = colors.subtleSurface,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, colors.hairlineBorder),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("batch_receipt_progress_banner")
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                FinsayBadgePill(
+                                    text = Localization.trFormat(
+                                        lang,
+                                        "Receipt %1\$d of %2\$d",
+                                        "Απόδειξη %1\$d από %2\$d",
+                                        receiptBatchProgress.currentNumber,
+                                        receiptBatchProgress.totalCount
+                                    ),
+                                    tone = FinsayBadgeTone.BRAND
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (onSkipBatchReceipt != null) {
+                                        androidx.compose.material3.TextButton(
+                                            onClick = onSkipBatchReceipt,
+                                            modifier = Modifier
+                                                .height(48.dp)
+                                                .testTag("batch_receipt_skip_button")
+                                        ) {
+                                            Text(
+                                                text = Localization.tr(lang, "Skip", "Παράλειψη"),
+                                                fontSize = 12.5.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = colors.brand
+                                            )
+                                        }
+                                    }
+                                    if (onCancelRemainingBatchReceipts != null) {
+                                        androidx.compose.material3.TextButton(
+                                            onClick = onCancelRemainingBatchReceipts,
+                                            modifier = Modifier
+                                                .height(48.dp)
+                                                .testTag("batch_receipt_cancel_all_button")
+                                        ) {
+                                            Text(
+                                                text = Localization.tr(lang, "Cancel remaining", "Ακύρωση υπόλοιπων"),
+                                                fontSize = 12.5.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = colors.expense
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            if (receiptBatchProgress.isUnreadableAmount) {
+                                val baseUnreadable = Localization.tr(
+                                    lang,
+                                    "Amount not recognized — please enter manually.",
+                                    "Δεν αναγνωρίστηκε ποσό — συμπληρώστε το χειροκίνητα."
+                                )
+                                val noticeText = if (
+                                    com.example.BuildConfig.DEBUG &&
+                                    receiptBatchProgress.debugDiagnosticCode.isNotBlank()
+                                ) {
+                                    "$baseUnreadable ${receiptBatchProgress.debugDiagnosticCode}"
+                                } else {
+                                    baseUnreadable
+                                }
+                                Text(
+                                    text = noticeText,
+                                    fontSize = 12.sp,
+                                    color = colors.expense,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
                 if (isReminderMode) {
                     ManualExpenseReminderScheduleSection(
                         lang = lang,

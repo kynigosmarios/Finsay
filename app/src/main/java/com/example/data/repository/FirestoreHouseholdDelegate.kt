@@ -779,6 +779,75 @@ internal class FirestoreHouseholdDelegate(
         return refreshed
     }
 
+    suspend fun updateHouseholdSplitRules(
+        householdId: String,
+        defaultPercentages: Map<String, Double>,
+        monthlyPercentages: Map<String, Map<String, Double>>
+    ): Household? {
+        val cleanHid = householdId.trim()
+        if (cleanHid.isBlank()) return null
+        val hDocRef = db.collection("households").document(cleanHid)
+        val now = Timestamp.now()
+        hDocRef.update(
+            mapOf(
+                "expenseSplitDefault" to defaultPercentages,
+                "expenseSplitByMonth" to monthlyPercentages,
+                "updatedAt" to now
+            )
+        ).await()
+        return try {
+            val snap = hDocRef.get().await()
+            if (snap.exists()) snap.toSafeHousehold() else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            null
+        }
+    }
+
+    suspend fun setSharedProHousehold(
+        ownerUid: String,
+        targetHouseholdId: String?,
+        householdIdsToDisable: List<String>
+    ) {
+        val cleanUid = ownerUid.trim()
+        if (cleanUid.isBlank()) return
+        val cleanTarget = targetHouseholdId?.trim().orEmpty()
+        val now = Timestamp.now()
+        val batch = db.batch()
+        val userRef = db.collection("users").document(cleanUid)
+        batch.update(userRef, mapOf("sharedProHouseholdId" to cleanTarget))
+
+        householdIdsToDisable
+            .map { it.trim() }
+            .filter { it.isNotBlank() && it != cleanTarget }
+            .distinct()
+            .forEach { disableHid ->
+                val disableRef = db.collection("households").document(disableHid)
+                batch.update(
+                    disableRef,
+                    mapOf(
+                        "sharedProActive" to false,
+                        "sharedProOwnerUid" to "",
+                        "updatedAt" to now
+                    )
+                )
+            }
+
+        if (cleanTarget.isNotBlank()) {
+            val targetRef = db.collection("households").document(cleanTarget)
+            batch.update(
+                targetRef,
+                mapOf(
+                    "sharedProActive" to true,
+                    "sharedProOwnerUid" to cleanUid,
+                    "updatedAt" to now
+                )
+            )
+        }
+        batch.commit().await()
+        invalidateDiscoveryCache()
+    }
+
     suspend fun inviteMemberToHousehold(
         householdId: String,
         email: String,
@@ -831,6 +900,14 @@ internal class FirestoreHouseholdDelegate(
             if (userId.isNotBlank()) {
                 val userUpdate = mutableMapOf<String, Any>("householdIds" to FieldValue.arrayRemove(householdId))
                 if (!nextHouseholdId.isNullOrBlank()) userUpdate["householdId"] = nextHouseholdId
+                val existingUserSnap = try {
+                    db.collection("users").document(userId).get().await()
+                } catch (_: Exception) {
+                    null
+                }
+                if (existingUserSnap?.getString("sharedProHouseholdId") == householdId) {
+                    userUpdate["sharedProHouseholdId"] = ""
+                }
                 db.collection("users").document(userId).set(userUpdate, SetOptions.merge()).await()
             }
             try {
@@ -879,6 +956,8 @@ internal class FirestoreHouseholdDelegate(
                                 "memberEmails.$userId" to FieldValue.delete(),
                                 "memberNames.$userId" to FieldValue.delete(),
                                 "memberDefaultPayers.$userId" to FieldValue.delete(),
+                                "sharedProActive" to false,
+                                "sharedProOwnerUid" to "",
                                 "updatedAt" to Timestamp.now()
                             )
                         ).await()
@@ -948,9 +1027,32 @@ internal class FirestoreHouseholdDelegate(
             }
         }
 
-        // Step 3: Clean up or transfer all user households
-        val activeHouseholdIdSet = householdIds.filter { it.isNotBlank() }.toSet()
-        val allHouseholdIds = (householdIds + discoveredFromProfile).filter { it.isNotBlank() }.distinct()
+        // Step 3: Clean up or transfer all user households (including fallback discovery by ownerId & memberUids)
+        val discoveredFromQueries = mutableSetOf<String>()
+        try {
+            db.collection("households")
+                .whereEqualTo("ownerId", userId)
+                .get()
+                .await()
+                .documents
+                .forEach { discoveredFromQueries.add(it.id) }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w(TAG, "deleteUserEntireData owner household discovery warning: ${e.message}")
+        }
+        try {
+            db.collection("households")
+                .whereArrayContains("memberUids", userId)
+                .get()
+                .await()
+                .documents
+                .forEach { discoveredFromQueries.add(it.id) }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w(TAG, "deleteUserEntireData member household discovery warning: ${e.message}")
+        }
+        val activeHouseholdIdSet = (householdIds + discoveredFromQueries).filter { it.isNotBlank() }.toSet()
+        val allHouseholdIds = (householdIds + discoveredFromProfile + discoveredFromQueries).filter { it.isNotBlank() }.distinct()
         for (hId in allHouseholdIds) {
             ensuredHouseholdsCache.remove("$hId:$userId")
             val hRef = db.collection("households").document(hId)
@@ -997,6 +1099,8 @@ internal class FirestoreHouseholdDelegate(
                             "memberEmails.$userId" to FieldValue.delete(),
                             "memberNames.$userId" to FieldValue.delete(),
                             "memberDefaultPayers.$userId" to FieldValue.delete(),
+                            "sharedProActive" to false,
+                            "sharedProOwnerUid" to "",
                             "updatedAt" to Timestamp.now()
                         )
                     ).await()

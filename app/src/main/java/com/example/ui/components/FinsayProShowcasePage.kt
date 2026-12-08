@@ -32,8 +32,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Percent
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Verified
@@ -106,28 +106,18 @@ fun FinsayProShowcasePage(
                     "Create as many expense and income categories as your lifestyle needs.",
                     "Δημιουργήστε όσες κατηγορίες εξόδων και εσόδων χρειάζεστε χωρίς περιορισμούς."
                 ),
-                freeLimitBadge = Localization.tr(lang, "Free: 5 each", "Δωρεάν: έως 5")
-            ),
-            ProBenefitItem(
-                icon = Icons.Default.Mic,
-                accent = Color(0xFF7C3AED),
-                title = Localization.tr(lang, "Unlimited Voice Logging", "Απεριόριστες Φωνητικές Καταχωρήσεις"),
-                description = Localization.tr(
-                    lang,
-                    "Dictate expenses naturally anytime without monthly voice quotas.",
-                    "Καταγράψτε έξοδα με τη φωνή σας όσες φορές θέλετε κάθε μήνα."
-                ),
-                freeLimitBadge = Localization.tr(lang, "Free: 15/mo", "Δωρεάν: 15/μήνα")
+                freeLimitBadge = Localization.tr(lang, "Free: 8 exp • 5 inc", "Δωρεάν: 8 έξοδα • 5 έσοδα")
             ),
             ProBenefitItem(
                 icon = Icons.Default.CameraAlt,
                 accent = Color(0xFF0284C7),
-                title = Localization.tr(lang, "Receipt OCR & AADE QR Scanner", "Σάρωση Απόδειξης (OCR & QR ΑΑΔΕ)"),
+                title = Localization.tr(lang, "Unlimited Receipt OCR & QR Scans", "Απεριόριστη Σάρωση Απόδειξης (OCR & QR)"),
                 description = Localization.tr(
                     lang,
                     "Snap paper receipts or scan QR codes to autofill merchant, amount & date.",
                     "Φωτογραφίστε αποδείξεις ή σαρώστε QR ΑΑΔΕ για άμεση συμπλήρωση στοιχείων."
-                )
+                ),
+                freeLimitBadge = Localization.tr(lang, "Free: 10/mo", "Δωρεάν: 10/μήνα")
             ),
             ProBenefitItem(
                 icon = Icons.Default.AccountBalance,
@@ -159,7 +149,27 @@ fun FinsayProShowcasePage(
                     "Track every savings goal and automate recurring bills without caps.",
                     "Παρακολουθήστε όλους τους στόχους αποταμίευσης και τις υπενθυμίσεις λογαριασμών."
                 ),
-                freeLimitBadge = Localization.tr(lang, "Free: 1 goal • 2 bills", "Δωρεάν: 1 στόχος • 2 πάγιες")
+                freeLimitBadge = Localization.tr(lang, "Free: 2 goals • 3 bills", "Δωρεάν: 2 στόχοι • 3 πάγιες")
+            ),
+            ProBenefitItem(
+                icon = Icons.Default.Percent,
+                accent = Color(0xFF7C3AED),
+                title = Localization.tr(lang, "Proportional Expense Split", "Αναλογικός Επιμερισμός Εξόδων"),
+                description = Localization.tr(
+                    lang,
+                    "Split common household expenses by custom percentages (e.g. 60%-40% or 50%-50%-0%-0%) across all months or specific months.",
+                    "Επιμερίστε τα κοινά έξοδα του εξοδολογίου με προσαρμοσμένα ποσοστά (π.χ. 60%-40% ή 50%-50%-0%-0%) για όλους τους μήνες ή συγκεκριμένους μήνες."
+                )
+            ),
+            ProBenefitItem(
+                icon = Icons.Default.Home,
+                accent = Color(0xFFEA580C),
+                title = Localization.tr(lang, "1 Pro for the whole household", "1 Pro για όλο το Σπίτι"),
+                description = Localization.tr(
+                    lang,
+                    "Share your Finsay Pro with all members of one household",
+                    "Μοιράσου το Finsay Pro με όλα τα μέλη ενός εξοδολογίου"
+                )
             ),
             ProBenefitItem(
                 icon = Icons.Default.Description,
@@ -476,6 +486,21 @@ fun FinsayProShowcasePage(
                     ),
                     fontSize = 11.5.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = Localization.tr(
+                        lang,
+                        "Subscriptions auto-renew via Google Play unless cancelled in Google Play Settings before the end of the current period. Lifetime is a one-time payment.",
+                        "Οι συνδρομές ανανεώνονται αυτόματα μέσω Google Play εκτός αν ακυρωθούν στις Ρυθμίσεις Google Play πριν τη λήξη της τρέχουσας περιόδου. Το Lifetime είναι εφάπαξ πληρωμή."
+                    ),
+                    fontSize = 10.5.sp,
+                    lineHeight = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )

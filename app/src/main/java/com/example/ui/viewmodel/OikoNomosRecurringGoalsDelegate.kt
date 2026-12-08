@@ -43,13 +43,16 @@ internal class OikoNomosRecurringGoalsDelegate(
                 "Only Creators or Editors can manage savings goals"
             )
         ) return
-        if (goal == null && !vm.isCurrentUserPro() && vm.allSavingsGoals.value.size >= 1) {
+        val activeGoalsCount = vm.allSavingsGoals.value.count {
+            com.example.util.FreePlanLimitsHelper.isSavingsGoalActive(it.targetAmount, it.currentAmount)
+        }
+        if (goal == null && !com.example.util.FreePlanLimitsHelper.canAddActiveSavingsGoal(vm.isCurrentUserPro(), activeGoalsCount)) {
             vm.showPremiumPaywall("savings_goal_limit")
             vm.showSnackbar(
                 Localization.tr(
                     vm._appLanguage.value,
-                    "Free edition supports up to 1 Savings Goal",
-                    "Η δωρεάν έκδοση υποστηρίζει έως 1 Στόχο Αποταμίευσης"
+                    "Free edition supports up to 2 active Savings Goals",
+                    "Η δωρεάν έκδοση υποστηρίζει έως 2 ενεργούς Στόχους Αποταμίευσης"
                 )
             )
             return
@@ -75,14 +78,17 @@ internal class OikoNomosRecurringGoalsDelegate(
             vm.dismissSavingsGoalDialog()
             return
         }
-        if (id == 0L && !vm.isCurrentUserPro() && vm._allSavingsGoals.value.size >= 1) {
+        val activeGoalsCount = vm._allSavingsGoals.value.count {
+            com.example.util.FreePlanLimitsHelper.isSavingsGoalActive(it.targetAmount, it.currentAmount)
+        }
+        if (id == 0L && !com.example.util.FreePlanLimitsHelper.canAddActiveSavingsGoal(vm.isCurrentUserPro(), activeGoalsCount)) {
             vm.dismissSavingsGoalDialog()
             vm.showPremiumPaywall("savings_goal_limit")
             vm.showSnackbar(
                 Localization.tr(
                     vm._appLanguage.value,
-                    "Free edition supports up to 1 Savings Goal",
-                    "Η δωρεάν έκδοση υποστηρίζει έως 1 Στόχο Αποταμίευσης"
+                    "Free edition supports up to 2 active Savings Goals",
+                    "Η δωρεάν έκδοση υποστηρίζει έως 2 ενεργούς Στόχους Αποταμίευσης"
                 )
             )
             return
@@ -182,9 +188,9 @@ internal class OikoNomosRecurringGoalsDelegate(
                     colorHex = goal.colorHex,
                     note = note.trim()
                 )
-                if (activeHouseholdId.isNotBlank()) {
+                if (vm.isCloudSyncActive(activeHouseholdId)) {
                     vm.firestoreSyncRepo.syncSavingsGoal(activeHouseholdId, fbGoal)
-                } else if (user != null) {
+                } else if (user != null && vm.isUserVerified(user)) {
                     vm.firestoreSyncRepo.syncUserSavingsGoal(user.uid, fbGoal)
                 }
 
@@ -278,12 +284,12 @@ internal class OikoNomosRecurringGoalsDelegate(
             try {
                 vm.repository.deleteSavingsGoal(goal)
                 val legacyTitleFilter = if (cloudId.startsWith("goal_")) "" else goal.title
-                if (activeHouseholdId.isNotBlank()) {
+                if (vm.isCloudSyncActive(activeHouseholdId)) {
                     vm.firestoreSyncRepo.deleteSavingsGoal(activeHouseholdId, cloudId, legacyTitleFilter)
                     if (cloudId != goal.id.toString()) {
                         vm.firestoreSyncRepo.deleteSavingsGoal(activeHouseholdId, goal.id.toString(), "")
                     }
-                } else if (user != null) {
+                } else if (user != null && vm.isUserVerified(user)) {
                     vm.firestoreSyncRepo.deleteUserSavingsGoal(user.uid, cloudId, legacyTitleFilter)
                     if (cloudId != goal.id.toString()) {
                         vm.firestoreSyncRepo.deleteUserSavingsGoal(user.uid, goal.id.toString(), "")
@@ -355,9 +361,9 @@ internal class OikoNomosRecurringGoalsDelegate(
                     colorHex = updated.colorHex,
                     note = updated.note
                 )
-                if (activeHouseholdId.isNotBlank()) {
+                if (vm.isCloudSyncActive(activeHouseholdId)) {
                     vm.firestoreSyncRepo.syncSavingsGoal(activeHouseholdId, fbGoal)
-                } else if (user != null) {
+                } else if (user != null && vm.isUserVerified(user)) {
                     vm.firestoreSyncRepo.syncUserSavingsGoal(user.uid, fbGoal)
                 }
 
@@ -462,9 +468,9 @@ internal class OikoNomosRecurringGoalsDelegate(
                     colorHex = updatedGoal.colorHex,
                     note = updatedGoal.note
                 )
-                if (activeHouseholdId.isNotBlank()) {
+                if (vm.isCloudSyncActive(activeHouseholdId)) {
                     vm.firestoreSyncRepo.syncSavingsGoal(activeHouseholdId, fbGoal)
-                } else if (user != null) {
+                } else if (user != null && vm.isUserVerified(user)) {
                     vm.firestoreSyncRepo.syncUserSavingsGoal(user.uid, fbGoal)
                 }
             } catch (e: Exception) {
@@ -500,7 +506,7 @@ internal class OikoNomosRecurringGoalsDelegate(
         vm._allCategories.value = (vm._allCategories.value.filter { it.id != savedId } + persisted)
             .sortedWith(compareBy<ExpenseCategory> { it.sortOrder }.thenBy { it.id })
 
-        if (activeHouseholdId.isNotBlank()) {
+        if (vm.isCloudSyncActive(activeHouseholdId)) {
             try {
                 val fbCat = FirebaseCategory(
                     id = persisted.id.toString(),
@@ -577,9 +583,9 @@ internal class OikoNomosRecurringGoalsDelegate(
             ?: "Μέλος"
         val fbExpense = savedExpense.toFirebaseExpense(activeHouseholdId, user?.uid ?: "", creatorName)
         try {
-            if (activeHouseholdId.isNotBlank()) {
+            if (vm.isCloudSyncActive(activeHouseholdId)) {
                 vm.firestoreSyncRepo.syncExpense(fbExpense)
-            } else if (user != null) {
+            } else if (user != null && vm.isUserVerified(user)) {
                 vm.firestoreSyncRepo.syncUserExpense(user.uid, fbExpense)
             }
         } catch (e: Exception) {
@@ -662,9 +668,9 @@ internal class OikoNomosRecurringGoalsDelegate(
                         payerAmountsCsv = stamped.payerAmountsCsv,
                         anchorMonth = stamped.anchorMonth
                     )
-                    if (householdId.isNotBlank()) {
+                    if (vm.isCloudSyncActive(householdId)) {
                         vm.firestoreSyncRepo.syncRecurringExpense(householdId, fbRecurring)
-                    } else if (user != null) {
+                    } else if (user != null && vm.isUserVerified(user)) {
                         vm.firestoreSyncRepo.syncUserRecurringExpense(user.uid, fbRecurring)
                     }
                 } catch (e: Exception) {
@@ -722,13 +728,14 @@ internal class OikoNomosRecurringGoalsDelegate(
                 "Only Creators or Editors can manage standing orders"
             )
         ) return
-        if (recurring == null && !vm.isCurrentUserPro() && vm.allRecurringExpenses.value.size >= 2) {
+        val activeRecurringCount = vm.allRecurringExpenses.value.count { it.isActive }
+        if (recurring == null && !com.example.util.FreePlanLimitsHelper.canAddActiveRecurringExpense(vm.isCurrentUserPro(), activeRecurringCount)) {
             vm.showPremiumPaywall("recurring_expense_limit")
             vm.showSnackbar(
                 Localization.tr(
                     vm._appLanguage.value,
-                    "Free edition supports up to 2 Standing Orders",
-                    "Η δωρεάν έκδοση υποστηρίζει έως 2 Πάγιες Εντολές"
+                    "Free edition supports up to 3 active Standing Orders",
+                    "Η δωρεάν έκδοση υποστηρίζει έως 3 ενεργές Πάγιες Εντολές"
                 )
             )
             return
@@ -766,14 +773,15 @@ internal class OikoNomosRecurringGoalsDelegate(
             vm.dismissRecurringExpenseDialog()
             return
         }
-        if (id == 0L && !vm.isCurrentUserPro() && vm.allRecurringExpenses.value.size >= 2) {
+        val activeRecurringCount = vm.allRecurringExpenses.value.count { it.isActive }
+        if (id == 0L && !com.example.util.FreePlanLimitsHelper.canAddActiveRecurringExpense(vm.isCurrentUserPro(), activeRecurringCount)) {
             vm.dismissRecurringExpenseDialog()
             vm.showPremiumPaywall("recurring_expense_limit")
             vm.showSnackbar(
                 Localization.tr(
                     vm._appLanguage.value,
-                    "Free edition supports up to 2 Standing Orders",
-                    "Η δωρεάν έκδοση υποστηρίζει έως 2 Πάγιες Εντολές"
+                    "Free edition supports up to 3 active Standing Orders",
+                    "Η δωρεάν έκδοση υποστηρίζει έως 3 ενεργές Πάγιες Εντολές"
                 )
             )
             return
@@ -971,13 +979,13 @@ internal class OikoNomosRecurringGoalsDelegate(
                         vm._allExpenses.value = (listOf(savedExpense) + vm._allExpenses.value).distinctBy { it.id }.sortedWith(
                             compareByDescending<Expense> { it.timestamp }.thenByDescending { it.id }
                         )
-                        if (householdId.isNotBlank()) {
+                        if (vm.isCloudSyncActive(householdId)) {
                             try {
                                 vm.firestoreSyncRepo.syncExpense(savedExpense.toFirebaseExpense(householdId, user?.uid ?: "", user?.displayName ?: "Μέλος"))
                             } catch (e: Exception) {
                                 Log.w("OikoNomosVM", "Cloud household expense sync: ${e.message}")
                             }
-                        } else if (user != null) {
+                        } else if (user != null && vm.isUserVerified(user)) {
                             try {
                                 vm.firestoreSyncRepo.syncUserExpense(user.uid, savedExpense.toFirebaseExpense(householdId, user.uid, user.displayName ?: "Χρήστης"))
                             } catch (e: Exception) {
@@ -1032,9 +1040,9 @@ internal class OikoNomosRecurringGoalsDelegate(
                     payerAmountsCsv = recurring.payerAmountsCsv,
                     anchorMonth = recurring.anchorMonth
                 )
-                if (householdId.isNotBlank()) {
+                if (vm.isCloudSyncActive(householdId)) {
                     vm.firestoreSyncRepo.syncRecurringExpense(householdId, fbRecurring)
-                } else if (user != null) {
+                } else if (user != null && vm.isUserVerified(user)) {
                     vm.firestoreSyncRepo.syncUserRecurringExpense(user.uid, fbRecurring)
                 }
                 vm.logHouseholdActivity(
@@ -1129,8 +1137,8 @@ internal class OikoNomosRecurringGoalsDelegate(
                 val householdId = vm._currentHousehold.value?.id ?: ""
                 val user = vm._currentUser.value
                 val cloudId = vm.recurringCloudIdByLocalId.remove(recurring.id) ?: recurring.id.toString()
-                if (householdId.isNotBlank()) vm.firestoreSyncRepo.deleteRecurringExpense(householdId, cloudId, recurring.title)
-                if (user != null) vm.firestoreSyncRepo.deleteUserRecurringExpense(user.uid, cloudId, recurring.title)
+                if (vm.isCloudSyncActive(householdId)) vm.firestoreSyncRepo.deleteRecurringExpense(householdId, cloudId, recurring.title)
+                if (user != null && vm.isUserVerified(user)) vm.firestoreSyncRepo.deleteUserRecurringExpense(user.uid, cloudId, recurring.title)
                 vm.logHouseholdActivity(
                     actionType = "RECURRING_DELETED",
                     targetType = "RECURRING",
@@ -1158,6 +1166,20 @@ internal class OikoNomosRecurringGoalsDelegate(
                 "Only Creators or Editors can toggle standing orders"
             )
         ) return
+        if (!recurring.isActive) {
+            val activeRecurringCount = vm.allRecurringExpenses.value.count { it.isActive }
+            if (!com.example.util.FreePlanLimitsHelper.canAddActiveRecurringExpense(vm.isCurrentUserPro(), activeRecurringCount)) {
+                vm.showPremiumPaywall("recurring_expense_limit")
+                vm.showSnackbar(
+                    Localization.tr(
+                        vm._appLanguage.value,
+                        "Free edition supports up to 3 active Standing Orders",
+                        "Η δωρεάν έκδοση υποστηρίζει έως 3 ενεργές Πάγιες Εντολές"
+                    )
+                )
+                return
+            }
+        }
         vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             val updated = recurring.copy(isActive = !recurring.isActive)
             vm.repository.updateRecurringExpense(updated)
@@ -1190,8 +1212,8 @@ internal class OikoNomosRecurringGoalsDelegate(
                 payerAmountsCsv = updated.payerAmountsCsv,
                 anchorMonth = updated.anchorMonth
             )
-            if (householdId.isNotBlank()) vm.firestoreSyncRepo.syncRecurringExpense(householdId, fbRecurring)
-            else if (user != null) vm.firestoreSyncRepo.syncUserRecurringExpense(user.uid, fbRecurring)
+            if (vm.isCloudSyncActive(householdId)) vm.firestoreSyncRepo.syncRecurringExpense(householdId, fbRecurring)
+            else if (user != null && vm.isUserVerified(user)) vm.firestoreSyncRepo.syncUserRecurringExpense(user.uid, fbRecurring)
             val lang = Localization.Language.fromCode(vm._appLanguage.value)
             vm.showSnackbar(
                 if (updated.isActive) {
@@ -1260,11 +1282,11 @@ internal class OikoNomosRecurringGoalsDelegate(
 
                 val user = vm._currentUser.value
                 val householdId = vm._currentHousehold.value?.id ?: ""
-                if (householdId.isNotBlank()) {
+                if (vm.isCloudSyncActive(householdId)) {
                     try {
                         vm.firestoreSyncRepo.syncExpense(savedExpense.toFirebaseExpense(householdId, user?.uid ?: "", user?.displayName ?: "Μέλος"))
                     } catch (_: Exception) {}
-                } else if (user != null) {
+                } else if (user != null && vm.isUserVerified(user)) {
                     try {
                         vm.firestoreSyncRepo.syncUserExpense(user.uid, savedExpense.toFirebaseExpense(householdId, user.uid, user.displayName ?: "Χρήστης"))
                     } catch (_: Exception) {}
@@ -1295,8 +1317,8 @@ internal class OikoNomosRecurringGoalsDelegate(
                     payerAmountsCsv = updatedRecurring.payerAmountsCsv,
                     anchorMonth = updatedRecurring.anchorMonth
                 )
-                if (householdId.isNotBlank()) vm.firestoreSyncRepo.syncRecurringExpense(householdId, fbRecurring)
-                else if (user != null) vm.firestoreSyncRepo.syncUserRecurringExpense(user.uid, fbRecurring)
+                if (vm.isCloudSyncActive(householdId)) vm.firestoreSyncRepo.syncRecurringExpense(householdId, fbRecurring)
+                else if (user != null && vm.isUserVerified(user)) vm.firestoreSyncRepo.syncUserRecurringExpense(user.uid, fbRecurring)
 
                 vm.logHouseholdActivity(
                     actionType = "RECURRING_EXECUTED",

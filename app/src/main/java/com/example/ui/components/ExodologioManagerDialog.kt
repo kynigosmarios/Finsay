@@ -37,6 +37,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,6 +65,7 @@ import com.example.ui.theme.finsayColors
 import com.example.ui.viewmodel.OikoNomosViewModel
 import com.example.util.DefaultPayerHelper
 import com.example.util.Localization
+import com.example.util.ProEntitlementHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,6 +98,9 @@ fun ExodologioManagerDialog(
     onDeleteHousehold: ((Household) -> Unit)? = null,
     onShowPremiumPaywall: (String) -> Unit,
     isGeneratingInvite: Boolean = false,
+    isGuestMode: Boolean = false,
+    isPersonalPro: Boolean = isPremium,
+    onSelectSharedProHousehold: ((String?) -> Unit)? = null,
     onGenerateInviteLink: ((Household, HouseholdRole) -> Unit)? = null,
     onJoinHouseholdByCode: ((String) -> Unit)? = null,
     onDismiss: () -> Unit
@@ -114,7 +120,7 @@ fun ExodologioManagerDialog(
     FinsayBottomSheet(
         onDismissRequest = onDismiss,
         title = Localization.householdManager(lang),
-        subtitle = if (isPremium) {
+        subtitle = if (isPersonalPro) {
             Localization.tr(lang, "Pro (Unlimited households)", "Pro (Απεριόριστα εξοδολόγια)")
         } else {
             Localization.tr(lang, "Basic (1 household)", "Βασικό (1 εξοδολόγιο)")
@@ -174,7 +180,7 @@ fun ExodologioManagerDialog(
                     val isSelected = household.id == currentHousehold?.id
                     val isCreator = isHouseholdOwner(household)
                     val householdRole = getHouseholdRole(household)
-                    val isShareExpanded = isCreator && expandedShareHouseholdId == household.id
+                    val isShareExpanded = !isGuestMode && isCreator && expandedShareHouseholdId == household.id
                     val sharedCount = household.memberUids
                         .count { it.isNotBlank() && it != household.ownerId && it != currentUserId }
 
@@ -276,9 +282,17 @@ fun ExodologioManagerDialog(
                                     onClick = { householdForCurrencyEdit = household }
                                 )
 
+                                if (ProEntitlementHelper.isSharedProActiveOnHousehold(household)) {
+                                    FinsayBadgePill(
+                                        text = Localization.tr(lang, "PRO HOME", "PRO ΣΠΙΤΙ"),
+                                        tone = FinsayBadgeTone.WARNING,
+                                        leadingIcon = Icons.Rounded.Star
+                                    )
+                                }
+
                                 Spacer(modifier = Modifier.weight(1f))
 
-                                if (isCreator) {
+                                if (isCreator && !isGuestMode) {
                                     Surface(
                                         shape = CircleShape,
                                         color = if (isShareExpanded) colors.brand else colors.brandSoft,
@@ -343,6 +357,72 @@ fun ExodologioManagerDialog(
                                 )
                             }
 
+                            // 1 Pro for the Whole Household toggle (personal Pro creators only; max 1 household)
+                            if (isPersonalPro && isCreator && !isGuestMode && onSelectSharedProHousehold != null) {
+                                val isSharedProHere = ProEntitlementHelper.isSharedProActiveOnHousehold(household) &&
+                                    household.sharedProOwnerUid == currentUserId
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isSharedProHere) colors.warningSoft else colors.elevatedSurface,
+                                    border = BorderStroke(
+                                        width = 0.8.dp,
+                                        color = if (isSharedProHere) colors.warning.copy(alpha = 0.40f) else colors.hairlineBorder
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Star,
+                                            contentDescription = null,
+                                            tint = if (isSharedProHere) colors.warning else colors.textSecondary,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = Localization.tr(lang, "Pro for whole household", "1 Pro για όλο το Σπίτι"),
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = colors.textPrimary
+                                            )
+                                            Text(
+                                                text = if (isSharedProHere) {
+                                                    Localization.tr(
+                                                        lang,
+                                                        "Active: all invited members get Pro here.",
+                                                        "Ενεργό: όλα τα προσκεκλημένα μέλη έχουν Pro εδώ."
+                                                    )
+                                                } else {
+                                                    Localization.tr(
+                                                        lang,
+                                                        "Share your Pro with all members (1 household max).",
+                                                        "Μοιράσου το Pro με όλα τα μέλη (έως 1 εξοδολόγιο)."
+                                                    )
+                                                },
+                                                fontSize = 10.5.sp,
+                                                color = colors.textSecondary
+                                            )
+                                        }
+                                        Switch(
+                                            checked = isSharedProHere,
+                                            onCheckedChange = { checked ->
+                                                onSelectSharedProHousehold(if (checked) household.id else null)
+                                            },
+                                            colors = SwitchDefaults.colors(
+                                                checkedThumbColor = Color.White,
+                                                checkedTrackColor = colors.warning
+                                            ),
+                                            modifier = Modifier.testTag("shared_pro_toggle_manager_${household.id}")
+                                        )
+                                    }
+                                }
+                            }
+
                             AnimatedVisibility(
                                 visible = isShareExpanded,
                                 enter = FinsayMotion.ExpandEnter,
@@ -372,13 +452,14 @@ fun ExodologioManagerDialog(
                 }
 
                 // Action 1: Add New Exodologio
+                if (!isGuestMode) {
                 FinsayCard(
                     shape = RoundedCornerShape(16.dp),
-                    containerColor = if (isPremium) colors.brandSoft else colors.warningSoft,
-                    borderColor = if (isPremium) colors.brand.copy(alpha = 0.30f) else colors.warning.copy(alpha = 0.35f),
+                    containerColor = if (isPersonalPro) colors.brandSoft else colors.warningSoft,
+                    borderColor = if (isPersonalPro) colors.brand.copy(alpha = 0.30f) else colors.warning.copy(alpha = 0.35f),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                     onClick = {
-                        if (isPremium) {
+                        if (isPersonalPro) {
                             showCreateDialog = true
                         } else {
                             onShowPremiumPaywall("multi_exodologio")
@@ -406,9 +487,10 @@ fun ExodologioManagerDialog(
                         )
                     }
                 }
+                }
 
                 // Action 2: Join existing household via Invite Link / QR / Code
-                if (onJoinHouseholdByCode != null) {
+                if (!isGuestMode && onJoinHouseholdByCode != null) {
                     FinsayCard(
                         shape = RoundedCornerShape(16.dp),
                         containerColor = colors.subtleSurface,
@@ -664,15 +746,16 @@ fun PremiumPaywallDialog(
     val colors = MaterialTheme.finsayColors
 
     val paywallSubtitle = when (reason) {
-        "category_limit" -> Localization.tr(lang, "Free edition allows up to 5 expense categories", "Η δωρεάν έκδοση επιτρέπει έως 5 κατηγορίες εξόδων")
+        "category_limit" -> Localization.tr(lang, "Free edition allows up to 8 expense categories", "Η δωρεάν έκδοση επιτρέπει έως 8 κατηγορίες εξόδων")
         "income_category_limit" -> Localization.tr(lang, "Free edition allows up to 5 income categories", "Η δωρεάν έκδοση επιτρέπει έως 5 κατηγορίες εσόδων")
-        "voice_limit" -> Localization.tr(lang, "Monthly limit of 15 free voice entries reached", "Συμπληρώσατε το μηνιαίο όριο των 15 φωνητικών καταχωρήσεων")
-        "savings_goal_limit" -> Localization.tr(lang, "Free edition supports up to 1 Savings Goal", "Η δωρεάν έκδοση υποστηρίζει έως 1 Στόχο Αποταμίευσης")
-        "recurring_expense_limit" -> Localization.tr(lang, "Free edition supports up to 2 Recurring Expenses", "Η δωρεάν έκδοση υποστηρίζει έως 2 Πάγιες Εντολές")
+        "savings_goal_limit" -> Localization.tr(lang, "Free edition supports up to 2 active Savings Goals", "Η δωρεάν έκδοση υποστηρίζει έως 2 ενεργούς Στόχους Αποταμίευσης")
+        "recurring_expense_limit" -> Localization.tr(lang, "Free edition supports up to 3 active Recurring Expenses", "Η δωρεάν έκδοση υποστηρίζει έως 3 ενεργές Πάγιες Εντολές")
         "multi_exodologio" -> Localization.tr(lang, "Unlock unlimited independent households", "Ξεκλειδώστε απεριόριστα ανεξάρτητα εξοδολόγια")
-        "ocr_receipt" -> Localization.tr(lang, "Camera & Gallery Receipt OCR is a Pro feature", "Η σάρωση αποδείξεων με Κάμερα & OCR είναι δυνατότητα Pro")
+        "ocr_receipt" -> Localization.tr(lang, "Free edition includes 10 receipt scans per month. Upgrade to Pro for unlimited scans.", "Η δωρεάν έκδοση περιλαμβάνει 10 σαρώσεις αποδείξεων τον μήνα. Αναβαθμίστε σε Pro για απεριόριστες.")
         "bank_auto_catcher" -> Localization.tr(lang, "Automatic Bank Reader is a Pro feature", "Ο Αυτόματος Αναγνώστης Τραπεζών είναι δυνατότητα Pro")
         "export_report" -> Localization.tr(lang, "Exporting reports to PDF & CSV is a Pro feature", "Η εξαγωγή αναφορών σε PDF & CSV είναι δυνατότητα Pro")
+        "expense_split" -> Localization.tr(lang, "Proportional Expense Split (e.g. 60%-40%) is a Pro feature", "Ο Αναλογικός Επιμερισμός Εξόδων (π.χ. 60%-40%) είναι δυνατότητα Pro")
+        "shared_pro_household" -> Localization.tr(lang, "Share your Finsay Pro with all members of one household", "Μοιράσου το Finsay Pro με όλα τα μέλη ενός εξοδολογίου")
         else -> null
     }
 
@@ -853,7 +936,24 @@ fun PremiumPaywallDialog(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = Localization.tr(
+                    lang,
+                    "Subscriptions auto-renew via Google Play unless cancelled in Google Play Settings before the end of the current period. Lifetime is a one-time payment.",
+                    "Οι συνδρομές ανανεώνονται αυτόματα μέσω Google Play εκτός αν ακυρωθούν στις Ρυθμίσεις Google Play πριν τη λήξη της τρέχουσας περιόδου. Το Lifetime είναι εφάπαξ πληρωμή."
+                ),
+                fontSize = 10.5.sp,
+                lineHeight = 14.sp,
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp)
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
 
             // Benefit List
             FinsayCard(
@@ -873,10 +973,7 @@ fun PremiumPaywallDialog(
                         title = Localization.tr(lang, "Unlimited Expense & Income Categories", "Απεριόριστες Κατηγορίες Εξόδων & Εσόδων")
                     )
                     BenefitRowItem(
-                        title = Localization.tr(lang, "Unlimited Voice Entries", "Απεριόριστη Φωνητική Καταχώρηση")
-                    )
-                    BenefitRowItem(
-                        title = Localization.tr(lang, "Receipt OCR & AADE QR Scanner", "Σάρωση Αποδείξεων (Κάμερα & OCR)")
+                        title = Localization.tr(lang, "Unlimited Receipt OCR & AADE QR Scans", "Απεριόριστες Σαρώσεις Αποδείξεων (OCR & QR)")
                     )
                     BenefitRowItem(
                         title = Localization.tr(lang, "Bank Notifications Auto-Catcher", "Αυτόματος Αναγνώστης Τραπεζών")
@@ -889,6 +986,12 @@ fun PremiumPaywallDialog(
                     )
                     BenefitRowItem(
                         title = Localization.tr(lang, "Export Reports to PDF & CSV", "Εξαγωγή Αναφορών σε PDF & CSV")
+                    )
+                    BenefitRowItem(
+                        title = Localization.tr(lang, "Proportional Expense Split (e.g. 60%-40%)", "Αναλογικός Επιμερισμός Εξόδων (π.χ. 60%-40%)")
+                    )
+                    BenefitRowItem(
+                        title = Localization.tr(lang, "1 Pro for the whole household", "1 Pro για όλο το Σπίτι")
                     )
                 }
             }

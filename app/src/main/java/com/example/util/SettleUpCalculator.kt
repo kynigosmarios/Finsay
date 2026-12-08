@@ -27,15 +27,18 @@ data class SettleUpResult(
     val memberSummaries: List<MemberBalanceSummary>,
     val transfers: List<SettlementTransfer>,
     val totalHouseholdExpenses: Double,
-    val isBalanced: Boolean
+    val isBalanced: Boolean,
+    val hasUnknownSplitTypes: Boolean = false
 )
 
 object SettleUpCalculator {
 
     fun calculate(
         expenses: List<Expense>,
-        members: List<FamilyMember>
+        members: List<FamilyMember>,
+        splitConfig: HouseholdSplitConfig? = null
     ): SettleUpResult {
+        val unknownSplitDetected = UpdatePolicyHelper.hasUnknownSplitTypes(expenses)
         if (members.isEmpty() || expenses.isEmpty()) {
             return SettleUpResult(
                 memberSummaries = members.map {
@@ -48,7 +51,8 @@ object SettleUpCalculator {
                 },
                 transfers = emptyList(),
                 totalHouseholdExpenses = 0.0,
-                isBalanced = true
+                isBalanced = true,
+                hasUnknownSplitTypes = unknownSplitDetected
             )
         }
 
@@ -107,21 +111,36 @@ object SettleUpCalculator {
             }
 
             // B. Debit beneficiary shares (or settlement recipients)
-            val beneficiaries = resolveBeneficiaries(expense, activeMembers)
-            if (beneficiaries.isNotEmpty()) {
-                val perPerson = amount / beneficiaries.size
-                for (beneficiary in beneficiaries) {
-                    if (isSettlementTransfer) {
+            if (isSettlementTransfer) {
+                val beneficiaries = resolveBeneficiaries(expense, activeMembers)
+                if (beneficiaries.isNotEmpty()) {
+                    val perPerson = amount / beneficiaries.size
+                    for (beneficiary in beneficiaries) {
                         settlementDeltaMap[beneficiary.id] = (settlementDeltaMap[beneficiary.id] ?: 0.0) - perPerson
-                    } else {
-                        shareMap[beneficiary.id] = (shareMap[beneficiary.id] ?: 0.0) + perPerson
                     }
                 }
-            } else if (!isSettlementTransfer) {
-                // If no specific beneficiary on a real expense, split equally among all members
-                val perPerson = amount / activeMembers.size
-                for (m in activeMembers) {
-                    shareMap[m.id] = (shareMap[m.id] ?: 0.0) + perPerson
+            } else if (ExpenseSplitRulesHelper.isCommonHouseholdExpense(expense, activeMembers)) {
+                val allocations = ExpenseSplitRulesHelper.allocateCommonExpense(
+                    amount = amount,
+                    timestampMillis = expense.timestamp,
+                    activeMembers = activeMembers,
+                    splitConfig = splitConfig
+                )
+                for ((memberId, shareAmount) in allocations) {
+                    shareMap[memberId] = (shareMap[memberId] ?: 0.0) + shareAmount
+                }
+            } else {
+                val beneficiaries = resolveBeneficiaries(expense, activeMembers)
+                if (beneficiaries.isNotEmpty()) {
+                    val perPerson = amount / beneficiaries.size
+                    for (beneficiary in beneficiaries) {
+                        shareMap[beneficiary.id] = (shareMap[beneficiary.id] ?: 0.0) + perPerson
+                    }
+                } else {
+                    val perPerson = amount / activeMembers.size
+                    for (m in activeMembers) {
+                        shareMap[m.id] = (shareMap[m.id] ?: 0.0) + perPerson
+                    }
                 }
             }
         }
@@ -194,7 +213,8 @@ object SettleUpCalculator {
             memberSummaries = summaries,
             transfers = transfers,
             totalHouseholdExpenses = round2(totalExpenses),
-            isBalanced = transfers.isEmpty()
+            isBalanced = transfers.isEmpty(),
+            hasUnknownSplitTypes = unknownSplitDetected
         )
     }
 

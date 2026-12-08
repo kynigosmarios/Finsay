@@ -57,6 +57,7 @@ import com.example.data.entity.isSettlement
 import com.example.ui.theme.FinsayTextStyles
 import com.example.ui.theme.finsayColors
 import com.example.util.ExpenseReportExporter
+import com.example.util.HouseholdSplitConfig
 import com.example.util.LocalCurrencySymbol
 import com.example.util.Localization
 import java.text.SimpleDateFormat
@@ -71,6 +72,7 @@ fun ExportReportDialog(
     members: List<FamilyMember> = emptyList(),
     householdName: String = "",
     appLanguage: String = "EL",
+    splitConfig: HouseholdSplitConfig? = null,
     onDismiss: () -> Unit,
     onShowMessage: (String) -> Unit
 ) {
@@ -521,7 +523,8 @@ fun ExportReportDialog(
                         members = members,
                         currencySymbol = currencySymbol,
                         householdName = Localization.translateHouseholdName(householdName, lang),
-                        lang = lang
+                        lang = lang,
+                        splitConfig = splitConfig
                     )
                     onDismiss()
                 },
@@ -557,7 +560,8 @@ fun ExportReportDialog(
                         members = members,
                         currencySymbol = currencySymbol,
                         householdName = Localization.translateHouseholdName(householdName, lang),
-                        lang = lang
+                        lang = lang,
+                        splitConfig = splitConfig
                     )
                     onDismiss()
                 },
@@ -593,7 +597,8 @@ fun ExportReportDialog(
                         members = members,
                         currencySymbol = currencySymbol,
                         householdName = Localization.translateHouseholdName(householdName, lang),
-                        lang = lang
+                        lang = lang,
+                        splitConfig = splitConfig
                     )
                     onDismiss()
                 },

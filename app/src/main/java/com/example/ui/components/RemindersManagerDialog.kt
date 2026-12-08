@@ -190,7 +190,7 @@ fun RemindersManagerDialog(
         // Action Bar: "+ Νέα Υπενθύμιση"
         Button(
             onClick = {
-                if (!isPro && reminders.size >= 2) {
+                if (!com.example.util.FreePlanLimitsHelper.canAddActiveRecurringExpense(isPro, reminders.count { it.isActive })) {
                     onShowPremiumPaywall("recurring_expense_limit")
                 } else {
                     reminderToEdit = null
@@ -280,7 +280,7 @@ fun RemindersManagerDialog(
                                 FilterChip(
                                     selected = false,
                                     onClick = {
-                                        if (!isPro && reminders.size >= 2) {
+                                        if (!com.example.util.FreePlanLimitsHelper.canAddActiveRecurringExpense(isPro, reminders.count { it.isActive })) {
                                             onShowPremiumPaywall("recurring_expense_limit")
                                             return@FilterChip
                                         }

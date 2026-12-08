@@ -214,7 +214,8 @@ fun ManualIncomeDialog(
     FinsayBottomSheet(
         onDismissRequest = onDismiss,
         title = if (incomeToEdit == null) Localization.recordIncomeTitle(lang) else Localization.editIncomeTitle(lang),
-        closeContentDescription = Localization.close(lang)
+        closeContentDescription = Localization.close(lang),
+        preventAccidentalSwipeDismiss = true
     ) {
         Column(
             modifier = Modifier
@@ -228,7 +229,10 @@ fun ManualIncomeDialog(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .gentleVerticalScroll(rememberScrollState())
+                    .gentleVerticalScroll(
+                        state = rememberScrollState(),
+                        blockParentPullToDismiss = true
+                    )
             ) {
                 // Title Input
                 OutlinedTextField(
@@ -254,51 +258,6 @@ fun ManualIncomeDialog(
                         .fillMaxWidth()
                         .testTag("income_title_input")
                 )
-
-                // Quick Title Suggestions
-                Spacer(modifier = Modifier.height(8.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    listOf("Μισθός", "Ενοίκιο", "Freelance", "Επιδότηση", "Bonus").forEach { sug ->
-                        val translatedSug = Localization.translateCategory(sug, lang)
-                        Surface(
-                            shape = CircleShape,
-                            color = colors.elevatedSurface,
-                            border = BorderStroke(1.dp, colors.hairlineBorder),
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .clickable {
-                                    title = translatedSug
-                                    val targetCanonical = when (sug) {
-                                        "Μισθός" -> "Μισθός"
-                                        "Ενοίκιο" -> "Ενοίκιο"
-                                        "Freelance" -> "Επιχείρηση / Freelance"
-                                        "Επιδότηση" -> "Επιδότηση"
-                                        "Bonus" -> "Bonus / Δώρο"
-                                        else -> "Άλλο"
-                                    }
-                                    val matchedCat = effectiveIncomeCategories.firstOrNull { cat ->
-                                        Localization.translateCategory(cat.name, Localization.Language.GREEK).equals(targetCanonical, ignoreCase = true) ||
-                                            cat.name.equals(Localization.translateCategory(targetCanonical, lang), ignoreCase = true)
-                                    }
-                                    if (matchedCat != null) {
-                                        selectedCategory = matchedCat.name
-                                    }
-                                }
-                        ) {
-                            Text(
-                                text = "+ $translatedSug",
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = colors.textSecondary,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
-                    }
-                }
 
                 Spacer(modifier = Modifier.height(14.dp))
 

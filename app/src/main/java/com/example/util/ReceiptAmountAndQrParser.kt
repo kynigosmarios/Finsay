@@ -2,6 +2,9 @@ package com.example.util
 
 import android.graphics.Bitmap
 import android.net.Uri
+import android.util.Log
+import com.example.BuildConfig
+import com.google.mlkit.common.MlKitException
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
@@ -34,56 +37,240 @@ internal data class InternalQrData(
  */
 internal object ReceiptAmountAndQrParser {
 
-    private fun removeGreekAccents(text: String): String {
-        return text
-            .replace('ά', 'α').replace('έ', 'ε').replace('ή', 'η')
-            .replace('ί', 'ι').replace('ό', 'ο').replace('ύ', 'υ').replace('ώ', 'ω')
-            .replace('Ά', 'Α').replace('Έ', 'Ε').replace('Ή', 'Η')
-            .replace('Ί', 'Ι').replace('Ό', 'Ο').replace('Ύ', 'Υ').replace('Ώ', 'Ω')
-            .replace('ΐ', 'ι').replace('ΰ', 'υ').replace('ü', 'u').replace('ú', 'u')
-            .replace('ý', 'y')
+    private fun foldForOcr(text: String): String {
+        val sb = StringBuilder(text.length)
+        for (ch in text) {
+            when (ch) {
+                'ά', 'Ά' -> sb.append('Α')
+                'έ', 'Έ' -> sb.append('Ε')
+                'ή', 'Ή' -> sb.append('Η')
+                'ί', 'Ί', 'ΐ', 'ϊ', 'Ϊ' -> sb.append('Ι')
+                'ό', 'Ό' -> sb.append('Ο')
+                'ύ', 'Ύ', 'ΰ', 'ϋ', 'Ϋ' -> sb.append('Υ')
+                'ώ', 'Ώ' -> sb.append('Ω')
+                'ς' -> sb.append('Σ')
+                'á', 'à', 'â', 'ä', 'ã', 'å', 'ă', 'ą', 'Á', 'À', 'Â', 'Ä', 'Ã', 'Å', 'Ă', 'Ą' -> sb.append('A')
+                'é', 'è', 'ê', 'ë', 'ę', 'É', 'È', 'Ê', 'Ë', 'Ę' -> sb.append('E')
+                'í', 'ì', 'î', 'ï', 'Í', 'Ì', 'Î', 'Ï' -> sb.append('I')
+                'ó', 'ò', 'ô', 'ö', 'õ', 'ø', 'Ó', 'Ò', 'Ô', 'Ö', 'Õ', 'Ø' -> sb.append('O')
+                'ú', 'ù', 'û', 'ü', 'Ú', 'Ù', 'Û', 'Ü' -> sb.append('U')
+                'ñ', 'ń', 'Ñ', 'Ń' -> sb.append('N')
+                'ç', 'ć', 'Ç', 'Ć' -> sb.append('C')
+                'ș', 'ş', 'ś', 'Ș', 'Ş', 'Ś' -> sb.append('S')
+                'ț', 'ţ', 'Ț', 'Ţ' -> sb.append('T')
+                'ł', 'Ł' -> sb.append('L')
+                'ź', 'ż', 'Ź', 'Ż' -> sb.append('Z')
+                'ý', 'ÿ', 'Ý' -> sb.append('Y')
+                'ß' -> sb.append("SS")
+                else -> sb.append(ch.uppercaseChar())
+            }
+        }
+        return sb.toString()
     }
 
+    /**
+     * Normalizes Latin-script homoglyphs produced when ML Kit Latin OCR reads uppercase Greek
+     * fiscal receipt keywords (e.g. "TEAIKH AEIA" -> "ΤΕΛΙΚΗ ΑΞΙΑ", "EYNOAO" -> "ΣΥΝΟΛΟ",
+     * "MEPIKO EYNOAO" -> "ΜΕΡΙΚΟ ΣΥΝΟΛΟ", "KAOAPH AEIA" -> "ΚΑΘΑΡΗ ΑΞΙΑ",
+     * "METPHTA" -> "ΜΕΤΡΗΤΑ", "O.P.A."/"FPA" -> "ΦΠΑ").
+     */
+    internal fun normalizeGreekLatinHomoglyphs(foldedUpper: String): String {
+        var s = foldedUpper
+        // Multi-word fiscal labels first (order matters so MEPIKO EYNOAO becomes subtotal, not grand total)
+        s = s.replace(
+            Regex("""(?<![A-ZΑ-Ω])ME[PR]IK[O0]\s+[ESZCΣ][YVΥ][NMΝ][O0Ο][ALNΛ][O0Ο][NΝ]?(?![A-ZΑ-Ω])"""),
+            "ΜΕΡΙΚΟ ΣΥΝΟΛΟ"
+        )
+        s = s.replace(
+            Regex("""(?<![A-ZΑ-Ω])TE[ALΛ]IK[HNΗ]\s+[A4Α][EZIXΞ][I1Ι][A4Α](?![A-ZΑ-Ω])"""),
+            "ΤΕΛΙΚΗ ΑΞΙΑ"
+        )
+        s = s.replace(
+            Regex("""(?<![A-ZΑ-Ω])TE[ALΛ]IK[O0Ο]\s+[ESZCΣ][YVΥ][NMΝ][O0Ο][ALNΛ][O0Ο][NΝ]?(?![A-ZΑ-Ω])"""),
+            "ΤΕΛΙΚΟ ΣΥΝΟΛΟ"
+        )
+        s = s.replace(
+            Regex("""(?<![A-ZΑ-Ω])KA(?:O|Θ|TH)[A4Α][PRΡ][HNΗ]\s+[A4Α][EZIXΞ][I1Ι][A4Α](?![A-ZΑ-Ω])"""),
+            "ΚΑΘΑΡΗ ΑΞΙΑ"
+        )
+        s = s.replace(
+            Regex("""(?<![A-ZΑ-Ω])GENIK[O0]\s+[ESZCΣ][YVΥ][NMΝ][O0Ο][ALNΛ][O0Ο][NΝ]?(?![A-ZΑ-Ω])"""),
+            "ΓΕΝΙΚΟ ΣΥΝΟΛΟ"
+        )
+        // Single-word Greek-Latin homoglyphs
+        s = s.replace(
+            Regex("""(?<![A-ZΑ-Ω])[ESZC][YV][NM][O0][ALN][O0][N]?(?![A-ZΑ-Ω])"""),
+            "ΣΥΝΟΛΟ"
+        )
+        s = s.replace(
+            Regex("""(?<![A-ZΑ-Ω])MET[PR][HNΗ]TA(?![A-ZΑ-Ω])"""),
+            "ΜΕΤΡΗΤΑ"
+        )
+        s = s.replace(
+            Regex("""(?<![A-ZΑ-Ω])(?:O\.P\.A\.?|F\.?P\.?A\.?|OPA(?=\s*(?:\d|%|€|:)))(?![A-ZΑ-Ω])"""),
+            "ΦΠΑ"
+        )
+        s = s.replace(
+            Regex("""(?<![A-ZΑ-Ω])HME[PR]OMHNIA(?![A-ZΑ-Ω])"""),
+            "ΗΜΕΡΟΜΗΝΙΑ"
+        )
+        s = s.replace(
+            Regex("""(?<![A-ZΑ-Ω])HME[PR]A(?![A-ZΑ-Ω])"""),
+            "ΗΜΕΡΑ"
+        )
+        return s
+    }
+
+    private fun foldAndNormalizeForOcr(text: String): String =
+        normalizeGreekLatinHomoglyphs(foldForOcr(text))
+
+    // Legacy Greek + fuzzy OCR Synolo regex preserved 100% for backwards compatibility
     private val SYNOLO_REGEX = Regex(
-        """(?iu)(?:(?:ΓΕΝΙΚ[ΟO0οό]|ΓΕΝ\.?|ΤΕΛΙΚ[ΟO0οό]|ΠΛΗΡΩΤΕ[ΟO0οό]|ΚΑΘΑΡ[ΟO0οό]|ΣΥΝΟΛΙΚ[ΗΟA0ηοa]|TOTAL|GRAND)\s+)?(?:[ΣςσSZE3C£Fsze]\s*[ΥυύΎΰϋYUVyuvúüýI1\u038E\u03CD\u03CE\u03C5]\s*[ΝνNVMHnvumh\u03BD]\s*[ΟοόΌO0QDo0\u03BF\u03CC]\s*[ΛλLA^4/li1I|tdk\u03BB]\s*[ΟοόΌO0QDo0\u03BF\u03CC](?:[ΝνNvn\u03BD])?|(?:Σ[Υυ]νολικ[ήηόο]|Synolik[ho])\s*(?:Αξ[ίι]α|Ποσ[όο]|Axia|Poso)?|TOTAL|T\s*O\s*T\s*A\s*L|AMOUNT\s*DUE)"""
+        """(?iu)(?:(?:ΓΕΝΙΚ[ΟO0οό]|ΓΕΝ\.?|ΤΕΛΙΚ[ΟO0οό]|ΠΛΗΡΩΤΕ[ΟO0οό]|ΚΑΘΑΡ[ΟO0οό]|ΣΥΝΟΛΙΚ[ΗΟA0ηοa]|TOTAL|GRAND)\s+)?(?:[ΣςσSZE3C£Fsze]\s*[ΥυύΎΰϋYUVyuvúüýI1\u038E\u03CD\u03CE\u03C5]\s*[ΝνNVMHnvumh\u03BD]\s*[ΟοόΌO0QDo0\u03BF\u03CC]\s*[ΛλLAN^4/li1I|tdk\u03BB]\s*[ΟοόΌO0QDo0\u03BF\u03CC](?:[ΝνNvn\u03BD])?|(?:Σ[Υυ]νολικ[ήηόο]|Synolik[ho])\s*(?:Αξ[ίι]α|Ποσ[όο]|Axia|Poso)?|TOTAL|T\s*O\s*T\s*A\s*L|AMOUNT\s*DUE)"""
     )
 
-    private val PRICE_REGEX = Regex(
-        """([0-9]{1,4}(?:[.,][0-9]{3})*[.,][0-9]{2}|[0-9]+[.,][0-9]{2})"""
+    // Tier 1 (explicit payable / grand total across EL, EN, DE, FR, ES, IT, NL, PL, PT, RO)
+    private val STRONG_GRAND_TOTAL_REGEX = Regex(
+        """(?:^|[^A-ZΑ-Ω0-9])(ΓΕΝΙΚΟ\s+ΣΥΝΟΛΟ|ΤΕΛΙΚΟ\s+ΣΥΝΟΛΟ|ΤΕΛΙΚΗ\s+ΑΞΙΑ|ΠΛΗΡΩΤΕΟ(?:\s+ΠΟΣΟ)?|ΣΥΝΟΛΟ\s+ΠΛΗΡΩΜΗΣ|GRAND\s+TOTAL|AMOUNT\s+DUE|BALANCE\s+DUE|TOTAL\s+DUE|TOTAL\s+TO\s+PAY|TO\s+PAY|TOTAL\s+PAID|TOTAL\s+CHARGED|GESAMTBETRAG|ZU\s+ZAHLEN|ENDGULTIGER\s+BETRAG|ENDSUMME|TOTAL\s+TTC|MONTANT\s+TOTAL|NET\s+A\s+PAYER|TOTAL\s+A\s+PAYER|A\s+PAYER|IMPORTE\s+TOTAL|TOTAL\s+A\s+PAGAR|A\s+PAGAR|TOTALE\s+COMPLESSIVO|IMPORTO\s+DOVUTO|IMPORTO\s+TOTALE|TOTALE\s+EUR(?:O)?|TOTAAL\s+TE\s+BETALEN|TE\s+BETALEN|DO\s+ZAPLATY|SUMA\s+PLN|TOTAL\s+DE\s+PLATA|DE\s+PLATA)(?=$|[^A-ZΑ-Ω0-9])"""
     )
+
+    // Tier 2 (standard total across all 10 languages)
+    private val STANDARD_TOTAL_REGEX = Regex(
+        """(?:^|[^A-ZΑ-Ω0-9])(ΣΥΝΟΛΟ|ΣΥΝΟΛΟΝ|SUMME|GESAMT|TOTAL|TOTALE|TOTAAL|SUMA|RAZEM|MONTANT|IMPORTE)(?=$|[^A-ZΑ-Ω0-9])"""
+    )
+
+    // Payment confirmation lines used for corroboration (+40 bonus when matching a total candidate)
+    private val PAYMENT_CORROBORATION_REGEX = Regex(
+        """(?:^|[^A-ZΑ-Ω0-9])(VISA|MASTERCARD|MAESTRO|AMEX|AMERICAN\s+EXPRESS|CONTACTLESS|EFTPOS|EC-KARTE|GIROCARD|CARTE\s+BANCAIRE|CB|BANCOMAT|BLIK|APPLE\s+PAY|GOOGLE\s+PAY|ΚΑΡΤΑ|CARD|DEBIT|CREDIT|PIN\s+VERIFIED)(?=$|[^A-ZΑ-Ω0-9])"""
+    )
+
+    // Strict negative / disqualifier patterns (never Grand Total)
+    private val SUBTOTAL_OR_NET_REGEX = Regex(
+        """(?:^|[^A-ZΑ-Ω0-9])(SUB[\s-]*TOTAL|SUBTOTALE|SUBTOTAAL|SOUS[\s-]*TOTAL|ZWISCHENSUMME|ΥΠΟΣΥΝΟΛΟ|ΜΕΡΙΚΟ\s+ΣΥΝΟΛΟ|PODSUMA|ΚΑΘΑΡΗ\s+ΑΞΙΑ|NET\s+AMOUNT|NETTO|TOTAL\s+HT|MONTANT\s+HT|EXCL\.?\s*VAT|EX\.?\s*VAT)(?=$|[^A-ZΑ-Ω0-9])"""
+    )
+
+    private val CHANGE_ONLY_REGEX = Regex(
+        """(?:^|[^A-ZΑ-Ω0-9])(ΡΕΣΤΑ|RESTA|CHANGE|RUCKGELD|RENDU|MONNAIE|CAMBIO|RESTO|WISSELGELD|RESZTA|REST\s+DE\s+PLATA|REST\s*:)(?=$|[^A-ZΑ-Ω0-9])"""
+    )
+
+    private val CASH_TENDER_REGEX = Regex(
+        """(?:^|[^A-ZΑ-Ω0-9])(ΜΕΤΡΗΤΑ|METRHTA|METPHTA|CASH|BARZAHLUNG|BAR\s+EUR|ESPECES|EFECTIVO|CONTANTI|GOTOWKA|NUMERAR)(?=$|[^A-ZΑ-Ω0-9])"""
+    )
+
+    private val CHANGE_OR_TENDER_REGEX = Regex(
+        """(?:^|[^A-ZΑ-Ω0-9])(ΡΕΣΤΑ|RESTA|CHANGE|RUCKGELD|RENDU|MONNAIE|CAMBIO|RESTO|WISSELGELD|RESZTA|REST\s+DE\s+PLATA|REST\s*:|ΜΕΤΡΗΤΑ|METRHTA|METPHTA|CASH|BARZAHLUNG|BAR\s+EUR|ESPECES|EFECTIVO|CONTANTI|GOTOWKA|NUMERAR)(?=$|[^A-ZΑ-Ω0-9])"""
+    )
+
+    private val TAX_ONLY_REGEX = Regex(
+        """(?:^|[^A-ZΑ-Ω0-9])(Φ\.?Π\.?Α\.?|VAT|SALES\s+TAX|TAX|MWST\.?|TVA|IVA|BTW|PTU|UST|IMPUESTO|PODATEK|IMPOSTA)(?=$|[^A-ZΑ-Ω0-9])"""
+    )
+
+    private val TAX_INCLUSIVE_HINT_REGEX = Regex(
+        """(?:^|[^A-ZΑ-Ω0-9])(TTC|INCL\.?|INKL\.?|BRUTTO|COMPLESSIVO|A\s+PAGAR|DE\s+PLATA|DO\s+ZAPLATY|TE\s+BETALEN|DUE|ZU\s+ZAHLEN)(?=$|[^A-ZΑ-Ω0-9])"""
+    )
+
+    private val NON_TOTAL_NOISE_REGEX = Regex(
+        """(?:^|[^A-ZΑ-Ω0-9])(ΕΞΟΙΚΟΝΟΜ|EXOIKONOM|ΕΚΠΤΩΣ|EKPTWS|ΟΦΕΛΟΣ|OFELOS|ΚΕΡΔΟΣ|KERDOS|SAVING|YOU\s+SAVED|DISCOUNT|RABATT|REMISE|DESCUENTO|SCONTO|KORTING|RABAT|REDUCERE|COUPON|LOYALTY|POINTS|ΠΟΝΤ|ΤΕΜΑΧΙ|TEMAXI|ITEMS|QTY|PCS|ARTIKEL|ARTICLES|ΑΦΜ|Α\.Φ\.Μ|TIN|NIF|CIF|NIP|CUI|UID|SIRET|KVK|IBAN|TEL|FAX|\*{4})(?=$|[^A-ZΑ-Ω0-9])"""
+    )
+
+    // Multi-format & multi-currency price regex:
+    // Matches 12,50 | 12.50 | 1.250,50 | 1,250.50 | 1 250,50 | $12.49 | £18.50 | 47,98 EUR | 125,40 PLN | 89,90 LEI
+    private val PRICE_REGEX = Regex(
+        """(?:[€$£¥₹₺]\s*)?(?<![0-9.,])([0-9]{1,3}(?:[.,\u00A0 ][0-9]{3})+[.,][0-9]{2}|[0-9]{1,6}[.,][0-9]{2})(?![0-9])(?:\s*(?:€|EUR|USD|GBP|PLN|Z[ŁL]|RON|LEI|CHF|KR|FT|KČ|\$|£))?""",
+        RegexOption.IGNORE_CASE
+    )
+
+    private val CURRENCY_HINT_REGEX = Regex(
+        """(?:[€$£¥₹₺]|\b(?:EUR|USD|GBP|PLN|Z[ŁL]|RON|LEI|CHF|ΕΥΡΩ)\b)""",
+        RegexOption.IGNORE_CASE
+    )
+
+    private fun isDisqualifiedTotalLine(foldedUpper: String): Boolean {
+        val norm = normalizeGreekLatinHomoglyphs(foldedUpper)
+        if (SUBTOTAL_OR_NET_REGEX.containsMatchIn(norm)) return true
+        if (CHANGE_OR_TENDER_REGEX.containsMatchIn(norm)) return true
+        if (NON_TOTAL_NOISE_REGEX.containsMatchIn(norm)) return true
+        // Disqualify standalone tax lines (e.g. "SALES TAX 1.04", "VAT 20% 2.15", "MwSt 19% 3.20", "O.P.A. 0,00"),
+        // but preserve tax-inclusive grand totals (e.g. "TOTAL TTC 34.50", "TOTAL INCL. VAT 25.00").
+        if (TAX_ONLY_REGEX.containsMatchIn(norm)) {
+            val hasExplicitGrandTotal = STRONG_GRAND_TOTAL_REGEX.containsMatchIn(norm) ||
+                (STANDARD_TOTAL_REGEX.containsMatchIn(norm) && TAX_INCLUSIVE_HINT_REGEX.containsMatchIn(norm))
+            if (!hasExplicitGrandTotal) return true
+        }
+        return false
+    }
+
+    /**
+     * Returns the character index immediately after a recognized Grand Total label on [line],
+     * along with its confidence tier score (140 = Tier 1 strong payable, 115 = Tier 2 standard/fuzzy),
+     * or null if [line] is not a valid Grand Total label.
+     */
+    private fun findTotalLabelMatch(line: String): Pair<Int, Int>? {
+        val folded = foldAndNormalizeForOcr(line)
+        if (isDisqualifiedTotalLine(folded)) return null
+
+        // Check Tier 1 international + Greek-homoglyph strong labels first
+        val strongMatch = STRONG_GRAND_TOTAL_REGEX.find(folded)
+        if (strongMatch != null) {
+            val endIdx = strongMatch.range.last + 1
+            if (!hasIgnoredModifierAfter(folded, endIdx)) {
+                return Pair(endIdx.coerceAtMost(line.length), 140)
+            }
+        }
+
+        // Check Greek + fuzzy Synolo regex (preserved from proven Greek engine)
+        val synoloEnd = findSynoloMatchEnd(line)
+        if (synoloEnd != null) {
+            val tier = if (folded.contains("ΓΕΝΙΚ") || folded.contains("ΠΛΗΡΩΤ") || folded.contains("ΤΕΛΙΚ")) 140 else 115
+            return Pair(synoloEnd, tier)
+        }
+
+        // Check Tier 2 international standard total labels (ΣΥΝΟΛΟ, SUMME, TOTALE, TOTAAL, SUMA, RAZEM, etc.)
+        val stdMatch = STANDARD_TOTAL_REGEX.find(folded)
+        if (stdMatch != null) {
+            val endIdx = stdMatch.range.last + 1
+            if (!hasIgnoredModifierAfter(folded, endIdx)) {
+                return Pair(endIdx.coerceAtMost(line.length), 115)
+            }
+        }
+
+        return null
+    }
+
+    private fun hasIgnoredModifierAfter(foldedLine: String, startIdx: Int): Boolean {
+        val after = if (startIdx < foldedLine.length) foldedLine.substring(startIdx).trim() else ""
+        if (after.isEmpty()) return false
+        return after.startsWith("ΤΕΜΑΧΙ") ||
+            after.startsWith("ΤΕΜ") ||
+            after.startsWith("TEMAXI") ||
+            after.startsWith("TEM") ||
+            after.startsWith("ΕΙΔΩΝ") ||
+            after.startsWith("EIDWN") ||
+            after.startsWith("ΠΟΣΟΤ") ||
+            after.startsWith("POSOT") ||
+            after.startsWith("ITEMS") ||
+            after.startsWith("QTY") ||
+            after.startsWith("PCS") ||
+            after.startsWith("HT") ||
+            after.startsWith("VAT") ||
+            after.startsWith("TAX") ||
+            after.startsWith("SAVING") ||
+            after.startsWith("DISCOUNT") ||
+            after.contains("ΕΞΟΙΚΟΝΟΜ") ||
+            after.contains("ΕΚΠΤΩΣ") ||
+            after.contains("ΟΦΕΛΟΣ") ||
+            after.contains("ΚΕΡΔΟΣ")
+    }
 
     fun findSynoloMatchEnd(line: String): Int? {
-        val normLine = removeGreekAccents(line).uppercase(Locale.ROOT)
-        if (normLine.contains("ΕΞΟΙΚΟΝΟΜ") || normLine.contains("EXOIKONOM") ||
-            normLine.contains("ΕΚΠΤΩΣ") || normLine.contains("EKPTWS") ||
-            normLine.contains("ΟΦΕΛΟΣ") || normLine.contains("OFELOS") ||
-            normLine.contains("ΚΕΡΔΟΣ") || normLine.contains("KERDOS") ||
-            normLine.contains("SAVING") || normLine.contains("DISCOUNT") ||
-            normLine.contains("POINTS") || normLine.contains("ΠΟΝΤ")
-        ) {
-            return null
-        }
+        val folded = foldAndNormalizeForOcr(line)
+        if (isDisqualifiedTotalLine(folded)) return null
 
         val match = SYNOLO_REGEX.find(line)
         if (match != null) {
             val after = line.substring(match.range.last + 1).trim()
-            val normAfter = removeGreekAccents(after).uppercase(Locale.ROOT)
-            val isIgnoredModifier = normAfter.startsWith("ΤΕΜΑΧΙ") ||
-                normAfter.startsWith("ΤΕΜ") ||
-                normAfter.startsWith("TEMAXI") ||
-                normAfter.startsWith("TEM") ||
-                normAfter.startsWith("ΕΙΔΩΝ") ||
-                normAfter.startsWith("EIDWN") ||
-                normAfter.startsWith("ΠΟΣΟΤ") ||
-                normAfter.startsWith("POSOT") ||
-                normAfter.startsWith("ITEMS") ||
-                normAfter.startsWith("QTY") ||
-                normAfter.startsWith("PCS") ||
-                normAfter.contains("ΕΞΟΙΚΟΝΟΜ") ||
-                normAfter.contains("ΕΚΠΤΩΣ") ||
-                normAfter.contains("ΟΦΕΛΟΣ") ||
-                normAfter.contains("ΚΕΡΔΟΣ")
-            if (isIgnoredModifier) return null
+            val normAfter = foldAndNormalizeForOcr(after)
+            if (hasIgnoredModifierAfter(normAfter, 0)) return null
             return match.range.last + 1
         }
 
@@ -91,24 +278,11 @@ internal object ReceiptAmountAndQrParser {
         var currIdx = 0
         for (w in words) {
             val start = line.indexOf(w, currIdx)
-            val unaccented = removeGreekAccents(w)
-            val cleaned = unaccented.replace(Regex("[^a-zA-Zα-ωΑ-Ω0-9]"), "").uppercase(Locale.ROOT)
+            val cleaned = foldForOcr(w).replace(Regex("[^A-ZΑ-Ω0-9]"), "")
             if (cleaned.length in 5..8 && isFuzzySynolo(cleaned)) {
                 val after = if (start >= 0) line.substring(start + w.length).trim() else ""
-                val normAfter = removeGreekAccents(after).uppercase(Locale.ROOT)
-                val isIgnoredModifier = normAfter.startsWith("ΤΕΜΑΧΙ") ||
-                    normAfter.startsWith("ΤΕΜ") ||
-                    normAfter.startsWith("TEMAXI") ||
-                    normAfter.startsWith("TEM") ||
-                    normAfter.startsWith("ΕΙΔΩΝ") ||
-                    normAfter.startsWith("EIDWN") ||
-                    normAfter.startsWith("ITEMS") ||
-                    normAfter.startsWith("QTY") ||
-                    normAfter.contains("ΕΞΟΙΚΟΝΟΜ") ||
-                    normAfter.contains("ΕΚΠΤΩΣ") ||
-                    normAfter.contains("ΟΦΕΛΟΣ") ||
-                    normAfter.contains("ΚΕΡΔΟΣ")
-                if (!isIgnoredModifier) {
+                val normAfter = foldAndNormalizeForOcr(after)
+                if (!hasIgnoredModifierAfter(normAfter, 0)) {
                     return if (start >= 0) start + w.length else line.length
                 }
             }
@@ -120,6 +294,7 @@ internal object ReceiptAmountAndQrParser {
     private fun isFuzzySynolo(word: String): Boolean {
         val targets = listOf(
             "ΣΥΝΟΛΟ", "ΣΥΝΟΛΟΝ", "EYNOAO", "ZYNOAO", "SYNOAO", "SYNOLO", "TOTAL", "ΣΥΝΟΑΟ",
+            "EYNONO", "ZYNONO", "CYNONO", "CYNOAO", "SYNONO", "EYNOLO", "ZYNOLO",
             "EVVOLO", "ZVVOLO", "EVVOIO", "ZVVOIO", "SVVOLO", "EUVODO", "EVNOLO", "ZVNOLO",
             "ZVVOTO", "EVVOTO", "ZUVOTO", "EUVOTO", "ZUVODO", "ΣΥΝΟΛΙΚΗ", "SYNOLIKH"
         )
@@ -140,41 +315,120 @@ internal object ReceiptAmountAndQrParser {
     }
 
     fun extractTotalAmount(lines: List<String>, visionText: Text? = null): Double {
-        for (i in lines.indices.reversed()) {
-            val line = lines[i]
-            val matchEnd = findSynoloMatchEnd(line) ?: continue
+        if (lines.isEmpty() && visionText == null) return 0.0
 
-            val textToRight = line.substring(matchEnd).trim()
+        // Collect card/payment confirmation amounts and cash tender amounts for corroboration/fallback
+        val paymentAmounts = mutableListOf<Double>()
+        val tenderAmounts = mutableListOf<Double>()
+        var hasPositiveChangeLine = false
+        for (line in lines) {
+            val folded = foldAndNormalizeForOcr(line)
+            if (CHANGE_ONLY_REGEX.containsMatchIn(folded)) {
+                val changeAmt = PRICE_REGEX.findAll(line)
+                    .mapNotNull { parseGreekPrice(it.groupValues[1]) }
+                    .maxOrNull() ?: 0.0
+                if (changeAmt > 0.0) hasPositiveChangeLine = true
+            }
+            if (PAYMENT_CORROBORATION_REGEX.containsMatchIn(folded) &&
+                !CHANGE_OR_TENDER_REGEX.containsMatchIn(folded)
+            ) {
+                for (m in PRICE_REGEX.findAll(line)) {
+                    val amt = parseGreekPrice(m.groupValues[1])
+                    if (amt != null && amt in 0.01..999_999.99) {
+                        paymentAmounts.add(amt)
+                    }
+                }
+            } else if (CASH_TENDER_REGEX.containsMatchIn(folded) &&
+                !CHANGE_ONLY_REGEX.containsMatchIn(folded)
+            ) {
+                for (m in PRICE_REGEX.findAll(line)) {
+                    val amt = parseGreekPrice(m.groupValues[1])
+                    if (amt != null && amt in 0.01..999_999.99) {
+                        tenderAmounts.add(amt)
+                    }
+                }
+            }
+        }
+
+        data class TotalCandidate(
+            val amount: Double,
+            val score: Int,
+            val lineIndex: Int
+        )
+
+        val candidates = mutableListOf<TotalCandidate>()
+        val totalLines = lines.size.coerceAtLeast(1)
+
+        for (i in lines.indices) {
+            val line = lines[i]
+            val (matchEnd, baseTierScore) = findTotalLabelMatch(line) ?: continue
+
+            val positionBonus = ((i.toDouble() / totalLines.toDouble()) * 20.0).toInt()
+            val textToRight = if (matchEnd < line.length) line.substring(matchEnd).trim() else ""
+
             if (textToRight.isNotBlank()) {
                 val matches = PRICE_REGEX.findAll(textToRight).toList()
                 if (matches.isNotEmpty()) {
-                    val parsed = parseGreekPrice(matches.last().value)
-                    if (parsed != null && parsed > 0.0) return parsed
-                }
-            }
-
-            if (visionText != null) {
-                val spatialAmount = findPriceToTheRightSpatially(visionText)
-                if (spatialAmount != null && spatialAmount > 0.0) return spatialAmount
-            }
-
-            for (offset in 1..8) {
-                if (i + offset < lines.size) {
-                    val candidateLine = lines[i + offset].trim()
-                    if (candidateLine.replace(Regex("[-=_*]"), "").isBlank()) continue
-                    val upperCand = candidateLine.uppercase(Locale.ROOT)
-                    if (upperCand.contains("ΜΕΤΡΗΤ") || upperCand.contains("METRHT") ||
-                        upperCand.contains("ΡΕΣΤ") || upperCand.contains("REST")
-                    ) {
+                    // Use last price on the line (handles VAT summary tables like "ΣΥΝΟΛΟ 38,69 9,29 47,98")
+                    val lastMatch = matches.last()
+                    val parsed = parseGreekPrice(lastMatch.groupValues[1])
+                    if (parsed != null && parsed in 0.01..999_999.99) {
+                        var score = baseTierScore + positionBonus + 25 // inline match bonus
+                        if (CURRENCY_HINT_REGEX.containsMatchIn(lastMatch.value) || CURRENCY_HINT_REGEX.containsMatchIn(line)) {
+                            score += 10
+                        }
+                        if (paymentAmounts.any { kotlin.math.abs(it - parsed) < 0.015 }) {
+                            score += 40
+                        }
+                        candidates.add(TotalCandidate(parsed, score, i))
                         continue
                     }
-                    val nextMatches = PRICE_REGEX.findAll(candidateLine).toList()
-                    if (nextMatches.isNotEmpty()) {
-                        val parsed = parseGreekPrice(nextMatches.last().value)
-                        if (parsed != null && parsed > 0.0) return parsed
+                }
+            }
+
+            // If no price inline on the same line, check spatially via ML Kit bounding boxes first
+            if (visionText != null) {
+                val spatialAmount = findPriceToTheRightSpatially(visionText)
+                if (spatialAmount != null && spatialAmount in 0.01..999_999.99) {
+                    var score = baseTierScore + positionBonus + 20
+                    if (paymentAmounts.any { kotlin.math.abs(it - spatialAmount) < 0.015 }) {
+                        score += 40
+                    }
+                    candidates.add(TotalCandidate(spatialAmount, score, i))
+                    continue
+                }
+            }
+
+            // Look ahead 1..8 lines (common when thermal OCR splits label and price onto separate lines)
+            for (offset in 1..8) {
+                if (i + offset >= lines.size) break
+                val candidateLine = lines[i + offset].trim()
+                if (candidateLine.replace(Regex("[-=_*]"), "").isBlank()) continue
+                val foldedCand = foldAndNormalizeForOcr(candidateLine)
+                if (CHANGE_OR_TENDER_REGEX.containsMatchIn(foldedCand) ||
+                    SUBTOTAL_OR_NET_REGEX.containsMatchIn(foldedCand) ||
+                    NON_TOTAL_NOISE_REGEX.containsMatchIn(foldedCand)
+                ) {
+                    continue
+                }
+                val nextMatches = PRICE_REGEX.findAll(candidateLine).toList()
+                if (nextMatches.isNotEmpty()) {
+                    val lastMatch = nextMatches.last()
+                    val parsed = parseGreekPrice(lastMatch.groupValues[1])
+                    if (parsed != null && parsed in 0.01..999_999.99) {
+                        var score = baseTierScore + positionBonus - (offset * 3)
+                        if (CURRENCY_HINT_REGEX.containsMatchIn(lastMatch.value)) score += 8
+                        if (paymentAmounts.any { kotlin.math.abs(it - parsed) < 0.015 }) score += 40
+                        candidates.add(TotalCandidate(parsed, score, i))
+                        break
                     }
                 }
             }
+        }
+
+        if (candidates.isNotEmpty()) {
+            val best = candidates.maxWith(compareBy<TotalCandidate> { it.score }.thenBy { it.lineIndex })
+            return best.amount
         }
 
         if (visionText != null) {
@@ -182,7 +436,82 @@ internal object ReceiptAmountAndQrParser {
             if (spatialAmount != null && spatialAmount > 0.0) return spatialAmount
         }
 
-        return 0.0
+        // Safe fallback when Greek/international total labels are heavily garbled by OCR:
+        // scan valid 2-decimal monetary values excluding VAT/percentage/AFM/date/change noise.
+        return extractFallbackAmount(lines, paymentAmounts, tenderAmounts, hasPositiveChangeLine)
+    }
+
+    private fun extractFallbackAmount(
+        lines: List<String>,
+        paymentAmounts: List<Double>,
+        tenderAmounts: List<Double>,
+        hasPositiveChangeLine: Boolean
+    ): Double {
+        if (lines.isEmpty()) return 0.0
+
+        data class FallbackCandidate(
+            val amount: Double,
+            val score: Int,
+            val lineIndex: Int
+        )
+
+        val fallbackCandidates = mutableListOf<FallbackCandidate>()
+        val totalLines = lines.size.coerceAtLeast(1)
+
+        for (i in lines.indices) {
+            val line = lines[i]
+            val folded = foldAndNormalizeForOcr(line)
+
+            // Skip tax, percentage, AFM/ID/discount, and change lines
+            if (TAX_ONLY_REGEX.containsMatchIn(folded) ||
+                NON_TOTAL_NOISE_REGEX.containsMatchIn(folded) ||
+                CHANGE_ONLY_REGEX.containsMatchIn(folded) ||
+                line.contains('%')
+            ) {
+                continue
+            }
+
+            val isCashTenderLine = CASH_TENDER_REGEX.containsMatchIn(folded)
+            if (isCashTenderLine && hasPositiveChangeLine) {
+                // Cash tendered exceeds actual total when change > 0
+                continue
+            }
+
+            val isSubtotalLine = SUBTOTAL_OR_NET_REGEX.containsMatchIn(folded)
+            val matches = PRICE_REGEX.findAll(line).toList()
+            if (matches.isEmpty()) continue
+
+            val lastMatch = matches.last()
+            val parsed = parseGreekPrice(lastMatch.groupValues[1]) ?: continue
+            if (parsed !in 0.01..99_999.99) continue
+
+            var score = 0
+            val hasCurrency = CURRENCY_HINT_REGEX.containsMatchIn(lastMatch.value) ||
+                CURRENCY_HINT_REGEX.containsMatchIn(line)
+            val matchesPayment = paymentAmounts.any { kotlin.math.abs(it - parsed) < 0.015 }
+            val matchesTender = !isCashTenderLine && tenderAmounts.any { kotlin.math.abs(it - parsed) < 0.015 }
+            val hasStrongTotalCue = hasCurrency || matchesPayment || matchesTender || isCashTenderLine
+            if (!hasStrongTotalCue) continue
+
+            if (hasCurrency) score += 35
+            if (i >= totalLines / 2) score += 20
+            if (i >= (totalLines * 7) / 10) score += 15
+            if (matchesPayment) score += 50
+            if (matchesTender) score += 30
+            if (isSubtotalLine) score -= 15
+            if (isCashTenderLine) score -= 5
+
+            fallbackCandidates.add(FallbackCandidate(parsed, score, i))
+        }
+
+        if (fallbackCandidates.isEmpty()) return 0.0
+
+        val best = fallbackCandidates.maxWith(
+            compareBy<FallbackCandidate> { it.score }
+                .thenBy { it.amount }
+                .thenBy { it.lineIndex }
+        )
+        return best.amount
     }
 
     private fun findPriceToTheRightSpatially(visionText: Text): Double? {
@@ -191,10 +520,9 @@ internal object ReceiptAmountAndQrParser {
 
         for (block in visionText.textBlocks) {
             for (line in block.lines) {
-                val upperLine = line.text.uppercase(Locale.ROOT)
-                if (upperLine.contains("ΜΕΤΡΗΤ") || upperLine.contains("METRHT") ||
-                    upperLine.contains("ΡΕΣΤ") || upperLine.contains("REST") ||
-                    upperLine.contains("CHANGE")
+                val foldedLine = foldAndNormalizeForOcr(line.text)
+                if (CHANGE_OR_TENDER_REGEX.containsMatchIn(foldedLine) ||
+                    SUBTOTAL_OR_NET_REGEX.containsMatchIn(foldedLine)
                 ) {
                     continue
                 }
@@ -202,8 +530,8 @@ internal object ReceiptAmountAndQrParser {
                 for (element in line.elements) {
                     val box = element.boundingBox ?: continue
                     for (match in PRICE_REGEX.findAll(element.text)) {
-                        val amt = parseGreekPrice(match.value)
-                        if (amt != null && amt > 0.0) {
+                        val amt = parseGreekPrice(match.groupValues[1])
+                        if (amt != null && amt in 0.01..999_999.99) {
                             allPrices.add(PriceCandidate(amt, box))
                         }
                     }
@@ -212,8 +540,8 @@ internal object ReceiptAmountAndQrParser {
                 val lineBox = line.boundingBox
                 if (lineBox != null) {
                     for (match in PRICE_REGEX.findAll(line.text)) {
-                        val amt = parseGreekPrice(match.value)
-                        if (amt != null && amt > 0.0) {
+                        val amt = parseGreekPrice(match.groupValues[1])
+                        if (amt != null && amt in 0.01..999_999.99) {
                             allPrices.add(PriceCandidate(amt, lineBox))
                         }
                     }
@@ -223,43 +551,57 @@ internal object ReceiptAmountAndQrParser {
 
         if (allPrices.isEmpty()) return null
 
+        var bestAmount: Double? = null
+        var bestScore = Int.MIN_VALUE
+
         for (block in visionText.textBlocks.reversed()) {
             for (line in block.lines.reversed()) {
-                val matchEnd = findSynoloMatchEnd(line.text) ?: continue
+                val (matchEnd, tierScore) = findTotalLabelMatch(line.text) ?: continue
                 val lineBox = line.boundingBox ?: continue
                 val lineCenterY = lineBox.centerY()
 
-                val textToRight = line.text.substring(matchEnd).trim()
+                val textToRight = if (matchEnd < line.text.length) line.text.substring(matchEnd).trim() else ""
                 if (textToRight.isNotBlank()) {
                     val inlineMatches = PRICE_REGEX.findAll(textToRight).toList()
                     if (inlineMatches.isNotEmpty()) {
-                        val parsed = parseGreekPrice(inlineMatches.last().value)
-                        if (parsed != null && parsed > 0.0) return parsed
+                        val parsed = parseGreekPrice(inlineMatches.last().groupValues[1])
+                        if (parsed != null && parsed in 0.01..999_999.99) {
+                            val score = tierScore + 30
+                            if (score > bestScore) {
+                                bestScore = score
+                                bestAmount = parsed
+                            }
+                            continue
+                        }
                     }
                 }
 
-                val lineToleranceY = (lineBox.height() * 8.0).toInt().coerceIn(350, 600)
+                val lineToleranceY = (lineBox.height() * 6.0).toInt().coerceIn(80, 500)
                 val matchingPrices = allPrices.filter { cand ->
                     cand.rect.centerX() > lineBox.left &&
-                        Math.abs(cand.rect.centerY() - lineCenterY) <= lineToleranceY
+                        kotlin.math.abs(cand.rect.centerY() - lineCenterY) <= lineToleranceY
                 }
 
                 if (matchingPrices.isNotEmpty()) {
-                    val best = matchingPrices.minByOrNull { Math.abs(it.rect.centerY() - lineCenterY) }
-                    if (best != null && best.amount > 0.0) return best.amount
+                    val closest = matchingPrices.minByOrNull { kotlin.math.abs(it.rect.centerY() - lineCenterY) }
+                    if (closest != null && closest.amount > 0.0) {
+                        val yPenalty = (kotlin.math.abs(closest.rect.centerY() - lineCenterY) / 25).coerceAtMost(20)
+                        val score = tierScore + 20 - yPenalty
+                        if (score > bestScore) {
+                            bestScore = score
+                            bestAmount = closest.amount
+                        }
+                    }
                 }
             }
         }
-        return null
+        return bestAmount
     }
 
     fun parseGreekPrice(raw: String): Double? {
         val cleaned = raw
-            .replace("€", "")
-            .replace("EUR", "", ignoreCase = true)
-            .replace("ΕΥΡΩ", "", ignoreCase = true)
-            .replace(":", "")
-            .replace(" ", "")
+            .replace(Regex("""(?i)(?:EUR|USD|GBP|PLN|Z[ŁL]|RON|LEI|CHF|ΕΥΡΩ|KR|FT|KČ)"""), "")
+            .replace(Regex("""[€$£¥₹₺:\s\u00A0]"""), "")
             .trim()
 
         if (cleaned.isBlank()) return null
@@ -273,7 +615,14 @@ internal object ReceiptAmountAndQrParser {
         }
 
         if (cleaned.contains(",")) {
-            return cleaned.replace(",", ".").toDoubleOrNull()
+            val parts = cleaned.split(",")
+            return if (parts.size == 2 && parts[1].length == 2) {
+                cleaned.replace(",", ".").toDoubleOrNull()
+            } else if (parts.size >= 2 && parts.drop(1).all { it.length == 3 }) {
+                cleaned.replace(",", "").toDoubleOrNull()
+            } else {
+                cleaned.replace(",", ".").toDoubleOrNull()
+            }
         }
 
         return cleaned.toDoubleOrNull()
@@ -285,29 +634,85 @@ internal object ReceiptAmountAndQrParser {
         return match?.groupValues?.get(1) ?: ""
     }
 
-    fun extractDate(text: String): Long? {
-        val datePatterns = listOf(
-            Pattern.compile("([0-3]?[0-9])[/.\\-]([0-1]?[0-9])[/.\\-](20[2-3][0-9])"),
-            Pattern.compile("([0-3]?[0-9])[/.\\-]([0-1]?[0-9])[/.\\-]([2-3][0-9])")
+    fun extractDate(text: String, nowMillis: Long = System.currentTimeMillis()): Long? {
+        val nowCal = Calendar.getInstance().apply { timeInMillis = nowMillis }
+        val maxAllowedYear = nowCal.get(Calendar.YEAR) + 1
+        val maxAllowedMillis = Calendar.getInstance().apply {
+            set(Calendar.YEAR, maxAllowedYear)
+            set(Calendar.MONTH, Calendar.DECEMBER)
+            set(Calendar.DAY_OF_MONTH, 31)
+            set(Calendar.HOUR_OF_DAY, 23)
+            set(Calendar.MINUTE, 59)
+            set(Calendar.SECOND, 59)
+            set(Calendar.MILLISECOND, 999)
+        }.timeInMillis
+
+        fun validateAndBuild(year: Int, month: Int, day: Int): Long? {
+            if (year !in 2018..maxAllowedYear || month !in 1..12 || day !in 1..31) return null
+            val cal = Calendar.getInstance().apply {
+                set(Calendar.YEAR, year)
+                set(Calendar.MONTH, month - 1)
+                set(Calendar.DAY_OF_MONTH, 1)
+                val maxDay = getActualMaximum(Calendar.DAY_OF_MONTH)
+                if (day > maxDay) return null
+                set(Calendar.DAY_OF_MONTH, day)
+                set(Calendar.HOUR_OF_DAY, 12)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val millis = cal.timeInMillis
+            return if (millis <= maxAllowedMillis) millis else null
+        }
+
+        // 1. ISO format: YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD
+        val isoMatcher = Pattern.compile("""(?<!\d)(20[1-3][0-9])[/.\-](0?[1-9]|1[0-2])[/.\-]([0-3]?[0-9])(?!\d)""").matcher(text)
+        while (isoMatcher.find()) {
+            val year = isoMatcher.group(1)?.toIntOrNull() ?: continue
+            val month = isoMatcher.group(2)?.toIntOrNull() ?: continue
+            val day = isoMatcher.group(3)?.toIntOrNull() ?: continue
+            validateAndBuild(year, month, day)?.let { return it }
+        }
+
+        // 2. DD/MM/YYYY, DD.MM.YYYY, DD-MM-YYYY (and MM/DD/YYYY when unambiguous or US receipt cues present)
+        val isLikelyUsReceipt = text.contains("$") ||
+            Regex("""(?i)\b(?:USD|SALES\s+TAX|WALMART|TARGET|TRADER\s+JOE|WHOLE\s+FOODS|WALGREENS|CVS)\b""").containsMatchIn(text)
+
+        val dmyPatterns = listOf(
+            Pattern.compile("""(?<!\d)([0-3]?[0-9])[/.\-]([0-3]?[0-9])[/.\-](20[1-3][0-9])(?!\d)"""),
+            Pattern.compile("""(?<!\d)([0-3]?[0-9])[/.\-]([0-3]?[0-9])[/.\-]([1-3][0-9])(?!\d)""")
         )
 
-        for (pattern in datePatterns) {
+        for (pattern in dmyPatterns) {
             val matcher = pattern.matcher(text)
-            if (matcher.find()) {
-                val day = matcher.group(1)?.toIntOrNull() ?: continue
-                val month = matcher.group(2)?.toIntOrNull() ?: continue
+            while (matcher.find()) {
+                val first = matcher.group(1)?.toIntOrNull() ?: continue
+                val second = matcher.group(2)?.toIntOrNull() ?: continue
                 var year = matcher.group(3)?.toIntOrNull() ?: continue
                 if (year < 100) year += 2000
 
-                if (day in 1..31 && month in 1..12 && year in 2020..2030) {
-                    val cal = Calendar.getInstance()
-                    cal.set(Calendar.YEAR, year)
-                    cal.set(Calendar.MONTH, month - 1)
-                    cal.set(Calendar.DAY_OF_MONTH, day)
-                    return cal.timeInMillis
+                val ts = when {
+                    // Unambiguous MM/DD/YYYY (second > 12)
+                    first in 1..12 && second in 13..31 -> validateAndBuild(year, first, second)
+                    // Unambiguous DD/MM/YYYY (first > 12)
+                    first in 13..31 && second in 1..12 -> validateAndBuild(year, second, first)
+                    // Both <= 12: use US MM/DD if US receipt cues present, else standard international DD/MM
+                    first in 1..12 && second in 1..12 -> {
+                        if (isLikelyUsReceipt) validateAndBuild(year, first, second)
+                        else validateAndBuild(year, second, first)
+                    }
+                    else -> null
                 }
+                if (ts != null) return ts
             }
         }
+
+        // 3. Textual month fallback (e.g. "29 Nov 2025", "Nov 29, 2025")
+        val textDate = VoiceDateExtractor.extract(text, nowMillis)
+        if (textDate.hasExplicitDate && textDate.timestamp <= maxAllowedMillis) {
+            return textDate.timestamp
+        }
+
         return null
     }
 
@@ -368,7 +773,15 @@ internal object ReceiptAmountAndQrParser {
                 val barcodes = scanner.process(InputImage.fromBitmap(bmp, 0)).await()
                 val candidates = barcodes.mapNotNull { it.rawValue?.trim() }.filter { it.isNotBlank() }
                 candidates.firstOrNull { isLikelyAadeQrValue(it) } ?: candidates.firstOrNull()
-            } catch (_: Exception) {
+            } catch (e: MlKitException) {
+                if (BuildConfig.DEBUG) {
+                    Log.d("ReceiptQrScan", "stage=qr mlkitErrorCode=${e.errorCode} ex=${e.javaClass.simpleName}")
+                }
+                null
+            } catch (e: Exception) {
+                if (BuildConfig.DEBUG) {
+                    Log.d("ReceiptQrScan", "stage=qr ex=${e.javaClass.simpleName}")
+                }
                 null
             }
         }
@@ -668,9 +1081,14 @@ internal object ReceiptAmountAndQrParser {
         )
         val lines = cleanedText.lines().map { it.replace(Regex("\\s+"), " ").trim() }.filter { it.isNotBlank() }
 
-        fun findValueAfterLabel(labelRegex: Regex, validator: (String) -> Boolean): String? {
+        fun findValueAfterLabel(
+            labelRegex: Regex,
+            skipLine: (String) -> Boolean = { false },
+            validator: (String) -> Boolean
+        ): String? {
             for (i in lines.indices) {
                 val line = lines[i]
+                if (skipLine(line)) continue
                 val m = labelRegex.find(line) ?: continue
                 val remainder = line.substring(m.range.last + 1).trim().trimStart(':', '-', '–', '•').trim()
                 if (remainder.isNotBlank() && validator(remainder)) {
@@ -678,7 +1096,7 @@ internal object ReceiptAmountAndQrParser {
                 }
                 if (i + 1 < lines.size) {
                     val nextLine = lines[i + 1].trim()
-                    if (nextLine.isNotBlank() && validator(nextLine)) {
+                    if (nextLine.isNotBlank() && !skipLine(nextLine) && validator(nextLine)) {
                         return nextLine
                     }
                 }
@@ -686,22 +1104,41 @@ internal object ReceiptAmountAndQrParser {
             return null
         }
 
-        // 1. Seller / Issuer Name
-        val sellerLabelRegex = Regex(
-            "(?:Επωνυμ[ίι]α(?:\\s+Εκδ[όο]τη|\\s+Επιχε[ίι]ρησης)?|Διακριτικ[όο]ς\\s+Τ[ίι]τλος|Εκδ[όο]της|Πωλητ[ήη]ς|Επιχε[ίι]ρηση|Issuer\\s*Name|Seller\\s*Name|Company\\s*Name)",
+        // 1. Seller / Issuer Name (strictly prioritize Issuer/Seller and exclude Recipient/Customer)
+        val explicitIssuerLabelRegex = Regex(
+            "(?:Επωνυμ[ίι]α\\s+(?:Εκδ[όο]τη|Επιχε[ίι]ρησης)|Διακριτικ[όο]ς\\s+Τ[ίι]τλος|Εκδ[όο]της|Πωλητ[ήη]ς|Issuer\\s*Name|Seller\\s*Name)",
+            RegexOption.IGNORE_CASE
+        )
+        val genericSellerLabelRegex = Regex(
+            "(?:Επωνυμ[ίι]α|Επιχε[ίι]ρηση|Company\\s*Name)",
+            RegexOption.IGNORE_CASE
+        )
+        val customerOrRecipientLineRegex = Regex(
+            "(?:Λ[ήη]πτ[ηή]|Πελ[άα]τ|Αγοραστ|Recipient|Customer|Buyer|Client|Counterpart|Αντισυμβαλλ)",
             RegexOption.IGNORE_CASE
         )
         val badSellerValues = setOf("ΑΦΜ", "Α.Φ.Μ.", "ΗΜΕΡΟΜΗΝΙΑ", "ΣΥΝΟΛΟ", "ΠΟΣΟ", "ΑΞΙΑ", "ΝΑΙ", "ΟΧΙ", "ΕΓΚΥΡΗ", "VALID")
-        findValueAfterLabel(sellerLabelRegex) { candidate ->
-            val upper = removeGreekAccents(candidate).uppercase(Locale.ROOT)
+        val sellerValidator: (String) -> Boolean = { candidate ->
+            val upper = foldForOcr(candidate)
             candidate.length in 2..80 &&
                 candidate.any { it.isLetter() } &&
                 !badSellerValues.contains(upper) &&
+                !customerOrRecipientLineRegex.containsMatchIn(candidate) &&
                 !upper.startsWith("ΑΦΜ") &&
                 !upper.startsWith("Α.Φ.Μ") &&
                 !candidate.matches(Regex("^[0-9.,€\\s]+$"))
-        }?.let { seller ->
-            merchantName = seller.take(60)
+        }
+        val resolvedSeller = findValueAfterLabel(
+            labelRegex = explicitIssuerLabelRegex,
+            skipLine = { customerOrRecipientLineRegex.containsMatchIn(it) },
+            validator = sellerValidator
+        ) ?: findValueAfterLabel(
+            labelRegex = genericSellerLabelRegex,
+            skipLine = { customerOrRecipientLineRegex.containsMatchIn(it) },
+            validator = sellerValidator
+        )
+        resolvedSeller?.let { seller ->
+            merchantName = seller.trim('"', '\'', '«', '»', '“', '”', '„', '*', ' ').trim().take(60)
         }
 
         // Also support JSON-like payloads returned by e-invoicing endpoints
@@ -709,7 +1146,7 @@ internal object ReceiptAmountAndQrParser {
             val jsonSeller = Regex(
                 "\"(?:issuerName|sellerName|companyName|tradeName|eponymia)\"\\s*:\\s*\"([^\"]{2,80})\"",
                 RegexOption.IGNORE_CASE
-            ).find(rawBody)?.groupValues?.get(1)?.trim()
+            ).find(rawBody)?.groupValues?.get(1)?.trim('"', '\'', '«', '»', '“', '”', '„', '*', ' ')?.trim()
             if (!jsonSeller.isNullOrBlank() && jsonSeller.any { it.isLetter() }) {
                 merchantName = jsonSeller.take(60)
             }

@@ -345,15 +345,20 @@ internal fun AnalyticsCategoryBentoHub(
                 }
             )
 
-            val incomeSubtitle = if (summary.periodIncomesCount > 0) {
-                Localization.trFormat(
+            val incomeSubtitle = when {
+                summary.periodIncomesCount == 1 -> Localization.trFormat(
                     lang,
-                    if (summary.periodIncomesCount == 1) "%1\$d entry" else "%1\$d entries",
-                    if (summary.periodIncomesCount == 1) "%1\$d καταχώρηση" else "%1\$d καταχωρήσεις",
+                    "%1\$d entry",
+                    "%1\$d καταχώρηση",
                     summary.periodIncomesCount
                 )
-            } else {
-                Localization.tr(lang, "No income yet", "Χωρίς έσοδα")
+                summary.periodIncomesCount > 1 -> Localization.trFormat(
+                    lang,
+                    "%1\$d entries",
+                    "%1\$d καταχωρήσεις",
+                    summary.periodIncomesCount
+                )
+                else -> Localization.tr(lang, "No income yet", "Χωρίς έσοδα")
             }
 
             AnalyticsBentoTile(
@@ -415,12 +420,21 @@ internal fun AnalyticsCategoryBentoHub(
                 summary.membersCount >= 2 -> Localization.tr(lang, "All settled", "Ισοφαρισμένα")
                 else -> Localization.tr(lang, "Spending split", "Κατανομή μελών")
             }
-            val membersMetricLabel = Localization.trFormat(
-                lang,
-                if (summary.membersCount == 1) "%1\$d member" else "%1\$d members",
-                if (summary.membersCount == 1) "%1\$d μέλος" else "%1\$d μέλη",
-                summary.membersCount
-            )
+            val membersMetricLabel = if (summary.membersCount == 1) {
+                Localization.trFormat(
+                    lang,
+                    "%1\$d member",
+                    "%1\$d μέλος",
+                    summary.membersCount
+                )
+            } else {
+                Localization.trFormat(
+                    lang,
+                    "%1\$d members",
+                    "%1\$d μέλη",
+                    summary.membersCount
+                )
+            }
 
             AnalyticsBentoTile(
                 title = Localization.tr(lang, "Members", "Μέλη & Εξόφληση"),

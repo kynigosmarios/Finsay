@@ -1,15 +1,16 @@
 package com.example.ui.components
 
 import android.content.ContentResolver
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import com.example.data.entity.ExpenseCategory
+import com.example.util.BatchReceiptProcessor
 import com.example.util.Localization
 import com.example.util.ReceiptParser
-import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -29,10 +30,25 @@ internal data class ReceiptScanUiOutcome(
 
 internal object ManualExpenseReceiptScanHelper {
 
+    fun decodeBitmap(context: Context, uri: Uri): Bitmap? {
+        return BatchReceiptProcessor.decodeDownscaledBitmap(context, uri)
+    }
+
     fun decodeBitmap(contentResolver: ContentResolver, uri: Uri): Bitmap {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val src = ImageDecoder.createSource(contentResolver, uri)
-            ImageDecoder.decodeBitmap(src) { decoder, _, _ -> decoder.isMutableRequired = true }
+            ImageDecoder.decodeBitmap(src) { decoder, info, _ ->
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                decoder.isMutableRequired = true
+                val longest = maxOf(info.size.width, info.size.height)
+                if (longest > 2000 && info.size.width > 0 && info.size.height > 0) {
+                    val scale = 2000f / longest.toFloat()
+                    decoder.setTargetSize(
+                        (info.size.width * scale).toInt().coerceAtLeast(1),
+                        (info.size.height * scale).toInt().coerceAtLeast(1)
+                    )
+                }
+            }
         } else {
             @Suppress("DEPRECATION")
             MediaStore.Images.Media.getBitmap(contentResolver, uri)
@@ -43,7 +59,8 @@ internal object ManualExpenseReceiptScanHelper {
         bitmap: Bitmap,
         categories: List<ExpenseCategory>,
         lang: Localization.Language,
-        onSuggestCategory: ((merchantOrText: String, merchantAfm: String) -> ExpenseCategory?)?
+        onSuggestCategory: ((merchantOrText: String, merchantAfm: String) -> ExpenseCategory?)?,
+        context: Context? = null
     ): ReceiptScanUiOutcome {
         val inputImage = InputImage.fromBitmap(bitmap, 0)
         val aadeQr = com.example.util.ReceiptAmountAndQrParser.extractBestQrCode(bitmap)
@@ -54,9 +71,15 @@ internal object ManualExpenseReceiptScanHelper {
         }
 
         val textRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        val visionText = withContext(Dispatchers.IO) { textRecognizer.process(inputImage).await() }
+        val visionText = try {
+            withContext(Dispatchers.IO) { textRecognizer.process(inputImage).await() }
+        } finally {
+            try {
+                textRecognizer.close()
+            } catch (_: Throwable) {}
+        }
 
-        val result = ReceiptParser.parseReceipt(
+        val baseResult = ReceiptParser.parseReceipt(
             visionText = visionText,
             rawText = visionText.text,
             aadeQr = aadeQr,
@@ -66,6 +89,31 @@ internal object ManualExpenseReceiptScanHelper {
             },
             preResolvedQrData = resolvedQrData
         )
+
+        val result = if (
+            context != null &&
+            ReceiptParser.shouldRunGreekHeaderOcrFallback(
+                parsed = baseResult,
+                rawOcrText = visionText.text,
+                qrText = aadeQr
+            )
+        ) {
+            val greekHeader = com.example.util.GreekHeaderOcrHelper.recognizeGreekHeader(context, bitmap)
+            if (!greekHeader.isNullOrBlank()) {
+                ReceiptParser.enrichWithGreekHeaderText(
+                    base = baseResult,
+                    greekHeaderText = greekHeader,
+                    availableCategories = categories,
+                    learnedCategorySuggester = { merchantTitle, merchantAfm ->
+                        onSuggestCategory?.invoke(merchantTitle, merchantAfm)?.name
+                    }
+                )
+            } else {
+                baseResult
+            }
+        } else {
+            baseResult
+        }
 
         val matchedCategory = categories.find { it.name.equals(result.suggestedCategoryName, ignoreCase = true) }
         val amountFormatted = if (result.amount > 0.0) String.format(Locale.US, "%.2f", result.amount) else ""

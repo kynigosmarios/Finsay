@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 class BillingManager(
     private val context: Context,
     private val onPurchasePending: () -> Unit = {},
+    private val onItemAlreadyOwned: () -> Unit = {},
     private val onActivePurchasesUpdated: (purchases: List<PlayPurchaseEntitlement>, isFreshPurchase: Boolean) -> Unit
 ) : PurchasesUpdatedListener {
 
@@ -243,6 +244,7 @@ class BillingManager(
                 if (result.responseCode == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
                     Log.d(TAG, "Item $productId already owned on Play; silently refreshing active purchases.")
                     queryActivePurchases()
+                    onItemAlreadyOwned()
                     true
                 } else {
                     result.responseCode == BillingClient.BillingResponseCode.OK
@@ -274,6 +276,7 @@ class BillingManager(
                 if (result.responseCode == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
                     Log.d(TAG, "Subscription $productId already owned on Play; silently refreshing active purchases.")
                     queryActivePurchases()
+                    onItemAlreadyOwned()
                     true
                 } else {
                     result.responseCode == BillingClient.BillingResponseCode.OK
@@ -484,6 +487,7 @@ class BillingManager(
                 BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> {
                     Log.d(TAG, "Google Play reported ITEM_ALREADY_OWNED; silently re-querying active purchases.")
                     queryActivePurchases()
+                    onItemAlreadyOwned()
                 }
                 BillingClient.BillingResponseCode.USER_CANCELED -> {
                     Log.d(TAG, "User canceled Google Play purchase flow.")

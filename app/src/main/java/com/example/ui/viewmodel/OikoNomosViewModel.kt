@@ -37,11 +37,13 @@ import com.example.util.CurrencyFormatter
 import com.example.util.DefaultPayerHelper
 import com.example.util.GreekVoiceParser
 import com.example.util.HomeDrillDownRequest
+import com.example.util.HouseholdSplitConfig
 import com.example.util.NetworkConnectivityMonitor
 import com.example.util.ParsedVoiceExpense
 import com.example.util.PendingBankTransaction
 import com.example.util.RecurringExpenseAutoProcessor
 import com.example.util.RecurringScheduleHelper
+import com.example.util.SessionIsolationGuard
 import com.example.util.StartupSafety
 import com.example.util.TelemetryHelper
 import com.google.firebase.Firebase
@@ -52,6 +54,7 @@ import com.google.firebase.auth.auth
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +66,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -123,12 +128,93 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     private val transactionDelegate = OikoNomosTransactionDelegate(this)
     private val recurringGoalsDelegate = OikoNomosRecurringGoalsDelegate(this)
     private val structureDelegate = OikoNomosStructureDelegate(this)
+    private val backupDelegate = OikoNomosBackupDelegate(this, structureDelegate)
 
     // Auth & Profile States
-    internal val _isAuthInitialized = MutableStateFlow(auth.currentUser != null)
+    internal val _isAuthInitialized = MutableStateFlow(true)
     val isAuthInitialized = _isAuthInitialized.asStateFlow()
 
+    internal val _isGuestModeActive = MutableStateFlow(
+        auth.currentUser == null && prefs.getBoolean(PREF_GUEST_MODE_ACTIVE, false)
+    )
+    val isGuestModeActive: StateFlow<Boolean> = _isGuestModeActive.asStateFlow()
+
+    internal val _showAuthScreen = MutableStateFlow(
+        auth.currentUser == null && !prefs.getBoolean(PREF_GUEST_MODE_ACTIVE, false)
+    )
+    val showAuthScreen: StateFlow<Boolean> = _showAuthScreen.asStateFlow()
+
     internal var suppressAuthStateListener = false
+    internal val sessionEpoch = AtomicLong(1L)
+    internal val storageMutex = Mutex()
+
+    internal fun bumpSessionEpoch(): Long = sessionEpoch.incrementAndGet()
+
+    internal fun getRoomOwnerUid(): String {
+        val explicit = prefs.getString(SessionIsolationGuard.PREF_ROOM_OWNER_UID, null)
+        if (explicit != null) return explicit
+        return prefs.getString("cached_active_uid", "").orEmpty()
+    }
+
+    internal fun setRoomOwnerUidSync(ownerUid: String) {
+        prefs.edit().putString(SessionIsolationGuard.PREF_ROOM_OWNER_UID, ownerUid).commit()
+    }
+
+    internal fun isCloudSessionValid(
+        expectedEpoch: Long,
+        expectedUid: String,
+        expectedHouseholdId: String? = null
+    ): Boolean {
+        val activeUid = auth.currentUser?.uid ?: _currentUser.value?.uid
+        return SessionIsolationGuard.isCloudWritePermitted(
+            capturedEpoch = expectedEpoch,
+            currentEpoch = sessionEpoch.get(),
+            expectedUid = expectedUid,
+            activeFirebaseUid = activeUid,
+            roomOwnerUid = getRoomOwnerUid(),
+            isGuestModeActive = _isGuestModeActive.value,
+            expectedHouseholdId = expectedHouseholdId,
+            activeHouseholdId = _currentHousehold.value?.id
+        )
+    }
+
+    internal fun isGuestSessionValid(expectedEpoch: Long): Boolean {
+        val activeUid = auth.currentUser?.uid ?: _currentUser.value?.uid
+        return SessionIsolationGuard.isGuestWritePermitted(
+            capturedEpoch = expectedEpoch,
+            currentEpoch = sessionEpoch.get(),
+            activeFirebaseUid = activeUid,
+            isGuestModeActive = _isGuestModeActive.value
+        )
+    }
+
+    internal fun resetTransientFiltersAndEditors() {
+        _selectedMemberFilter.value = null
+        _selectedCategoryFilter.value = null
+        _searchQuery.value = ""
+        _homeSelectedMonthKey.value = null
+        _homeSelectedTypeFilter.value = "EXPENSE"
+        _activeSpecialFilter.value = null
+        _advancedFilter.value = AdvancedExpenseFilter()
+        _localDefaultPayersOverride.value = emptyMap()
+        _dismissedReminderKeys.value = emptySet()
+        _manualTriggeredReminderIds.value = emptySet()
+        _pendingUndoDeletion.value = null
+        undoCountdownJob?.cancel()
+        _pendingParsedExpense.value = null
+        _pendingMultipleVoiceExpenses.value = emptyList()
+        _editingMultiVoiceIndex.value = null
+        _pendingReceiptQueue.value = emptyList()
+        _receiptBatchProgress.value = null
+        _editingExpense.value = null
+        _editingIncome.value = null
+        _editingMember.value = null
+        _editingCategory.value = null
+        _showManualExpenseDialog.value = false
+        _showManualIncomeDialog.value = false
+        _showMemberDialog.value = false
+        _showCategoryDialog.value = false
+    }
 
     internal val _currentUser = MutableStateFlow<FirebaseUser?>(auth.currentUser)
     val currentUser = _currentUser.asStateFlow()
@@ -142,8 +228,77 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     internal val _isAuthLoading = MutableStateFlow(false)
     val isAuthLoading = _isAuthLoading.asStateFlow()
 
+    fun openAuthScreen() {
+        if (isGuestMode() && getRoomOwnerUid() == LOCAL_GUEST_UID) {
+            syncDelegate.snapshotGuestRoomToVaultAsync()
+        }
+        _showBurgerMenu.value = false
+        _showUserProfileDialog.value = false
+        _showExodologioDetailsDialog.value = false
+        _showExodologioManagerDialog.value = false
+        _showSettingsDialog.value = false
+        _showAuthScreen.value = true
+    }
+
+    fun dismissAuthScreen() {
+        if (_isGuestModeActive.value) {
+            _showAuthScreen.value = false
+        }
+    }
+
+    fun enterLocalGuestMode() {
+        // Hard guard: never mount Guest Mode while a Firebase user is still signed in
+        if (auth.currentUser != null) {
+            try { auth.signOut() } catch (_: Throwable) {}
+        }
+        cancelAllSyncJobs()
+        loadProfileJob?.cancel()
+        activeLoadProfileUid = null
+        resetTransientFiltersAndEditors()
+        prefs.edit()
+            .putBoolean(PREF_GUEST_MODE_ACTIVE, true)
+            .putString("cached_active_uid", LOCAL_GUEST_UID)
+            .commit()
+        _currentUser.value = null
+        _userProfile.value = null
+        _isUserVerifiedState.value = false
+        _isGuestModeActive.value = true
+        _showAuthScreen.value = false
+        val guestAcceptedLegal = prefs.getString("legal_accepted_version_$LOCAL_GUEST_UID", "") ==
+            com.example.ui.components.LegalConstants.CURRENT_LEGAL_VERSION
+        _hasAcceptedCurrentLegal.value = guestAcceptedLegal
+        _isLegalStatusResolved.value = true
+        recomputeProEntitlement()
+        syncDelegate.initializeLocalGuestMode(forceReload = true)
+    }
+
+    fun returnFromGuestToAuthScreen() {
+        if (isGuestMode() && getRoomOwnerUid() == LOCAL_GUEST_UID) {
+            syncDelegate.snapshotGuestRoomToVaultAsync()
+        }
+        prefs.edit().putBoolean(PREF_GUEST_MODE_ACTIVE, false).apply()
+        _isGuestModeActive.value = false
+        _showAuthScreen.value = true
+    }
+
+    fun isGuestMode(): Boolean = (_currentUser.value ?: auth.currentUser) == null
+
+    internal fun isCloudSyncActive(householdId: String = _currentHousehold.value?.id.orEmpty()): Boolean {
+        val user = _currentUser.value ?: auth.currentUser ?: return false
+        return !_isGuestModeActive.value &&
+            isUserVerified(user) &&
+            householdId.isNotBlank() &&
+            householdId != LOCAL_GUEST_HOUSEHOLD_ID
+    }
+
     internal val _isProUser = MutableStateFlow(false)
     val isProUser: StateFlow<Boolean> = _isProUser.asStateFlow()
+
+    internal val _isPersonalProUser = MutableStateFlow(false)
+    val isPersonalProUser: StateFlow<Boolean> = _isPersonalProUser.asStateFlow()
+
+    internal val _isSharedHouseholdProActive = MutableStateFlow(false)
+    val isSharedHouseholdProActive: StateFlow<Boolean> = _isSharedHouseholdProActive.asStateFlow()
 
     internal var activePlayPurchases: List<com.example.billing.BillingManager.PlayPurchaseEntitlement> = emptyList()
 
@@ -199,11 +354,13 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
 
     internal val _activeSyncOperations = MutableStateFlow(0)
     val syncStatusState: StateFlow<SyncStatusState> = combine(
+        _currentUser,
         networkMonitor.isOnline,
         _isSyncing,
         _activeSyncOperations
-    ) { online, manualSync, activeCount ->
+    ) { user, online, manualSync, activeCount ->
         when {
+            user == null -> SyncStatusState.SYNCED
             !online -> SyncStatusState.OFFLINE
             manualSync || activeCount > 0 -> SyncStatusState.SYNCING
             else -> SyncStatusState.SYNCED
@@ -339,7 +496,7 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
         _allMembers,
         _localDefaultPayersOverride
     ) { user, household, members, overrides ->
-        val uid = user?.uid.orEmpty()
+        val uid = user?.uid ?: LOCAL_GUEST_UID
         val hid = household?.id.orEmpty()
         val localCsv = if (hid.isNotBlank() && uid.isNotBlank()) {
             overrides["$hid|$uid"] ?: getLocalDefaultPayersCsv(hid, uid)
@@ -383,9 +540,10 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     val notificationConsentCompleted = _notificationConsentCompleted.asStateFlow()
 
     internal val _hasAcceptedCurrentLegal = MutableStateFlow(
-        auth.currentUser?.uid?.let { uid ->
-            prefs.getString("legal_accepted_version_$uid", "") == com.example.ui.components.LegalConstants.CURRENT_LEGAL_VERSION
-        } ?: false
+        run {
+            val keyUid = auth.currentUser?.uid ?: LOCAL_GUEST_UID
+            prefs.getString("legal_accepted_version_$keyUid", "") == com.example.ui.components.LegalConstants.CURRENT_LEGAL_VERSION
+        }
     )
     val hasAcceptedCurrentLegal: StateFlow<Boolean> = _hasAcceptedCurrentLegal.asStateFlow()
 
@@ -447,6 +605,31 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     internal val _pendingParsedExpense = MutableStateFlow<ParsedVoiceExpense?>(null)
     val pendingParsedExpense = _pendingParsedExpense.asStateFlow()
 
+    internal val _pendingMultipleVoiceExpenses = MutableStateFlow<List<ParsedVoiceExpense>>(emptyList())
+    val pendingMultipleVoiceExpenses: StateFlow<List<ParsedVoiceExpense>> = _pendingMultipleVoiceExpenses.asStateFlow()
+
+    internal val _editingMultiVoiceIndex = MutableStateFlow<Int?>(null)
+
+    data class PendingReceiptQueueItem(
+        val itemKey: String = java.util.UUID.randomUUID().toString(),
+        val prefilledExpense: Expense,
+        val merchantAfm: String = "",
+        val isUnreadableAmount: Boolean = false,
+        val debugDiagnosticCode: String = ""
+    )
+
+    data class ReceiptBatchProgress(
+        val itemKey: String = "",
+        val currentNumber: Int,
+        val totalCount: Int,
+        val isUnreadableAmount: Boolean = false,
+        val debugDiagnosticCode: String = ""
+    )
+
+    internal val _pendingReceiptQueue = MutableStateFlow<List<PendingReceiptQueueItem>>(emptyList())
+    internal val _receiptBatchProgress = MutableStateFlow<ReceiptBatchProgress?>(null)
+    val receiptBatchProgress: StateFlow<ReceiptBatchProgress?> = _receiptBatchProgress.asStateFlow()
+
     internal val _countdownState = MutableStateFlow(CountdownState())
     val countdownState = _countdownState.asStateFlow()
 
@@ -500,11 +683,7 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     val uiStyle = _uiStyle.asStateFlow()
 
     internal val _appLanguage = MutableStateFlow(
-        if (auth.currentUser != null) {
-            prefs.getString("app_language", "EN") ?: "EN"
-        } else {
-            "EN"
-        }
+        prefs.getString("app_language", "EN") ?: "EN"
     )
     val appLanguage = _appLanguage.asStateFlow()
 
@@ -525,7 +704,11 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
         if (_currencySymbol.value != symbol) {
             _currencySymbol.value = symbol
         }
-        prefs.edit().putString("currency_symbol", symbol).putString("currency_code", code).apply()
+        val editor = prefs.edit().putString("currency_symbol", symbol).putString("currency_code", code)
+        if (household?.id == LOCAL_GUEST_HOUSEHOLD_ID) {
+            editor.putString(SessionIsolationGuard.PREF_GUEST_CURRENCY_CODE, code)
+        }
+        editor.apply()
     }
 
     internal val _launchWithChooser = MutableStateFlow(prefs.getBoolean("launch_with_chooser", false))
@@ -590,6 +773,11 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
 
     internal val _monthlyVoiceUsage = MutableStateFlow(prefs.getInt(getMonthlyVoiceUsageKey(), 0))
     val monthlyVoiceUsage = _monthlyVoiceUsage.asStateFlow()
+
+    internal val _monthlyReceiptScanUsage = MutableStateFlow(
+        prefs.getInt(getMonthlyReceiptScanUsageKey(), 0)
+    )
+    val monthlyReceiptScanUsage = _monthlyReceiptScanUsage.asStateFlow()
 
     val pendingBankTransactions: StateFlow<List<PendingBankTransaction>> = combine(
         BankNotificationHolder.pendingTransactions,
@@ -789,16 +977,35 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
         }
 
         val existingUser = try { auth.currentUser } catch (_: Throwable) { null }
-        val cachedUid = prefs.getString("cached_active_uid", null)
-        val shouldClearLocalRoomOnStart = existingUser == null ||
-            StartupSafety.isActualUserSwitch(cachedUid, existingUser.uid)
+        val roomOwnerUid = getRoomOwnerUid()
+        val shouldClearLocalRoomOnStart = SessionIsolationGuard.shouldWipeRoomOnStartup(
+            firebaseCurrentUid = existingUser?.uid,
+            roomOwnerUid = roomOwnerUid,
+            isGuestModeActive = _isGuestModeActive.value
+        )
 
         val clearJob = viewModelScope.launch(Dispatchers.IO + coroutineExceptionHandler) {
-            if (shouldClearLocalRoomOnStart) {
-                try {
-                    repository.clearAllData()
-                } catch (t: Throwable) {
-                    Log.d("OikoNomosVM", "Room clear on user switch/logged-out start: ${t.message}")
+            storageMutex.withLock {
+                if (shouldClearLocalRoomOnStart) {
+                    try {
+                        // If a crash occurred right after Guest -> Cloud transition and Vault wasn't written yet,
+                        // preserve Guest rows to the isolated Guest Vault BEFORE wiping Room for the cloud user.
+                        if (roomOwnerUid == LOCAL_GUEST_UID && existingUser != null &&
+                            !SessionIsolationGuard.LocalGuestVaultStorage.exists(getApplication<Application>().filesDir)
+                        ) {
+                            syncDelegate.writeCurrentRoomSnapshotToGuestVaultUnlocked()
+                        }
+                        repository.clearAllData()
+                        setRoomOwnerUidSync(existingUser?.uid.orEmpty())
+                    } catch (t: Throwable) {
+                        Log.d("OikoNomosVM", "Room clear on user switch/logged-out start: ${t.message}")
+                    }
+                } else if (existingUser != null && prefs.getString(SessionIsolationGuard.PREF_ROOM_OWNER_UID, null) == null) {
+                    setRoomOwnerUidSync(existingUser.uid)
+                } else if (existingUser == null && _isGuestModeActive.value && roomOwnerUid == LOCAL_GUEST_UID &&
+                    prefs.getString(SessionIsolationGuard.PREF_ROOM_OWNER_UID, null) == null
+                ) {
+                    setRoomOwnerUidSync(LOCAL_GUEST_UID)
                 }
             }
         }
@@ -820,7 +1027,7 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
 
         if (existingUser != null) {
             try {
-                if (cachedUid.isNullOrBlank() || cachedUid != existingUser.uid) {
+                if (roomOwnerUid.isBlank() || roomOwnerUid != existingUser.uid) {
                     prefs.edit().putString("cached_active_uid", existingUser.uid).apply()
                 }
                 if (isUserVerified(existingUser)) {
@@ -861,6 +1068,10 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
                     Log.w("OikoNomosVM", "Startup reload warning: ${t.message}")
                 }
             }
+        } else if (_isGuestModeActive.value) {
+            syncDelegate.initializeLocalGuestMode()
+        } else {
+            _isInitialExpensesLoading.value = false
         }
 
         var lastObservedUid: String? = null
@@ -873,20 +1084,38 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
                 val verified = isUserVerified(user)
                 _isUserVerifiedState.value = verified
                 _notificationConsentCompleted.value = prefs.getBoolean("notification_consent_handled_${currentUid ?: "guest"}", false)
-                val activeUidInPrefs = prefs.getString("cached_active_uid", null)
-                val isUserSwitch = StartupSafety.isActualUserSwitch(activeUidInPrefs, currentUid)
-                if (isUserSwitch) {
+                val activeOwner = getRoomOwnerUid()
+                val isOwnerMismatch = if (user != null) {
+                    activeOwner != user.uid
+                } else {
+                    activeOwner.isNotBlank() && activeOwner != LOCAL_GUEST_UID
+                }
+                if (isOwnerMismatch) {
                     syncDelegate.resetStateForUserSwitch(user, currentUid)
                 }
 
                 if (user != null) {
-                    if (activeUidInPrefs.isNullOrBlank()) {
-                        prefs.edit().putString("cached_active_uid", user.uid).apply()
-                    }
+                    _isGuestModeActive.value = false
+                    _showAuthScreen.value = false
+                    prefs.edit()
+                        .putBoolean(PREF_GUEST_MODE_ACTIVE, false)
+                        .putString("cached_active_uid", user.uid)
+                        .apply()
                     _currentUser.value = user
                     recomputeProEntitlement()
                     val uidChanged = lastObservedUid != currentUid
                     lastObservedUid = currentUid
+                    val guestAcceptedLegal = prefs.getString("legal_accepted_version_$LOCAL_GUEST_UID", "") ==
+                        com.example.ui.components.LegalConstants.CURRENT_LEGAL_VERSION
+                    if (guestAcceptedLegal && prefs.getString("legal_accepted_version_${user.uid}", "") !=
+                        com.example.ui.components.LegalConstants.CURRENT_LEGAL_VERSION
+                    ) {
+                        val guestAcceptedAt = prefs.getLong("legal_accepted_at_$LOCAL_GUEST_UID", System.currentTimeMillis())
+                        prefs.edit()
+                            .putString("legal_accepted_version_${user.uid}", com.example.ui.components.LegalConstants.CURRENT_LEGAL_VERSION)
+                            .putLong("legal_accepted_at_${user.uid}", guestAcceptedAt)
+                            .apply()
+                    }
                     val acceptedLocally = prefs.getString("legal_accepted_version_${user.uid}", "") ==
                         com.example.ui.components.LegalConstants.CURRENT_LEGAL_VERSION ||
                         _userProfile.value?.takeIf { it.uid == user.uid }?.acceptedLegalVersion ==
@@ -894,43 +1123,38 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
                     _hasAcceptedCurrentLegal.value = acceptedLocally
                     if (acceptedLocally) {
                         _isLegalStatusResolved.value = true
-                    } else if (uidChanged || isUserSwitch) {
+                    } else if (uidChanged || isOwnerMismatch) {
                         _isLegalStatusResolved.value = false
                     }
                     if (verified) {
+                        if (_currentHousehold.value?.id == LOCAL_GUEST_HOUSEHOLD_ID) {
+                            _currentHousehold.value = null
+                            _userHouseholds.value = emptyList()
+                        }
                         syncDelegate.seedInitialHouseholdPlaceholderOnAuth(user)
-                        if (uidChanged || isUserSwitch || _userProfile.value == null) {
+                        if (uidChanged || isOwnerMismatch || _userProfile.value == null) {
                             scheduleLoadUserProfileAndHousehold(user)
                         }
                     }
                 } else {
                     _currentUser.value = null
                     _isUserVerifiedState.value = false
-                    _hasAcceptedCurrentLegal.value = false
+                    val guestAcceptedLegal = prefs.getString("legal_accepted_version_$LOCAL_GUEST_UID", "") ==
+                        com.example.ui.components.LegalConstants.CURRENT_LEGAL_VERSION
+                    _hasAcceptedCurrentLegal.value = guestAcceptedLegal
                     _isLegalStatusResolved.value = true
-                    _isProUser.value = false
-                    _appLanguage.value = "EN"
-                    try { auth.setLanguageCode("en") } catch (_: Throwable) {}
                     _userProfile.value = null
-                    _currentHousehold.value = null
-                    _userHouseholds.value = emptyList()
-                    _showOnboardingCarousel.value = false
-                    _showWelcomeCarousel.value = false
-                    syncBankCatcherProEntitlement()
-                    _allExpenses.value = emptyList()
-                    _allIncomes.value = emptyList()
-                    _allMembers.value = emptyList()
-                    _allCategories.value = emptyList()
-                    _allSavingsGoals.value = emptyList()
                     _householdActivities.value = emptyList()
-                    lastHouseholdSavingsGoals = emptyList()
-                    lastUserSavingsGoals = emptyList()
-                    savingsGoalCloudIdByLocalId.clear()
-                    recurringCloudIdByLocalId.clear()
-                    pendingLocalSavingsGoals.clear()
-                    pendingDeletedSavingsGoals.clear()
-                    inFlightCreateGoalKeys.clear()
                     lastObservedUid = null
+                    recomputeProEntitlement()
+                    val guestActive = prefs.getBoolean(PREF_GUEST_MODE_ACTIVE, false)
+                    _isGuestModeActive.value = guestActive
+                    if (guestActive) {
+                        syncDelegate.initializeLocalGuestMode()
+                    } else {
+                        _showAuthScreen.value = true
+                        _isInitialExpensesLoading.value = false
+                    }
                 }
             } catch (t: Throwable) {
                 Log.e("OikoNomosVM", "AuthStateListener error: ${t.message}", t)
@@ -1027,11 +1251,39 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     internal fun syncMonthlyTotalForTimestamp(householdId: String, timestampMs: Long) =
         syncDelegate.syncMonthlyTotalForTimestamp(householdId, timestampMs)
 
+    internal fun initializeLocalGuestMode(forceReload: Boolean = false) =
+        syncDelegate.initializeLocalGuestMode(forceReload)
+
+    fun checkHasLocalGuestData(onResult: (Boolean) -> Unit) {
+        viewModelScope.launch(coroutineExceptionHandler) {
+            val hasData = syncDelegate.hasLocalGuestDataToMigrate()
+            onResult(hasData)
+        }
+    }
+
+    internal suspend fun stageLocalGuestDataForMigration(targetUid: String) =
+        syncDelegate.stageLocalGuestDataForMigration(targetUid)
+
+    internal fun clearPendingGuestMigration() =
+        syncDelegate.clearPendingGuestMigration()
+
+    internal suspend fun snapshotGuestRoomToVaultIfOwned() =
+        syncDelegate.snapshotGuestRoomToVaultIfOwned()
+
+    internal fun snapshotGuestRoomToVaultAsync() =
+        syncDelegate.snapshotGuestRoomToVaultAsync()
+
+    internal fun clearLocalGuestVault() =
+        syncDelegate.clearLocalGuestVault()
+
+    internal suspend fun prepareLocalStateForCloudTransition(newUid: String) =
+        syncDelegate.prepareLocalStateForCloudTransition(newUid)
+
     internal fun resolveDefaultPayerMembers(
         targetUserId: String? = null,
         household: Household? = _currentHousehold.value
     ): List<FamilyMember> {
-        val uid = targetUserId ?: _currentUser.value?.uid.orEmpty()
+        val uid = targetUserId ?: _currentUser.value?.uid ?: LOCAL_GUEST_UID
         val hid = household?.id.orEmpty()
         val localCsv = if (hid.isNotBlank() && uid.isNotBlank()) getLocalDefaultPayersCsv(hid, uid) else null
         return DefaultPayerHelper.resolveEffectiveDefaultPayers(
@@ -1087,6 +1339,7 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     fun assignUserDefaultPayers(householdId: String, targetUid: String, memberIds: List<Long>) =
         householdDelegate.assignUserDefaultPayers(householdId, targetUid, memberIds)
     fun isCurrentUserPro(): Boolean = _isProUser.value
+    fun isPersonalPro(): Boolean = _isPersonalProUser.value
 
     internal fun syncBankCatcherProEntitlement() {
         val isPro = isCurrentUserPro()
@@ -1100,6 +1353,8 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     fun renameHousehold(householdId: String, newName: String) = householdDelegate.renameHousehold(householdId, newName)
     fun renameCurrentHousehold(newName: String) = householdDelegate.renameCurrentHousehold(newName)
     fun updateHouseholdCurrency(householdId: String, currencyCode: String) = householdDelegate.updateHouseholdCurrency(householdId, currencyCode)
+    fun updateHouseholdSplitRules(config: HouseholdSplitConfig) = householdDelegate.updateHouseholdSplitRules(config)
+    fun selectSharedProHousehold(householdId: String?) = householdDelegate.selectSharedProHousehold(householdId)
     fun createNewExodologio(name: String, currencyCode: String = "EUR") = householdDelegate.createNewExodologio(name, currencyCode)
     fun switchExodologio(household: Household) = householdDelegate.switchExodologio(household)
 
@@ -1125,20 +1380,24 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
         pass: String,
         acceptedLegalVersion: String = "",
         acceptedLegalAt: Long = 0L,
+        transferLocalData: Boolean = false,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) = authDelegate.signUpWithEmail(
         firstName, lastName, birthDate, phoneNumber, occupation, city, email, pass,
-        acceptedLegalVersion, acceptedLegalAt, onSuccess, onError
+        acceptedLegalVersion, acceptedLegalAt, transferLocalData, onSuccess, onError
     )
     fun signInWithGoogleToken(
         idToken: String,
         isSignUpMode: Boolean = false,
         acceptedLegalVersion: String = "",
         acceptedLegalAt: Long = 0L,
+        transferLocalData: Boolean = false,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
-    ) = authDelegate.signInWithGoogleToken(idToken, isSignUpMode, acceptedLegalVersion, acceptedLegalAt, onSuccess, onError)
+    ) = authDelegate.signInWithGoogleToken(
+        idToken, isSignUpMode, acceptedLegalVersion, acceptedLegalAt, transferLocalData, onSuccess, onError
+    )
     fun acceptCurrentLegalTerms() = authDelegate.acceptCurrentLegalTerms()
     fun signOutUser() = authDelegate.signOutUser()
     fun factoryResetAndSignOut() = authDelegate.factoryResetAndSignOut()
@@ -1169,11 +1428,36 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
 
     // Transactions, Undo, Settle-Up, Smart Learning, Voice, Receipt, Bank
     fun refreshMonthlyVoiceUsage() { _monthlyVoiceUsage.value = prefs.getInt(getMonthlyVoiceUsageKey(), 0) }
+    fun refreshMonthlyReceiptScanUsage() {
+        _monthlyReceiptScanUsage.value = prefs.getInt(getMonthlyReceiptScanUsageKey(), 0)
+    }
+    fun getMonthlyReceiptScanUsageKey(nowMillis: Long = System.currentTimeMillis()): String =
+        com.example.util.FreePlanLimitsHelper.ocrQuotaPrefsKeyForTimestamp(nowMillis)
+    fun canPerformReceiptScan(): Boolean {
+        val used = prefs.getInt(getMonthlyReceiptScanUsageKey(), 0)
+        _monthlyReceiptScanUsage.value = used
+        return com.example.util.FreePlanLimitsHelper.canPerformReceiptScan(isCurrentUserPro(), used)
+    }
+    fun recordReceiptScanUsed() {
+        if (isCurrentUserPro()) return
+        val key = getMonthlyReceiptScanUsageKey()
+        val updated = prefs.getInt(key, 0) + 1
+        prefs.edit().putInt(key, updated).apply()
+        _monthlyReceiptScanUsage.value = updated
+    }
     fun openVoiceInputDialog() = transactionDelegate.openVoiceInputDialog()
     fun dismissVoiceInputDialog() { _showVoiceInputDialog.value = false }
     fun openReceiptScanDialog() {
-        if (!isCurrentUserPro()) {
+        refreshMonthlyReceiptScanUsage()
+        if (!canPerformReceiptScan()) {
             showPremiumPaywall("ocr_receipt")
+            showSnackbar(
+                com.example.util.Localization.tr(
+                    _appLanguage.value,
+                    "Monthly limit of 10 free receipt scans reached. Upgrade to Pro for unlimited scans!",
+                    "Συμπληρώσατε το μηνιαίο όριο των 10 δωρεάν σαρώσεων αποδείξεων. Αναβαθμίστε σε Pro για απεριόριστες!"
+                )
+            )
             return
         }
         _showReceiptScanDialog.value = true
@@ -1189,6 +1473,14 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     fun dismissBankTransaction(tx: PendingBankTransaction) = transactionDelegate.dismissBankTransaction(tx)
     fun processVoiceInput(spokenText: String) = transactionDelegate.processVoiceInput(spokenText)
     fun cancelPendingExpense() = transactionDelegate.cancelPendingExpense()
+    fun removePendingMultiVoiceExpense(index: Int) = transactionDelegate.removePendingMultiVoiceExpense(index)
+    fun editPendingMultiVoiceExpense(index: Int) = transactionDelegate.editPendingMultiVoiceExpense(index)
+    fun cancelPendingMultipleVoiceExpenses() = transactionDelegate.cancelPendingMultipleVoiceExpenses()
+    fun confirmMultipleVoiceExpenses() = transactionDelegate.confirmMultipleVoiceExpenses()
+    fun startReceiptBatchReview(receipts: List<com.example.util.ParsedReceiptData>) =
+        transactionDelegate.startReceiptBatchReview(receipts)
+    fun skipCurrentBatchReceipt() = transactionDelegate.skipCurrentBatchReceipt()
+    fun cancelRemainingBatchReceipts() = transactionDelegate.cancelRemainingBatchReceipts()
     fun confirmVoiceExpense(title: String, amount: Double, categoryId: Long, categoryName: String, timestamp: Long, splitType: String, memberIds: List<Long>, memberNamesDisplay: String, originalPrompt: String, payerMemberId: Long = 0L, payerMemberName: String = "", payerMemberIdsCsv: String = "", payerAmountsCsv: String = "") =
         transactionDelegate.confirmVoiceExpense(title, amount, categoryId, categoryName, timestamp, splitType, memberIds, memberNamesDisplay, originalPrompt, payerMemberId, payerMemberName, payerMemberIdsCsv, payerAmountsCsv)
     fun confirmPendingExpense() = transactionDelegate.confirmPendingExpense()
@@ -1196,6 +1488,12 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     fun openManualExpenseDialog(expense: Expense? = null) { _editingExpense.value = expense; _showManualExpenseDialog.value = true }
     fun dismissManualExpenseDialog() {
         transactionDelegate.clearPendingBankMerchantForLearning()
+        if (_editingMultiVoiceIndex.value != null) {
+            _editingMultiVoiceIndex.value = null
+        } else if (_pendingReceiptQueue.value.isNotEmpty()) {
+            _pendingReceiptQueue.value = emptyList()
+            _receiptBatchProgress.value = null
+        }
         _editingExpense.value = null
         _showManualExpenseDialog.value = false
     }
@@ -1355,6 +1653,14 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     internal fun recomputeProEntitlement(allowWelcomeSnackbar: Boolean = false) =
         structureDelegate.recomputeProEntitlement(allowWelcomeSnackbar)
     fun onPurchasePending() = structureDelegate.onPurchasePending()
+    fun onPlayItemAlreadyOwned() = structureDelegate.onPlayItemAlreadyOwned()
+    fun exportBackupToUri(uri: android.net.Uri) = backupDelegate.exportBackupToUri(uri)
+    fun inspectBackupUri(
+        uri: android.net.Uri,
+        onResult: (Result<com.example.util.LocalBackupManager.FinsayBackupPayload>) -> Unit
+    ) = backupDelegate.inspectBackupUri(uri, onResult)
+    fun restoreBackupPayload(payload: com.example.util.LocalBackupManager.FinsayBackupPayload) =
+        backupDelegate.restoreBackupPayload(payload)
     fun openExportReportDialog() {
         if (!isCurrentUserPro()) {
             showPremiumPaywall("export_report")
@@ -1400,8 +1706,11 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     fun toggleBankAutoCatcher(enabled: Boolean) = structureDelegate.toggleBankAutoCatcher(enabled)
 
     companion object {
-        const val FREE_MAX_EXPENSE_CATEGORIES = 5
-        const val FREE_MAX_INCOME_CATEGORIES = 5
+        const val LOCAL_GUEST_HOUSEHOLD_ID = "local_guest_household"
+        const val LOCAL_GUEST_UID = "local_guest"
+        internal const val PREF_GUEST_MODE_ACTIVE = "guest_mode_active"
+        const val FREE_MAX_EXPENSE_CATEGORIES = com.example.util.FreePlanLimitsHelper.MAX_EXPENSE_CATEGORIES
+        const val FREE_MAX_INCOME_CATEGORIES = com.example.util.FreePlanLimitsHelper.MAX_INCOME_CATEGORIES
 
         fun getStandardDefaultCategories(lang: com.example.util.Localization.Language): List<ExpenseCategory> {
             val l = lang

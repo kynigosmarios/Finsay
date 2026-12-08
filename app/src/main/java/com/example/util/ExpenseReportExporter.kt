@@ -87,7 +87,8 @@ object ExpenseReportExporter {
         currencySymbol: String = CurrencyFormatter.currentSymbol,
         householdName: String = "",
         isEnglish: Boolean = false,
-        lang: Localization.Language? = null
+        lang: Localization.Language? = null,
+        splitConfig: HouseholdSplitConfig? = null
     ): String {
         val resolvedLang = resolveLanguage(lang, isEnglish)
         val realExpenses = expenses.filterNot { it.isSettlement }
@@ -173,7 +174,7 @@ object ExpenseReportExporter {
 
         // 4. Member Settlement / Settle-Up Section (when multi-member & expenses exist)
         if (members.size > 1 && expenses.isNotEmpty()) {
-            val settleResult = SettleUpCalculator.calculate(expenses, members)
+            val settleResult = SettleUpCalculator.calculate(expenses, members, splitConfig)
             val paidCol = Localization.tr(resolvedLang, "Paid", "Πλήρωσε")
             val shareCol = Localization.tr(resolvedLang, "Fair Share", "Μερίδιο")
             val balanceCol = Localization.tr(resolvedLang, "Net Balance", "Υπόλοιπο")
@@ -240,7 +241,8 @@ object ExpenseReportExporter {
         currencySymbol: String = CurrencyFormatter.currentSymbol,
         householdName: String = "",
         isEnglish: Boolean = false,
-        lang: Localization.Language? = null
+        lang: Localization.Language? = null,
+        splitConfig: HouseholdSplitConfig? = null
     ) {
         val resolvedLang = resolveLanguage(lang, isEnglish)
         try {
@@ -254,7 +256,8 @@ object ExpenseReportExporter {
                 members = members,
                 currencySymbol = currencySymbol,
                 householdName = householdName,
-                lang = resolvedLang
+                lang = resolvedLang,
+                splitConfig = splitConfig
             )
             file.writeBytes(csvContent.toByteArray(Charsets.UTF_8))
             val shareTitle = Localization.trFormat(
@@ -290,7 +293,8 @@ object ExpenseReportExporter {
         currencySymbol: String = CurrencyFormatter.currentSymbol,
         householdName: String = "",
         isEnglish: Boolean = false,
-        lang: Localization.Language? = null
+        lang: Localization.Language? = null,
+        splitConfig: HouseholdSplitConfig? = null
     ) {
         val resolvedLang = resolveLanguage(lang, isEnglish)
         try {
@@ -414,7 +418,7 @@ object ExpenseReportExporter {
 
             // 4. Member Settlement / Settle-Up Section
             if (members.size > 1 && expenses.isNotEmpty()) {
-                val settleResult = SettleUpCalculator.calculate(expenses, members)
+                val settleResult = SettleUpCalculator.calculate(expenses, members, splitConfig)
                 val paidCol = htmlEscape(Localization.tr(resolvedLang, "Paid", "Πλήρωσε"))
                 val shareCol = htmlEscape(Localization.tr(resolvedLang, "Fair Share", "Μερίδιο"))
                 val balanceCol = htmlEscape(Localization.tr(resolvedLang, "Net Balance", "Υπόλοιπο"))
@@ -487,7 +491,8 @@ object ExpenseReportExporter {
         currencySymbol: String = CurrencyFormatter.currentSymbol,
         householdName: String = "",
         isEnglish: Boolean = false,
-        lang: Localization.Language? = null
+        lang: Localization.Language? = null,
+        splitConfig: HouseholdSplitConfig? = null
     ) {
         val resolvedLang = resolveLanguage(lang, isEnglish)
         try {
@@ -763,7 +768,7 @@ object ExpenseReportExporter {
 
             // 4. Member Settlement / Settle-Up Section
             if (members.size > 1 && expenses.isNotEmpty()) {
-                val settleResult = SettleUpCalculator.calculate(expenses, members)
+                val settleResult = SettleUpCalculator.calculate(expenses, members, splitConfig)
                 fun drawSettleHeader() {
                     paint.style = Paint.Style.FILL
                     paint.color = Color.parseColor("#1E293B")

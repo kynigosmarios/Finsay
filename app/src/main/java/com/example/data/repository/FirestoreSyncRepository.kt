@@ -142,6 +142,18 @@ class FirestoreSyncRepository(
     suspend fun updateUserDefaultPayers(householdId: String, targetUid: String, memberIdsCsv: String): Household? =
         householdDelegate.updateUserDefaultPayers(householdId, targetUid, memberIdsCsv)
 
+    suspend fun updateHouseholdSplitRules(
+        householdId: String,
+        defaultPercentages: Map<String, Double>,
+        monthlyPercentages: Map<String, Map<String, Double>>
+    ): Household? = householdDelegate.updateHouseholdSplitRules(householdId, defaultPercentages, monthlyPercentages)
+
+    suspend fun setSharedProHousehold(
+        ownerUid: String,
+        targetHouseholdId: String?,
+        householdIdsToDisable: List<String>
+    ) = householdDelegate.setSharedProHousehold(ownerUid, targetHouseholdId, householdIdsToDisable)
+
     suspend fun inviteMemberToHousehold(householdId: String, email: String, role: String = "REGISTAR", targetUser: UserProfile? = null) =
         householdDelegate.inviteMemberToHousehold(householdId, email, role, targetUser)
 

@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -55,12 +56,15 @@ import com.example.ui.components.FinsayBottomSheet
 import com.example.ui.components.FinsayCard
 import com.example.ui.components.FinsayCustomIcons
 import com.example.ui.components.FinsayInsetDivider
+import com.example.ui.components.UnknownFeatureNoticeBanner
 import com.example.ui.theme.FinsayTextStyles
 import com.example.ui.theme.TABULAR_NUMBERS_FEATURE
 import com.example.ui.theme.finsayColors
 import com.example.util.AnalyticsExpenseFilterHelper
 import com.example.util.AnalyticsSpecialFilter
+import com.example.util.AppUpdateChecker
 import com.example.util.HomeDrillDownRequest
+import com.example.util.HouseholdSplitConfig
 import com.example.util.LocalCurrencySymbol
 import com.example.util.Localization
 import com.example.util.SettleUpCalculator
@@ -75,14 +79,16 @@ internal fun AnalyticsSettleUpCard(
     activeDrillDownPeriodKey: String,
     settlePeriodTimestamp: Long,
     lang: Localization.Language,
+    splitConfig: HouseholdSplitConfig? = null,
     onDrillDownToHome: (HomeDrillDownRequest) -> Unit,
     onSettleTransfer: (FamilyMember, FamilyMember, Double, Long) -> Unit
 ) {
     val colors = MaterialTheme.finsayColors
+    val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
     val currencySymbol = LocalCurrencySymbol.current
-    val settleUpResult = remember(periodExpenses, members) {
-        SettleUpCalculator.calculate(periodExpenses, members)
+    val settleUpResult = remember(periodExpenses, members, splitConfig) {
+        SettleUpCalculator.calculate(periodExpenses, members, splitConfig)
     }
     var pendingSettlement by remember { mutableStateOf<SettlementTransfer?>(null) }
 
@@ -110,6 +116,14 @@ internal fun AnalyticsSettleUpCard(
         )
 
         Spacer(modifier = Modifier.height(14.dp))
+
+        if (settleUpResult.hasUnknownSplitTypes) {
+            UnknownFeatureNoticeBanner(
+                lang = lang,
+                onUpdateClick = { AppUpdateChecker.openPlayStoreForUpdate(context) }
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+        }
 
         if (settleUpResult.transfers.isEmpty()) {
             Surface(

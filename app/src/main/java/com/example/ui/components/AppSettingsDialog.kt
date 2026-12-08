@@ -39,11 +39,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
@@ -52,6 +55,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Pin
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SettingsBrightness
@@ -124,6 +128,9 @@ fun AppSettingsDialog(
     onOpenReminders: (() -> Unit)? = null,
     onSignOut: () -> Unit,
     onClearAllDataAndSignOut: () -> Unit = {},
+    onExportBackupUri: (android.net.Uri) -> Unit = {},
+    onInspectBackupUri: (android.net.Uri, (Result<com.example.util.LocalBackupManager.FinsayBackupPayload>) -> Unit) -> Unit = { _, _ -> },
+    onConfirmRestoreBackup: (com.example.util.LocalBackupManager.FinsayBackupPayload) -> Unit = {},
     onMessage: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -131,9 +138,41 @@ fun AppSettingsDialog(
     var showNotificationConsentDialog by remember { mutableStateOf(false) }
     var showBankInfoDialog by remember { mutableStateOf(false) }
     var showBankDisclosureDialog by remember { mutableStateOf(false) }
+    var showBackupRestoreDialog by remember { mutableStateOf(false) }
+    var pendingRestorePayload by remember { mutableStateOf<com.example.util.LocalBackupManager.FinsayBackupPayload?>(null) }
     var showContactDialog by remember { mutableStateOf(false) }
     val lang = Localization.Language.fromCode(appLanguage)
     val context = androidx.compose.ui.platform.LocalContext.current
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            showBackupRestoreDialog = false
+            onExportBackupUri(uri)
+        }
+    }
+
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            onInspectBackupUri(uri) { result ->
+                result.onSuccess { payload ->
+                    showBackupRestoreDialog = false
+                    pendingRestorePayload = payload
+                }.onFailure {
+                    onMessage(
+                        Localization.tr(
+                            lang,
+                            "Invalid backup file",
+                            "Μη έγκυρο αρχείο αντιγράφου ασφαλείας"
+                        )
+                    )
+                }
+            }
+        }
+    }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -725,6 +764,61 @@ fun AppSettingsDialog(
                         )
                     }
 
+                    // Section: Εξαγωγή & Επαναφορά Δεδομένων (Backup & Restore)
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable { showBackupRestoreDialog = true }
+                                .testTag("settings_backup_restore_row")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = Emerald700.copy(alpha = 0.12f),
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Backup,
+                                            contentDescription = null,
+                                            tint = Emerald700,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.width(12.dp))
+
+                                Text(
+                                    text = Localization.tr(lang, "Backup & Restore", "Εξαγωγή & Επαναφορά Δεδομένων"),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
+                    }
+
                     // Section: Επικοινωνία (Contact Support)
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Surface(
@@ -832,6 +926,31 @@ fun AppSettingsDialog(
                 }
     }
 
+    if (showBackupRestoreDialog) {
+        BackupRestoreDialog(
+            lang = lang,
+            onExportBackup = {
+                exportBackupLauncher.launch(com.example.util.LocalBackupManager.defaultBackupFileName())
+            },
+            onRestoreBackup = {
+                importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+            },
+            onDismiss = { showBackupRestoreDialog = false }
+        )
+    }
+
+    pendingRestorePayload?.let { payload ->
+        BackupRestoreConfirmDialog(
+            lang = lang,
+            payload = payload,
+            onConfirm = {
+                pendingRestorePayload = null
+                onConfirmRestoreBackup(payload)
+            },
+            onDismiss = { pendingRestorePayload = null }
+        )
+    }
+
     if (showContactDialog) {
         ContactSupportDialog(
             lang = lang,
@@ -854,12 +973,16 @@ fun AppSettingsDialog(
                 val householdTitle = household?.name?.ifBlank { null }?.let { Localization.translateHouseholdName(it, lang) }
                     ?: Localization.tr(lang, "active household", "τρέχον εξοδολόγιο")
                 Text(
-                    text = Localization.trFormat(
-                        lang,
-                        "All expenses, incomes, members, categories, goals, and reminders of \"%1\$s\" will be cleared. A backup remains safely stored in Firebase so the owner can restore it if needed.",
-                        "Θα εκκαθαριστούν όλα τα έξοδα, έσοδα, μέλη, κατηγορίες, στόχοι και υπενθυμίσεις από το «%1\$s». Τα δεδομένα διατηρούνται με ασφάλεια στο Firebase για επαναφορά από τον ιδιοκτήτη αν χρειαστεί.",
-                        householdTitle
-                    ),
+                    text = if (currentUser == null) {
+                        Localization.clearAllExpensesConfirmMsg(lang)
+                    } else {
+                        Localization.trFormat(
+                            lang,
+                            "All expenses, incomes, members, categories, goals, and reminders of \"%1\$s\" will be cleared. A backup remains safely stored in Firebase so the owner can restore it if needed.",
+                            "Θα εκκαθαριστούν όλα τα έξοδα, έσοδα, μέλη, κατηγορίες, στόχοι και υπενθυμίσεις από το «%1\$s». Τα δεδομένα διατηρούνται με ασφάλεια στο Firebase για επαναφορά από τον ιδιοκτήτη αν χρειαστεί.",
+                            householdTitle
+                        )
+                    },
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1247,6 +1370,298 @@ private fun ContactSupportDialog(
                     text = Localization.close(lang),
                     fontWeight = FontWeight.Bold
                 )
+            }
+        }
+    )
+}
+
+@Composable
+private fun BackupRestoreDialog(
+    lang: Localization.Language,
+    onExportBackup: () -> Unit,
+    onRestoreBackup: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(22.dp),
+        modifier = Modifier.testTag("backup_restore_dialog"),
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = Emerald700.copy(alpha = 0.14f),
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Backup,
+                            contentDescription = null,
+                            tint = Emerald700,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = Localization.tr(lang, "Backup & Restore", "Εξαγωγή & Επαναφορά Δεδομένων"),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.5.sp
+                )
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = Localization.tr(
+                        lang,
+                        "Export a complete backup file of your expenses, incomes, categories, members, recurring bills, and savings goals, or restore from a previous backup.",
+                        "Εξάγετε ένα πλήρες αντίγραφο ασφαλείας (έξοδα, έσοδα, κατηγορίες, μέλη, πάγια και στόχοι) ή επαναφέρετε δεδομένα από προηγούμενο αρχείο."
+                    ),
+                    fontSize = 13.sp,
+                    lineHeight = 18.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Emerald700.copy(alpha = 0.10f),
+                    border = BorderStroke(1.dp, Emerald700.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { onExportBackup() }
+                        .testTag("backup_export_button")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Emerald700,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Download,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = Localization.tr(lang, "Export Backup", "Εξαγωγή Αντιγράφου Ασφαλείας"),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = Localization.tr(lang, "Save all data to a backup file", "Αποθήκευση όλων των δεδομένων σε αρχείο"),
+                                fontSize = 11.5.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                            contentDescription = null,
+                            tint = Emerald700,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { onRestoreBackup() }
+                        .testTag("backup_restore_button")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Emerald700.copy(alpha = 0.14f),
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Restore,
+                                    contentDescription = null,
+                                    tint = Emerald700,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = Localization.tr(lang, "Restore from Backup", "Επαναφορά από Αντίγραφο"),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = Localization.tr(lang, "Import data from a backup file", "Εισαγωγή δεδομένων από αρχείο αντιγράφου"),
+                                fontSize = 11.5.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("backup_dialog_close_button")
+            ) {
+                Text(
+                    text = Localization.close(lang),
+                    fontWeight = FontWeight.SemiBold,
+                    color = Emerald700
+                )
+            }
+        }
+    )
+}
+
+@Composable
+private fun BackupRestoreConfirmDialog(
+    lang: Localization.Language,
+    payload: com.example.util.LocalBackupManager.FinsayBackupPayload,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(22.dp),
+        modifier = Modifier.testTag("backup_restore_confirm_dialog"),
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Restore,
+                    contentDescription = null,
+                    tint = Emerald700,
+                    modifier = Modifier.size(22.dp)
+                )
+                Text(
+                    text = Localization.tr(lang, "Confirm Restore", "Επιβεβαίωση Επαναφοράς"),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp
+                )
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = Localization.tr(
+                        lang,
+                        "This will replace your current household data with the backup contents:",
+                        "Τα τρέχοντα δεδομένα του εξοδολογίου θα αντικατασταθούν με τα περιεχόμενα του αντιγράφου:"
+                    ),
+                    fontSize = 13.sp,
+                    lineHeight = 18.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Emerald700.copy(alpha = 0.08f),
+                    border = BorderStroke(1.dp, Emerald700.copy(alpha = 0.25f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (payload.householdName.isNotBlank()) {
+                            Text(
+                                text = payload.householdName,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Text(
+                            text = Localization.trFormat(
+                                lang,
+                                "%1\$d expenses · %2\$d incomes · %3\$d categories",
+                                "%1\$d έξοδα · %2\$d έσοδα · %3\$d κατηγορίες",
+                                payload.expenses.size,
+                                payload.incomes.size,
+                                payload.categories.size
+                            ),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Emerald700
+                        )
+                        Text(
+                            text = Localization.trFormat(
+                                lang,
+                                "%1\$d members · %2\$d recurring · %3\$d goals",
+                                "%1\$d μέλη · %2\$d πάγια · %3\$d στόχοι",
+                                payload.members.size,
+                                payload.recurringExpenses.size,
+                                payload.savingsGoals.size
+                            ),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Emerald700
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(containerColor = Emerald700, contentColor = Color.White),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.testTag("backup_restore_confirm_button")
+            ) {
+                Text(
+                    text = Localization.tr(lang, "Restore", "Επαναφορά"),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("backup_restore_cancel_button")
+            ) {
+                Text(Localization.cancel(lang))
             }
         }
     )

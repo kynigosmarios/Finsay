@@ -38,8 +38,10 @@ import com.example.ui.components.calculateCategoryBudgetStatuses
 import com.example.ui.theme.finsayColors
 import com.example.util.AnalyticsExpenseFilterHelper
 import com.example.util.AnalyticsSpecialFilter
+import com.example.util.ExpenseSplitRulesHelper
 import com.example.util.GreekVoiceParser
 import com.example.util.HomeDrillDownRequest
+import com.example.util.HouseholdSplitConfig
 import com.example.util.Localization
 import com.example.util.SavingsGoalExpenseLinkHelper
 import com.example.util.SettleUpCalculator
@@ -69,6 +71,7 @@ fun AnalyticsScreen(
     appLanguage: String = "EN",
     isPro: Boolean = false,
     canManageStructure: Boolean = true,
+    splitConfig: HouseholdSplitConfig? = null,
     onShowPremiumPaywall: (String) -> Unit = {},
     onExportReport: () -> Unit = {},
     onManageCategories: () -> Unit = {},
@@ -324,15 +327,45 @@ fun AnalyticsScreen(
     }
 
     val (individualSpendMap, commonHouseholdSpend, directParentsSpend, kidsSpend, payerSpendMap, memberSpendMap) = remember(
-        periodRealExpenses, members, displayedMembers, splitMode, hasFamilyWithKids, parentsList
+        periodRealExpenses, members, displayedMembers, splitMode, hasFamilyWithKids, parentsList, splitConfig
     ) {
         val indSpendMap = members.associateWith { 0.0 }.toMutableMap()
+        val proportionalCommonByMember = members.associateWith { 0.0 }.toMutableMap()
         var commonSpend = 0.0
+        val hasCustomSplitRules = splitConfig?.hasAnyCustomRules() == true
+
+        val memberById = members.associateBy { it.id }
 
         periodRealExpenses.forEach { exp ->
             val assigned = AnalyticsExpenseFilterHelper.resolveMembersForExpense(exp, members)
             if (assigned.isEmpty()) {
                 commonSpend += exp.amount
+                if (hasCustomSplitRules) {
+                    val monthKey = ExpenseSplitRulesHelper.monthKeyForTimestamp(exp.timestamp)
+                    val hasRuleForMonth = ExpenseSplitRulesHelper.resolveEffectivePercentagesForMonth(splitConfig, monthKey) != null
+                    if (hasRuleForMonth) {
+                        val allocated = ExpenseSplitRulesHelper.allocateCommonExpense(
+                            amount = exp.amount,
+                            timestampMillis = exp.timestamp,
+                            activeMembers = members,
+                            splitConfig = splitConfig
+                        )
+                        allocated.forEach { (memberId, share) ->
+                            val member = memberById[memberId] ?: return@forEach
+                            proportionalCommonByMember[member] = (proportionalCommonByMember[member] ?: 0.0) + share
+                        }
+                    } else if (hasFamilyWithKids && parentsList.isNotEmpty()) {
+                        val perParent = exp.amount / parentsList.size
+                        parentsList.forEach { p ->
+                            proportionalCommonByMember[p] = (proportionalCommonByMember[p] ?: 0.0) + perParent
+                        }
+                    } else if (members.isNotEmpty()) {
+                        val perMember = exp.amount / members.size
+                        members.forEach { m ->
+                            proportionalCommonByMember[m] = (proportionalCommonByMember[m] ?: 0.0) + perMember
+                        }
+                    }
+                }
             } else {
                 val perPerson = exp.amount / assigned.size
                 assigned.forEach { m ->
@@ -373,6 +406,7 @@ fun AnalyticsScreen(
                 val ind = indSpendMap[member] ?: 0.0
                 val comShare = when {
                     splitMode == 2 -> 0.0
+                    hasCustomSplitRules -> proportionalCommonByMember[member] ?: 0.0
                     hasFamilyWithKids -> {
                         if (Localization.canonicalRoleKey(member.role) == "PARENT" && parentsList.isNotEmpty()) {
                             commonSpend / parentsList.size
@@ -425,9 +459,9 @@ fun AnalyticsScreen(
         )
     }
 
-    val pendingSettleTransfersCount = remember(periodExpenses, members) {
+    val pendingSettleTransfersCount = remember(periodExpenses, members, splitConfig) {
         if (members.size >= 2) {
-            SettleUpCalculator.calculate(periodExpenses, members).transfers.size
+            SettleUpCalculator.calculate(periodExpenses, members, splitConfig).transfers.size
         } else {
             0
         }
@@ -555,6 +589,38 @@ fun AnalyticsScreen(
                             peakSpendingDayInfo = peakSpendingDayInfo,
                             lang = lang,
                             onDrillDownToHome = onDrillDownToHome
+                        )
+                    }
+
+                    item(key = "income_expense_timeline_chart", contentType = "income_expense_timeline_chart") {
+                        AnalyticsIncomeExpenseTimelineCard(
+                            allExpenses = allRealExpenses,
+                            allIncomes = incomes,
+                            topFilterScope = filterScope,
+                            topSelectedPeriodKey = selectedPeriodKey,
+                            topSelectedYearKey = selectedYearKey,
+                            currentMonthKey = currentMonthKey,
+                            currentMonthLabel = currentMonthLabel,
+                            currentYearKey = currentYearKey,
+                            availableMonths = availableMonths,
+                            availableYears = availableYears,
+                            lang = lang
+                        )
+                    }
+
+                    item(key = "category_expense_pie_chart", contentType = "category_expense_pie_chart") {
+                        AnalyticsCategoryExpensePieCard(
+                            allExpenses = allRealExpenses,
+                            categories = categories,
+                            topFilterScope = filterScope,
+                            topSelectedPeriodKey = selectedPeriodKey,
+                            topSelectedYearKey = selectedYearKey,
+                            currentMonthKey = currentMonthKey,
+                            currentMonthLabel = currentMonthLabel,
+                            currentYearKey = currentYearKey,
+                            availableMonths = availableMonths,
+                            availableYears = availableYears,
+                            lang = lang
                         )
                     }
 
@@ -691,6 +757,7 @@ fun AnalyticsScreen(
                                 activeDrillDownPeriodKey = activeDrillDownPeriodKey,
                                 settlePeriodTimestamp = settlePeriodTimestamp,
                                 lang = lang,
+                                splitConfig = splitConfig,
                                 onDrillDownToHome = onDrillDownToHome,
                                 onSettleTransfer = onSettleTransfer
                             )
@@ -735,6 +802,7 @@ fun AnalyticsScreen(
                             isPro = isPro,
                             lang = lang,
                             context = context,
+                            splitConfig = splitConfig,
                             onShowPremiumPaywall = onShowPremiumPaywall
                         )
                     }

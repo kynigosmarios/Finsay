@@ -10,7 +10,9 @@ data class ParsedReceiptData(
     val timestamp: Long,
     val suggestedCategoryName: String,
     val merchantAfm: String = "",
-    val rawExtractedText: String = ""
+    val rawExtractedText: String = "",
+    val isFromQr: Boolean = false,
+    val debugDiagnosticCode: String = ""
 )
 
 object ReceiptParser {
@@ -163,7 +165,49 @@ object ReceiptParser {
         "ACS" to KnownMerchant("ACS Courier", "Υπηρεσίες"),
         "ΓΕΝΙΚΗ ΤΑΧΥΔΡΟΜΙΚΗ" to KnownMerchant("Γενική Ταχυδρομική", "Υπηρεσίες"),
         "SPEEDEX" to KnownMerchant("Speedex", "Υπηρεσίες"),
-        "BOX NOW" to KnownMerchant("Box Now", "Υπηρεσίες")
+        "BOX NOW" to KnownMerchant("Box Now", "Υπηρεσίες"),
+
+        // International Supermarkets, Retail, Cafes & Fuel (DE, FR, UK, ES, IT, NL, PL, RO, US)
+        "REWE" to KnownMerchant("REWE", "Σούπερ Μάρκετ"),
+        "ALDI" to KnownMerchant("ALDI", "Σούπερ Μάρκετ"),
+        "EDEKA" to KnownMerchant("EDEKA", "Σούπερ Μάρκετ"),
+        "KAUFLAND" to KnownMerchant("Kaufland", "Σούπερ Μάρκετ"),
+        "PENNY MARKT" to KnownMerchant("Penny", "Σούπερ Μάρκετ"),
+        "DM-DROGERIE" to KnownMerchant("dm-drogerie markt", "Προσωπική Φροντίδα"),
+        "ROSSMANN" to KnownMerchant("Rossmann", "Προσωπική Φροντίδα"),
+        "CARREFOUR" to KnownMerchant("Carrefour", "Σούπερ Μάρκετ"),
+        "AUCHAN" to KnownMerchant("Auchan", "Σούπερ Μάρκετ"),
+        "MONOPRIX" to KnownMerchant("Monoprix", "Σούπερ Μάρκετ"),
+        "E.LECLERC" to KnownMerchant("E.Leclerc", "Σούπερ Μάρκετ"),
+        "INTERMARCHE" to KnownMerchant("Intermarché", "Σούπερ Μάρκετ"),
+        "TESCO" to KnownMerchant("Tesco", "Σούπερ Μάρκετ"),
+        "SAINSBURY" to KnownMerchant("Sainsbury's", "Σούπερ Μάρκετ"),
+        "WAITROSE" to KnownMerchant("Waitrose", "Σούπερ Μάρκετ"),
+        "ASDA" to KnownMerchant("ASDA", "Σούπερ Μάρκετ"),
+        "MARKS & SPENCER" to KnownMerchant("Marks & Spencer", "Σούπερ Μάρκετ"),
+        "BOOTS" to KnownMerchant("Boots", "Υγεία & Φαρμακείο"),
+        "PRET A MANGER" to KnownMerchant("Pret A Manger", "Καφές & Έξω"),
+        "MERCADONA" to KnownMerchant("Mercadona", "Σούπερ Μάρκετ"),
+        "EL CORTE INGLES" to KnownMerchant("El Corte Inglés", "Αγορές & Τεχνολογία"),
+        "ESSELUNGA" to KnownMerchant("Esselunga", "Σούπερ Μάρκετ"),
+        "CONAD" to KnownMerchant("Conad", "Σούπερ Μάρκετ"),
+        "ALBERT HEIJN" to KnownMerchant("Albert Heijn", "Σούπερ Μάρκετ"),
+        "BIEDRONKA" to KnownMerchant("Biedronka", "Σούπερ Μάρκετ"),
+        "ZABKA" to KnownMerchant("Żabka", "Σούπερ Μάρκετ"),
+        "ŻABKA" to KnownMerchant("Żabka", "Σούπερ Μάρκετ"),
+        "MEGA IMAGE" to KnownMerchant("Mega Image", "Σούπερ Μάρκετ"),
+        "WALMART" to KnownMerchant("Walmart", "Σούπερ Μάρκετ"),
+        "TARGET" to KnownMerchant("Target", "Σούπερ Μάρκετ"),
+        "COSTCO" to KnownMerchant("Costco", "Σούπερ Μάρκετ"),
+        "TRADER JOE" to KnownMerchant("Trader Joe's", "Σούπερ Μάρκετ"),
+        "WHOLE FOODS" to KnownMerchant("Whole Foods Market", "Σούπερ Μάρκετ"),
+        "WALGREENS" to KnownMerchant("Walgreens", "Υγεία & Φαρμακείο"),
+        "STARBUCKS" to KnownMerchant("Starbucks", "Καφές & Έξω"),
+        "COSTA COFFEE" to KnownMerchant("Costa Coffee", "Καφές & Έξω"),
+        "TOTALENERGIES" to KnownMerchant("TotalEnergies", "Μετακινήσεις"),
+        "ARAL" to KnownMerchant("Aral", "Μετακινήσεις"),
+        "ORLEN" to KnownMerchant("ORLEN", "Μετακινήσεις"),
+        "PETROM" to KnownMerchant("Petrom", "Μετακινήσεις")
     )
 
     private val GREEK_AFM_MERCHANTS = mapOf(
@@ -227,20 +271,54 @@ object ReceiptParser {
         "BARBERSHOP" to "Προσωπική Φροντίδα",
         "BARBER" to "Προσωπική Φροντίδα",
         "ΠΡΑΤΗΡΙΟ" to "Μετακινήσεις",
-        "ΒΕΝΖΙΝΑΔΙΚΟ" to "Μετακινήσεις"
+        "ΒΕΝΖΙΝΑΔΙΚΟ" to "Μετακινήσεις",
+        // International store types
+        "APOTHEKE" to "Υγεία & Φαρμακείο",
+        "PHARMACIE" to "Υγεία & Φαρμακείο",
+        "FARMACIA" to "Υγεία & Φαρμακείο",
+        "APOTHEEK" to "Υγεία & Φαρμακείο",
+        "APTEKA" to "Υγεία & Φαρμακείο",
+        "BÄCKEREI" to "Φαγητό & Delivery",
+        "BACKEREI" to "Φαγητό & Delivery",
+        "BOULANGERIE" to "Φαγητό & Delivery",
+        "PATISSERIE" to "Φαγητό & Delivery",
+        "PANADERIA" to "Φαγητό & Delivery",
+        "PANETTERIA" to "Φαγητό & Delivery",
+        "BAKKERIJ" to "Φαγητό & Delivery",
+        "PIEKARNIA" to "Φαγητό & Delivery",
+        "SUPERMARKT" to "Σούπερ Μάρκετ",
+        "SUPERMARCHE" to "Σούπερ Μάρκετ",
+        "SUPERMARCHÉ" to "Σούπερ Μάρκετ",
+        "SUPERMERCADO" to "Σούπερ Μάρκετ",
+        "SUPERMERCATO" to "Σούπερ Μάρκετ",
+        "TANKSTELLE" to "Μετακινήσεις",
+        "GASOLINERA" to "Μετακινήσεις",
+        "PETROL" to "Μετακινήσεις",
+        "DROGERIE" to "Προσωπική Φροντίδα",
+        "DROGISTERIJ" to "Προσωπική Φροντίδα"
     )
 
     private val RECEIPT_DISQUALIFIED_KEYWORDS = listOf(
         "ΑΠΟΔΕΙΞΗ", "ΛΙΑΝΙΚΗΣ", "ΛΙΑΝΙΚΩΝ", "ΠΩΛΗΣΗΣ", "ΠΩΛΗΣΕΩΝ", "ΣΥΝΑΛΛΑΓΗΣ", "ΣΥΝΑΛΛΑΓΩΝ",
         "ΠΑΡΟΧΗΣ", "ΥΠΗΡΕΣΙΩΝ", "ΕΙΣΠΡΑΞΗΣ", "ΤΙΜΟΛΟΓΙΟ", "ΠΙΣΤΩΤΙΚΟ", "ΔΕΛΤΙΟ", "ΑΠΥ", "ΑΛΠ",
-        "ΝΟΜΙΜΗ", "RECEIPT", "INVOICE", "TAX INVOICE", "CASH RECEIPT", "BILL",
+        "ΝΟΜΙΜΗ", "RECEIPT", "INVOICE", "TAX INVOICE", "SALES RECEIPT", "CASH RECEIPT", "BILL",
+        "CUSTOMER COPY", "MERCHANT COPY", "DUPLICATE",
+        "KASSENBON", "RECHNUNG", "QUITTUNG", "BELEG",
+        "TICKET DE CAISSE", "FACTURE", "FACTURA SIMPLIFICADA", "FACTURA",
+        "DOCUMENTO COMMERCIALE", "SCONTRINO", "RICEVUTA",
+        "KASSABON", "PARAGON FISKALNY", "PARAGON", "BON FISCAL", "BON NEFISCAL", "CHITANTA",
         "ΤΑΜΕΙΑΚΗ", "ΜΗΧΑΝΗ", "ΦΟΡΟΛΟΓΙΚΟΣ", "ΜΗΧΑΝΙΣΜΟΣ", "ΦΗΜ", "ΑΔΗΜΕ", "ΑΡ. ΕΓΚΡΙΣΗΣ",
         "ΕΓΚΡΙΣΗ", "ΑΡ. ΣΕΙΡΑΣ", "SERIAL", "S/N", "REGISTER", "ΤΑΜΕΙΟ", "ΤΑΜΙΑΣ", "ΧΕΙΡΙΣΤΗΣ",
         "POS", "TERMINAL", "ΠΑΡΑΣΤΑΤΙΚΟ", "ΑΡ. ΠΑΡΑΣΤΑΤΙΚΟΥ",
         "ΚΑΛΩΣ ΗΡΘΑΤΕ", "ΚΑΛΩΣΗΡΘΑΤΕ", "ΕΥΧΑΡΙΣΤΟΥΜΕ", "WELCOME", "THANK YOU", "ΓΙΑ ΤΗΝ ΠΡΟΤΙΜΗΣΗ",
+        "VIELEN DANK", "MERCI", "GRACIAS", "GRAZIE", "DZIĘKUJEMY", "DZIEKUJEMY", "MULTUMIM",
         "ΑΦΜ", "Α.Φ.Μ", "ΔΟΥ", "Δ.Ο.Υ", "ΓΕΜΗ", "Γ.Ε.Μ.Η", "TIN", "VAT", "IBAN", "TAX ID",
-        "ΤΗΛ", "TEL", "PHONE", "FAX", "EMAIL", "WWW.", "HTTP", ".GR", ".COM", "INFO@",
+        "NIF", "CIF", "NIP", "CUI", "UID", "UST-ID", "ST-NR", "STEUERNR", "SIRET", "SIREN",
+        "P.IVA", "PARTITA IVA", "KVK", "BTW-NR", "REGON",
+        "ΤΗΛ", "TEL", "PHONE", "FAX", "EMAIL", "WWW.", "HTTP", ".GR", ".COM", ".DE", ".FR", ".UK", ".ES", ".IT", ".NL", ".PL", ".RO", "INFO@",
         "ΟΔΟΣ", "ΟΔ.", "ΛΕΩΦ", "Λ.", "ΠΛΑΤΕΙΑ", "ΠΛ.", "Τ.Κ.", "TK",
+        "STRASSE", "STR.", "ALLEE", "RUE ", "AVENUE", "BOULEVARD", "BLVD", "CALLE ", "AVDA",
+        "VIA ", "CORSO ", "PIAZZA", "STREET", "ROAD", "RD.", "AVE.", "STRAAT", "UL.", "ULICA", "STRADA",
         // Transliterated & Latin cashier / register / till tokens:
         "TAMEIO", "TAMEIA", "TAMIO", "TAMIAS", "TAM.", "ΤΑΜ.",
         "KAT:", "KAT.", "KAT ", "KATASTHMA", "KATASTHMATOS",
@@ -249,8 +327,259 @@ object ReceiptParser {
         "APODEIXI", "APODIXI", "LIANIKIS", "PWLHSHS", "POLISIS",
         "PARASΤATIKO", "PARASТATIKOY", "ATM30", "ATM", "TRX", "TXN",
         "ALLAGES", "ΑΛΛΑΓΕΣ", "ENTOS", "ΕΝΤΟΣ", "HMERWN", "ΗΜΕΡΩΝ",
-        "YP/MA", "ΥΠ/ΜΑ", "EDRA", "ΕΔΡΑ"
+        "YP/MA", "ΥΠ/ΜΑ", "EDRA", "ΕΔΡΑ",
+        // Latin-garbled Greek ML Kit OCR fiscal receipt headers
+        "OOPOAOTIKH", "0OPOAOTIKH", "0OPONORI", "OOPONORI", "FOPOAOTIKH", "FOROLOGIKH", "FOROLOGIKI", "ΦΟΡΟΛΟΓΙΚΗ",
+        "ANOAEIEH", "APODEIEH", "ANODEIEH", "ANOAEIXH", "ANODEIXH", "APODEIXH",
+        "AIANIKHE", "AIANIKHS", "LIANIKHS", "LIANIKHE",
+        "ENAPSH", "ENAPEH", "ENARXH", "ENAPSN", "ENARSH", "ΕΝΑΡΞΗ", "ΛΗΞΗ", "LHXH",
+        "HMEPOMHNIA", "HMEROMHNIA", "HMEPA", "HMERA", "ΗΜΕΡΟΜΗΝΙΑ", "ΗΜΕΡΑ",
+        "A.P.Y", "Α.Π.Υ", "A.L.P", "Α.Λ.Π", "T.P.Y", "Τ.Π.Υ", "Α.Λ.Σ", "A.L.S",
+        "A.O.M", "A.O.Y", "A.F.M", "D.O.Y",
+        "KAOAPH", "KATHAPH", "TEAIKH", "TELIKH", "MEPIKO", "EYNOAO", "SYNOAO", "ZYNONO", "METPHTA",
+        // Customer / recipient labels (all 10 languages + Greek-Latin homoglyphs — NEVER merchant names)
+        "ΕΠΩΝΥΜΙΑ", "ΕΠΩΝΥΜ", "EPONYM", "ENONYM", "EPONVM", "EPONIM", "ETONYM",
+        "ΠΕΛΑΤΗΣ", "ΠΕΛΑΤΗ", "ΠΕΛΑΤ", "PELAT", "NEAAT",
+        "ΑΓΟΡΑΣΤΗΣ", "ΑΓΟΡΑΣΤ", "AGORAST",
+        "ΛΗΠΤΗΣ", "ΛΗΠΤΗ", "LHPTH", "AHPTH",
+        "ΟΝΟΜΑΤΕΠΩΝΥΜΟ", "ONOMATEPONYM", "ONOMATENONYM", "ΑΣΘΕΝΗΣ", "ASTHEN",
+        "ΣΤΟΙΧΕΙΑ ΠΕΛΑΤΗ", "ΣΤΟΙΧΕΙΑ ΛΗΠΤΗ", "ΣΤΟΙΧΕΙΑ ΑΣΘΕΝ",
+        "CUSTOMER", "CLIENT", "BUYER", "BILL TO", "BILLED TO", "SHIP TO", "RECIPIENT", "PATIENT",
+        "KUNDE", "KUNDIN", "EMPFÄNGER", "EMPFANGER", "RECHNUNG AN",
+        "CLIENTE", "COMPRADOR", "DESTINATARIO", "FACTURER A", "FACTURAR A",
+        "KLANT", "KLIENT", "NABYWCA", "ODBIORCA", "CUMPARATOR", "BENEFICIAR"
     )
+
+    private val CUSTOMER_SECTION_HEADER_REGEX = Regex(
+        """(?i)(?:ΣΤΟΙΧΕΙΑ\s+(?:ΠΕΛΑΤ|ΛΗΠΤ|ΑΣΘΕΝ)|STOIXEIA\s+(?:PELAT|LHPT|ASTHEN)|(?:^|\b)(?:ΕΠΩΝΥΜΙΑ|EPONYM[IA]?|ENONYM[IA]?|EPONVM[IA]?|EPONIM[IA]?|ΠΕΛΑΤΗΣ?|PELAT(?:IS|HS)?|ΑΓΟΡΑΣΤΗΣ?|ΛΗΠΤΗΣ?|CUSTOMER|CLIENT|BUYER|BILL\s+TO|BILLED\s+TO|RECIPIENT|PATIENT|KUNDE|CLIENTE|KLANT|KLIENT|NABYWCA|CUMPARATOR)\b)"""
+    )
+
+    private val ISSUER_HEADER_BOUNDARY_REGEX = Regex(
+        """(?i)(?:ΑΦΜ|Α\.Φ\.Μ|A\.?F\.?M|A\.?O\.?M|A\.?Q\.?M|ΔΟΥ|Δ\.Ο\.Υ|D\.?O\.?Y|A\.?O\.?Y|TIN|VAT\s*(?:NO|ID)|UST-ID|SIRET|P\.IVA|NIP|CUI|CIF|NIF|ΤΗΛ|TEL|PHONE|ΗΜΕΡ|HMEP|HMER|DATE|DATUM|ΣΤΟΙΧΕΙΑ\s+ΠΕΛΑΤ|CUSTOMER|BILL\s+TO|CLIENT|KUNDE|CLIENTE)"""
+    )
+
+    // Rule C: Greek fiscal start/end receipt headers & common Latin-OCR garbled forms
+    private val GREEK_FISCAL_HEADER_REGEX = Regex(
+        """(?i)(?:ΦΟΡΟΛΟΓΙΚ[ΗΉ]\s*ΑΠΟΔΕΙΞΗ|(?:^|[\s\-*])(?:ΕΝΑΡΞΗ|ΛΗΞΗ|ENAP[ESX][HN]?|ENARX[HN]?|ENARSH|LHXH|AHXH)(?:$|[\s\-*])|\b(?:0OPO\w*|OOPO\w*|FOPO\w*|FOROLOGIK\w*)\b|\b(?:AEEH|ANOAEI\w*|ANODEIX\w*|APODEIE\w*|APODEIX\w*)\b)"""
+    )
+
+    // Greek-receipt context signals when scanned by Latin-only ML Kit
+    private val GREEK_LATIN_OCR_CONTEXT_REGEX = Regex(
+        """(?i)(?:\.gr\b|\b(?:A\.?O\.?M|A\.?F\.?M|A\.?Q\.?M|AFM|A\.?O\.?Y|D\.?O\.?Y|DOY|O\.?P\.?A|F\.?P\.?A|FPA)\b|\b(?:EYNOAO|SYNOAO|ZYNONO|TEAIKH|KAOAPH|METPHTA|HMEPOMHNIA|OOPOAOT\w*|0OPO\w*|ENAPSH|ENAPEH|ENARXH|ANOAEIEH|ANODEIXH|AEEH)\b|(?:^|[^\d])(?:\+30|0030)?\s*(?:210|2310|2410|2610|2810|69\d)\d{6,7}(?:$|[^\d]))"""
+    )
+
+    // Rule A: Diacritics never used in any of Finsay's 9 Latin languages (EN, ES, FR, DE, IT, PT, NL, PL, RO)
+    private const val FOREIGN_LATIN_DIACRITICS =
+        "žŽšŠčČřŘěĚďĎťŤňŇůŮāĀēĒīĪōŌūŪøØåÅðÐþÞőŐűŰģĢķĶļĻņŅėĖįĮųŲđĐħĦ"
+
+    // Rule B: Known legitimate commercial alphanumeric tokens (24h, 3M, 7-Eleven, etc.)
+    private val SAFE_ALPHANUMERIC_BRAND_REGEX = Regex(
+        """(?i)^(?:24h|24/7|3m|7-?eleven|no\.?\d+|\d+(?:st|nd|rd|th)|[a-z]{1,2}\d{1,2}|\d{1,2}[a-z])$"""
+    )
+
+    private val GARBLED_LATIN_GREEK_TOKENS = listOf(
+        "ENONYM", "EPONVM", "OOPOAOT", "0OPOAOT", "0OPONOR", "OOPONOR", "FOPOAOT", "ANOAEI", "ANODEIX",
+        "AIANIK", "MNOVT", "MNOYT", "MPOYT", "ENAPEH", "ENAPSH", "ENARXH", "ENAPSN",
+        "KUVNY", "KYVNY", "EWPYI", "EWRYI", "NAIAIAT", "NAIAT", "IATPIK", "OAPMAK", "QAPMAK",
+        "EKAABEN", "YTEPATOP", "TAAAEI", "EYNOAO", "SYNOAO", "ZYNONO", "MEPIKO", "KAOAPH",
+        "TEAIKH", "METPHTA", "APODEIE", "PWLHSH", "PWAHSH", "KOYNTOYPIQ"
+    )
+
+    private fun foldGreekUpper(text: String): String {
+        return text.uppercase(Locale.ROOT)
+            .replace('Ά', 'Α').replace('Έ', 'Ε').replace('Ή', 'Η')
+            .replace('Ί', 'Ι').replace('Ϊ', 'Ι').replace('Ό', 'Ο')
+            .replace('Ύ', 'Υ').replace('Ϋ', 'Υ').replace('Ώ', 'Ω')
+    }
+
+    internal fun isLatinOcrGreekReceipt(fullText: String): Boolean {
+        val greekCharCount = fullText.count { it in '\u0370'..'\u03FF' || it in '\u1F00'..'\u1FFF' }
+        if (greekCharCount >= 5) return false
+        return GREEK_LATIN_OCR_CONTEXT_REGEX.containsMatchIn(fullText)
+    }
+
+    /**
+     * Returns true ONLY when the on-device Greek Tesseract header fallback should run:
+     * 1. Neither AADE QR nor ML Kit produced a clean merchant name (`parsed.title.isBlank()`), AND
+     * 2. The receipt shows Greek receipt signals (`.gr`, AFM/A.O.M, DOY/A.O.Y, FPA/O.P.A, EYNOAO/TEAIKH,
+     *    Greek phone, or garbled Latin-Greek OCR in the top lines) — completely independent of UI language.
+     *
+     * Guarantees 0ms overhead on non-Greek receipts, AADE QR receipts, and clean Latin brands
+     * (FREGIO, PIZZA CHRIS, REWE, CARREFOUR, etc.).
+     */
+    internal fun shouldRunGreekHeaderOcrFallback(
+        parsed: ParsedReceiptData,
+        rawOcrText: String,
+        qrText: String? = null
+    ): Boolean {
+        if (parsed.title.isNotBlank()) return false
+        if (isLatinOcrGreekReceipt(rawOcrText)) return true
+        if (!qrText.isNullOrBlank() && qrText.contains(".gr", ignoreCase = true)) return true
+        val topLines = rawOcrText.lines().map { it.trim() }.filter { it.isNotBlank() }.take(6)
+        return topLines.any { isLikelyGarbledLatinGreek(it) }
+    }
+
+    /**
+     * Enriches an already-parsed receipt with clean Greek header text from Tesseract (`ell.traineddata`),
+     * preserving the existing amount/date/QR flags while extracting a clean Greek issuer name (excluding
+     * `Απόδειξη`, URLs, AFM/DOY, and customer `ΕΠΩΝΥΜΙΑ` blocks) and refining category detection.
+     */
+    internal fun enrichWithGreekHeaderText(
+        base: ParsedReceiptData,
+        greekHeaderText: String,
+        availableCategories: List<ExpenseCategory> = emptyList(),
+        learnedCategorySuggester: ((merchantTitle: String, merchantAfm: String) -> String?)? = null
+    ): ParsedReceiptData {
+        val trimmedHeader = greekHeaderText.trim()
+        if (trimmedHeader.isEmpty()) return base
+
+        val headerLines = trimmedHeader.lines().map { it.trim() }.filter { it.isNotBlank() }
+        val combinedText = "$trimmedHeader\n${base.rawExtractedText}"
+        val (headerTitle, headerCategory) = extractStoreName(
+            lines = headerLines,
+            fullText = combinedText,
+            availableCategories = availableCategories,
+            visionText = null
+        )
+
+        val finalTitle = if (base.title.isBlank() && headerTitle.isNotBlank()) {
+            headerTitle
+        } else {
+            base.title
+        }
+        val finalAfm = base.merchantAfm.ifBlank {
+            ReceiptAmountAndQrParser.extractAfm(trimmedHeader)
+        }
+
+        val learnedCat = learnedCategorySuggester?.invoke(finalTitle, finalAfm)?.takeIf { it.isNotBlank() }
+        val contentCat = detectCategoryFromContent(finalTitle, combinedText, availableCategories)
+        val resolvedCategory = when {
+            learnedCat != null -> resolveCategory(learnedCat, availableCategories)
+            contentCat.isNotBlank() -> resolveCategory(contentCat, availableCategories)
+            headerCategory.isNotBlank() -> resolveCategory(headerCategory, availableCategories)
+            else -> base.suggestedCategoryName
+        }
+
+        return base.copy(
+            title = finalTitle,
+            merchantAfm = finalAfm,
+            suggestedCategoryName = resolvedCategory
+        )
+    }
+
+    private fun hasForeignOrMixedDiacritics(word: String): Boolean {
+        if (word.any { it in FOREIGN_LATIN_DIACRITICS }) return true
+        val hasGermanOnly = word.any { it in "äöÄÖß" }
+        val hasPolish = word.any { it in "ąćęłńśźżĄĆĘŁŃŚŹŻ" }
+        val hasRomanian = word.any { it in "ășțşţĂȘȚŞŢ" }
+        val hasTilde = word.any { it in "ãõñÃÕÑ" }
+        val hasCedillaC = word.any { it in "çÇ" }
+        val hasGraveOrCircumflex = word.any { it in "àèìòùâêîôûÀÈÌÒÙÂÊÎÔÛ" }
+        if (hasGermanOnly && (hasPolish || hasRomanian || hasTilde || hasCedillaC || hasGraveOrCircumflex)) return true
+        if (hasPolish && (hasRomanian || hasTilde || hasCedillaC || hasGraveOrCircumflex)) return true
+        if (hasRomanian && (hasTilde || hasCedillaC)) return true
+        return false
+    }
+
+    private fun hasDigitEmbeddedInWord(word: String): Boolean {
+        val token = word.trim('"', '\'', '«', '»', '“', '”', '„', '*', '-', '_', '.', ',', ':', ';', '(', ')')
+        if (token.length < 3) return false
+        if (!token.any { it.isDigit() } || !token.any { it.isLetter() }) return false
+        if (SAFE_ALPHANUMERIC_BRAND_REGEX.matches(token)) return false
+        // OCR Φ->0 before 2+ letters (e.g. "0oponori", "0OPOAOTIKH")
+        if (Regex("""^0[A-Za-z]{2,}""").containsMatchIn(token)) return true
+        // OCR Ι->1 / Ε->3 / Σ->5 / Β->8 stuck to lowercase letters (e.g. "1atpeio", "3napeh")
+        if (Regex("""^[13568][a-z]{2,}""").containsMatchIn(token)) return true
+        // Digit embedded inside a letter word (e.g. "An0deixh", "Oop0aotikh", "Kuvn9ou")
+        if (Regex("""[A-Za-z][0-9][a-z]{2,}""").containsMatchIn(token)) return true
+        if (Regex("""[a-z]{2,}[0-9][A-Za-z]""").containsMatchIn(token)) return true
+        return false
+    }
+
+    private fun hasSuspiciousGreekContextDiacritics(line: String): Boolean {
+        val words = line.split(Regex("\\s+")).filter { it.isNotBlank() }
+        for (word in words) {
+            val cleanUpper = word.trim('"', '\'', '«', '»', '“', '”', '„', '*', '-', '.', ',').uppercase(Locale.ROOT)
+            if (cleanUpper == "CAFÉ" || cleanUpper == "CAFFÈ") continue
+            val hasNonAsciiLatinDiacritic = word.any { ch ->
+                ch.code >= 128 &&
+                    ch.isLetter() &&
+                    ch !in '\u0370'..'\u03FF' &&
+                    ch !in '\u1F00'..'\u1FFF'
+            }
+            if (hasNonAsciiLatinDiacritic) return true
+        }
+        return false
+    }
+
+    /**
+     * Detects unmistakably garbled Latin-only ML Kit OCR output produced from Greek script
+     * (e.g. "Enonyma Kuvnyou Ewpyia", "Anölalžn", "0oponori Kh Aeeh - Enapeh", "Nikoпoulos",
+     * "Oopoaotikh", "Mnovtatsa") while keeping clean Latin/European business names
+     * ("FREGIO", "PIZZA CHRIS", "MÜLLER", "CAFÉ", "ŻABKA", "REWE", "CARREFOUR", etc.) intact.
+     */
+    internal fun isLikelyGarbledLatinGreek(text: String): Boolean {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return false
+
+        // Rule C: Greek fiscal start/end headers and their common Latin-OCR garbled variants
+        if (GREEK_FISCAL_HEADER_REGEX.containsMatchIn(foldGreekUpper(trimmed))) {
+            return true
+        }
+
+        val words = trimmed.split(Regex("\\s+")).filter { it.isNotBlank() }
+        for (word in words) {
+            // 1. Mixed Cyrillic/Greek + Latin inside the same word (e.g. "Nikoпoulos", "Εwpyia")
+            var hasLatin = false
+            var hasGreek = false
+            var hasCyrillic = false
+            for (ch in word) {
+                when {
+                    ch in 'A'..'Z' || ch in 'a'..'z' -> hasLatin = true
+                    ch in '\u0370'..'\u03FF' || ch in '\u1F00'..'\u1FFF' -> hasGreek = true
+                    ch in '\u0400'..'\u04FF' -> hasCyrillic = true
+                }
+            }
+            if ((hasLatin && hasCyrillic) || (hasLatin && hasGreek) || (hasGreek && hasCyrillic)) {
+                return true
+            }
+            // Rule A: Foreign diacritics outside our 9 Latin languages or mixed diacritic families (e.g. "Anölalžn")
+            if (hasForeignOrMixedDiacritics(word)) {
+                return true
+            }
+            // Rule B: Digit embedded in a letter word from OCR Φ->0 / Ι->1 / Ε->3 (e.g. "0oponori")
+            if (hasDigitEmbeddedInWord(word)) {
+                return true
+            }
+        }
+
+        val upper = trimmed.uppercase(Locale.ROOT)
+        // 2. Explicit Latin-garbled Greek OCR stems
+        if (GARBLED_LATIN_GREEK_TOKENS.any { upper.contains(it) }) {
+            return true
+        }
+
+        // 3. Structural Greek-to-Latin OCR consonant/letter-pattern artifacts in Latin-only words
+        val latinOnlyWords = words
+            .map { it.replace(Regex("[^A-Za-z]"), "").uppercase(Locale.ROOT) }
+            .filter { it.length >= 4 }
+        if (latinOnlyWords.isEmpty()) return false
+
+        val garbledWordCount = latinOnlyWords.count { w ->
+            // Impossible consonant clusters from ML Kit misreading Greek ν/υ/ω/π/β/θ/φ/ξ:
+            // e.g. Kuvnyou (VNY), Ewpyia (EWP/WPY), Mnovtatsa (MNOV), Koyntoypiqth (Q not followed by U)
+            Regex("""(?:VNY|NVM|NVY|MNOV|MNOY|EWP|WPY|WPI|PWA|PWL|YWP|KWR|GWR|TWY|VPY|NVG)""").containsMatchIn(w) ||
+                // Q not followed by U inside a word (ML Kit maps Greek Φ/Θ/Ω to Q, e.g. Koyntoypiqth, Qarmakeio)
+                Regex("""Q(?!U)[A-Z]""").containsMatchIn(w) ||
+                // 5+ consecutive vowels/y (ML Kit maps Greek Δ/Λ/Θ/Φ/Ξ/Σ to A/O/E, e.g. Anoaeieh, Taaaeiac)
+                Regex("""[AEIOUY]{5,}""").containsMatchIn(w) ||
+                // Greek-OCR uppercase endings combined with internal Greek lookalike pairs
+                (Regex("""(?:IKH|HKH|KHS|THS|EIEH|OAO)$""").containsMatchIn(w) &&
+                    Regex("""(?:OO|AO|OA|AEI|EIE|YNP|PWL|KAO|TEA|MEP)""").containsMatchIn(w))
+        }
+
+        return garbledWordCount > 0
+    }
 
     /**
      * Primary parsing method supporting ML Kit Text (with spatial bounding boxes)
@@ -266,8 +595,8 @@ object ReceiptParser {
     ): ParsedReceiptData {
         val lines = rawText.lines().map { it.trim() }.filter { it.isNotBlank() }
 
-        // 1. Extract Store Name from the beginning of the receipt (existing OCR behavior unchanged)
-        val (ocrStoreName, ocrSuggestedCategory) = extractStoreName(lines, rawText, availableCategories)
+        // 1. Extract Store Name from the beginning of the receipt (with optional ML Kit font-height boost)
+        val (ocrStoreName, ocrSuggestedCategory) = extractStoreName(lines, rawText, availableCategories, visionText)
         var storeName = ocrStoreName
         var suggestedCategory = ocrSuggestedCategory
 
@@ -299,15 +628,30 @@ object ReceiptParser {
                 }?.value
                 if (knownFromQr != null) {
                     storeName = knownFromQr.displayName
-                    suggestedCategory = knownFromQr.defaultCategory
+                    suggestedCategory = detectCategoryFromContent(
+                        knownFromQr.displayName,
+                        "$rawText ${qrData.merchantName}",
+                        availableCategories
+                    ).ifBlank { knownFromQr.defaultCategory }
                 } else {
-                    storeName = qrData.merchantName.trim()
+                    // Clean Greek/Latin issuer name from AADE / e-invoice QR ALWAYS wins over Latin-garbled OCR
+                    storeName = qrData.merchantName.trim('"', '\'', '«', '»', '“', '”', '„', '*', ' ').trim()
                     val catFromQrName = matchCategoryByName(storeName, availableCategories).ifBlank {
-                        detectCategoryFromContent(storeName, rawText, availableCategories)
+                        detectCategoryFromContent(storeName, "$rawText ${qrData.merchantName}", availableCategories)
                     }
                     if (catFromQrName.isNotBlank()) {
                         suggestedCategory = catFromQrName
                     }
+                }
+            } else if (storeName.isBlank() && qrData.merchantAfm.isNotBlank()) {
+                val knownByQrAfm = GREEK_AFM_MERCHANTS[qrData.merchantAfm]
+                if (knownByQrAfm != null) {
+                    storeName = knownByQrAfm.displayName
+                    suggestedCategory = detectCategoryFromContent(
+                        knownByQrAfm.displayName,
+                        rawText,
+                        availableCategories
+                    ).ifBlank { knownByQrAfm.defaultCategory }
                 }
             }
         }
@@ -326,7 +670,8 @@ object ReceiptParser {
             timestamp = timestamp,
             suggestedCategoryName = resolvedCategory,
             merchantAfm = merchantAfm,
-            rawExtractedText = rawText
+            rawExtractedText = rawText,
+            isFromQr = qrData != null && qrData.amount > 0.0
         )
     }
 
@@ -362,7 +707,8 @@ object ReceiptParser {
             timestamp = if (qrData.timestamp > 0) qrData.timestamp else System.currentTimeMillis(),
             suggestedCategoryName = ocrParsed.suggestedCategoryName.ifBlank { defaultCategory(availableCategories) },
             merchantAfm = finalAfm,
-            rawExtractedText = qrText
+            rawExtractedText = qrText,
+            isFromQr = true
         )
     }
 
@@ -378,7 +724,10 @@ object ReceiptParser {
         "Ε.Ε.", "ΕΕ", "E.E.", "EE",
         "Ε.Π.Ε.", "ΕΠΕ", "E.P.E.", "EPE",
         "Ι.Κ.Ε.", "ΙΚΕ", "I.K.E.", "IKE",
-        "ΥΙΟΙ", "ΑΦΟΙ", "AFOI", "YIOI", "LTD", "SA", "LLC", "INC"
+        "ΥΙΟΙ", "ΑΦΟΙ", "AFOI", "YIOI",
+        "GMBH & CO. KG", "GMBH", "SARL", "S.A.R.L.", "S.A.S.", "SAS",
+        "S.R.L.", "SRL", "S.P.A.", "SPA", "S.L.", "B.V.", "N.V.",
+        "SP. Z O.O.", "PLC", "CORP", "LTD", "SA", "S.A.", "LLC", "INC"
     )
 
     /**
@@ -389,11 +738,31 @@ object ReceiptParser {
     private fun extractStoreName(
         lines: List<String>,
         fullText: String,
-        availableCategories: List<ExpenseCategory>
+        availableCategories: List<ExpenseCategory>,
+        visionText: Text? = null
     ): Pair<String, String> {
         val topLines = lines.take(12)
-        val upperTopText = topLines.joinToString("\n").uppercase(Locale.ROOT)
-        val upperFullText = fullText.uppercase(Locale.ROOT)
+        val upperTopText = foldGreekUpper(topLines.joinToString("\n"))
+        val upperFullText = foldGreekUpper(fullText)
+
+        // Optional ML Kit header line heights for larger-font merchant prominence boost
+        val lineHeightByText: Map<String, Int> = if (visionText != null) {
+            val map = HashMap<String, Int>()
+            for (block in visionText.textBlocks) {
+                for (mlLine in block.lines) {
+                    val h = mlLine.boundingBox?.height() ?: continue
+                    val key = mlLine.text.trim()
+                    if (key.isNotBlank() && h > (map[key] ?: 0)) {
+                        map[key] = h
+                    }
+                }
+            }
+            map
+        } else emptyMap()
+        val medianLineHeight = if (lineHeightByText.isNotEmpty()) {
+            val sorted = lineHeightByText.values.sorted()
+            sorted[sorted.size / 2]
+        } else 0
 
         val afm = ReceiptAmountAndQrParser.extractAfm(fullText)
         if (afm.isNotBlank()) {
@@ -405,12 +774,12 @@ object ReceiptParser {
 
         // 1. Direct Known Chain Match (check top lines first, then full receipt)
         for ((knownKey, merchant) in GREEK_KNOWN_MERCHANTS) {
-            if (upperTopText.contains(knownKey)) {
+            if (containsMerchantKey(upperTopText, knownKey)) {
                 return Pair(merchant.displayName, detectCategoryFromContent(merchant.displayName, upperFullText, availableCategories))
             }
         }
         for ((knownKey, merchant) in GREEK_KNOWN_MERCHANTS) {
-            if (upperFullText.contains(knownKey)) {
+            if (containsMerchantKey(upperFullText, knownKey)) {
                 return Pair(merchant.displayName, detectCategoryFromContent(merchant.displayName, upperFullText, availableCategories))
             }
         }
@@ -424,21 +793,65 @@ object ReceiptParser {
         )
 
         val candidates = mutableListOf<CandidateScore>()
+        val isLatinOcrGreek = isLatinOcrGreekReceipt(fullText)
+        val firstIssuerBoundaryIdx = topLines.indexOfFirst { ISSUER_HEADER_BOUNDARY_REGEX.containsMatchIn(foldGreekUpper(it)) }
+            .let { if (it >= 0) it else topLines.size }
+        val scanLimit = if (isLatinOcrGreek && firstIssuerBoundaryIdx > 0) {
+            firstIssuerBoundaryIdx
+        } else {
+            topLines.size
+        }
+        var inCustomerSection = false
 
-        for (i in topLines.indices) {
+        for (i in 0 until scanLimit) {
             val raw = topLines[i]
+            val foldedRaw = foldGreekUpper(raw)
+            if (CUSTOMER_SECTION_HEADER_REGEX.containsMatchIn(foldedRaw)) {
+                inCustomerSection = true
+                continue
+            }
+            if (inCustomerSection) {
+                // Lines immediately inside a Customer / Recipient block must never be treated as the issuer
+                continue
+            }
+            // Skip fiscal start/end header lines & garbled OCR lines without stopping — keep checking lines below!
+            if (GREEK_FISCAL_HEADER_REGEX.containsMatchIn(foldedRaw)) continue
+            if (isLikelyGarbledLatinGreek(raw)) continue
+
             val cleaned = cleanStoreNameLine(raw)
             if (!isAcceptableStoreCandidate(cleaned)) continue
+            if (isLikelyGarbledLatinGreek(cleaned)) continue
+            if (isLatinOcrGreek && hasSuspiciousGreekContextDiacritics(cleaned)) continue
 
             var score = 25 - (i * 2) // Strong preference for earlier lines
 
-            val upper = cleaned.uppercase(Locale.ROOT)
+            // Prioritize lines in the Issuer header block (above AFM / DOY / Tel / Date / Customer block)
+            if (i < firstIssuerBoundaryIdx) {
+                score += 20
+            }
 
-            // Positive Indicator 1: Contains legal corporate suffix (ΟΕ, ΑΕ, ΙΚΕ, ΚΑΙ ΣΙΑ, etc.)
-            val hasLegalSuffix = LEGAL_COMPANY_SUFFIXES.any { upper.contains(it) }
+            // Greek-Receipt Context Guard: prefer clean pure-ASCII issuer brands (e.g. PIZZA CHRIS, FREGIO, LIDL)
+            if (isLatinOcrGreek && cleaned.all { it.code < 128 }) {
+                score += 15
+            }
+
+            // Larger font height boost from ML Kit bounding boxes (common for store header logos/names)
+            if (medianLineHeight > 0) {
+                val h = lineHeightByText[raw] ?: 0
+                if (h >= (medianLineHeight * 1.25).toInt()) {
+                    score += 25
+                }
+            }
+
+            val upper = foldGreekUpper(cleaned)
+
+            // Positive Indicator 1: Contains legal corporate suffix (ΟΕ, ΑΕ, ΙΚΕ, GMBH, SARL, etc.)
+            val hasLegalSuffix = LEGAL_COMPANY_SUFFIXES.any { suffix ->
+                Regex("""(?:^|\s)${Regex.escape(suffix)}(?:$|\s)""").containsMatchIn(upper)
+            }
             if (hasLegalSuffix) score += 60
 
-            // Positive Indicator 2: Contains store/trade descriptor (ΥΠΕΡΑΓΟΡΑ, ΦΟΥΡΝΟΣ, ΨΗΤΟΠΩΛΕΙΟ, κλπ.)
+            // Positive Indicator 2: Contains store/trade descriptor (ΥΠΕΡΑΓΟΡΑ, ΦΟΥΡΝΟΣ, BOULANGERIE, APOTHEKE, etc.)
             val hasStoreType = GREEK_STORE_TYPE_CATEGORIES.keys.any { upper.contains(it) }
             if (hasStoreType) score += 60
 
@@ -446,7 +859,7 @@ object ReceiptParser {
             val wordCount = cleaned.split(Regex("\\s+")).count { it.isNotBlank() }
             if (wordCount in 2..5) score += 30
 
-            // Negative Indicator: Isolated short word (<= 4 chars with no vowels or strange consonant clusters)
+            // Negative Indicator: Isolated short word (<= 4 chars)
             if (wordCount == 1 && cleaned.length <= 4) {
                 score -= 50
             }
@@ -462,14 +875,38 @@ object ReceiptParser {
             return Pair(formatted, category)
         }
 
-        // Fallback: If no candidate scored, take first acceptable candidate from lines
-        for (l in lines.take(8)) {
+        // Fallback: If no candidate scored, take first clean non-garbled candidate above customer/issuer boundary
+        var fallbackInCustomer = false
+        val fallbackLimit = minOf(8, scanLimit)
+        for (l in topLines.take(fallbackLimit)) {
+            val foldedLine = foldGreekUpper(l)
+            if (CUSTOMER_SECTION_HEADER_REGEX.containsMatchIn(foldedLine)) {
+                fallbackInCustomer = true
+                continue
+            }
+            if (fallbackInCustomer) continue
+            if (GREEK_FISCAL_HEADER_REGEX.containsMatchIn(foldedLine)) continue
+            if (isLikelyGarbledLatinGreek(l)) continue
             val cl = cleanStoreNameLine(l)
-            if (isAcceptableStoreCandidate(cl) && cl.length in 3..40) {
-                return Pair(toGreekTitleCase(cl), defaultCategory(availableCategories))
+            if (isAcceptableStoreCandidate(cl) &&
+                !isLikelyGarbledLatinGreek(cl) &&
+                (!isLatinOcrGreek || !hasSuspiciousGreekContextDiacritics(cl)) &&
+                cl.length in 3..40
+            ) {
+                val formatted = toGreekTitleCase(cl)
+                return Pair(formatted, detectCategoryFromContent(formatted, upperFullText, availableCategories))
             }
         }
-        return Pair("Απόδειξη", defaultCategory(availableCategories))
+        // Prefer clean empty title over garbled Latin-Greek text, while STILL inferring category from full text
+        return Pair("", detectCategoryFromContent("", upperFullText, availableCategories))
+    }
+
+    private fun containsMerchantKey(upperText: String, key: String): Boolean {
+        return if (key.length <= 4) {
+            Regex("""(?:^|[^\p{L}\p{Nd}])${Regex.escape(key)}(?:$|[^\p{L}\p{Nd}])""").containsMatchIn(upperText)
+        } else {
+            upperText.contains(key)
+        }
     }
 
     /**
@@ -508,14 +945,18 @@ object ReceiptParser {
 
     private fun cleanStoreNameLine(line: String): String {
         return line
-            .replace(Regex("[^a-zA-Zα-ωΑ-Ωά-ώΆ-Ώ0-9\\s&.'\"-]"), " ")
+            .trim()
+            .trim('"', '\'', '«', '»', '“', '”', '„', '*', '-', '_', '.', ':', ';')
+            .replace(Regex("[^\\p{L}\\p{Nd}\\s&.'-]"), " ")
             .replace(Regex("\\s+"), " ")
+            .trim()
+            .trim('"', '\'', '«', '»', '“', '”', '„', '*', '-', '_', '.', ':', ';')
             .trim()
     }
 
     private fun isAcceptableStoreCandidate(line: String): Boolean {
         if (line.length < 3) return false
-        val upper = line.uppercase(Locale.ROOT)
+        val upper = foldGreekUpper(line)
 
         // Must have at least 2 letters
         val letterCount = line.count { it.isLetter() }
@@ -537,6 +978,11 @@ object ReceiptParser {
             return false
         }
 
+        val compactUpper = upper.replace(Regex("[.\\s-]"), "")
+        if (compactUpper in setOf("APY", "ALP", "TPY", "TDA", "ALS", "ΑΠΥ", "ΑΛΠ", "ΤΠΥ", "ΤΔΑ", "ΑΛΣ")) {
+            return false
+        }
+
         val cleanWords = upper.replace(Regex("[^a-zA-Zα-ωΑ-Ω0-9]"), " ").split(Regex("\\s+")).filter { it.isNotBlank() }
         val cashierTokens = setOf("KAT", "ΚΑΤ", "TAM", "ΤΑΜ", "ATM", "POS", "CLERK", "STORE")
         if (cleanWords.any { cashierTokens.contains(it) } && cleanWords.any { it.all { ch -> ch.isDigit() } }) {
@@ -550,8 +996,12 @@ object ReceiptParser {
             }
         }
 
-        // Disqualify postal codes or address patterns
-        if (upper.contains(Regex("""\b\d{5}\b""")) || upper.contains(Regex("""\b\d{3}\s\d{2}\b"""))) {
+        // Disqualify postal codes, address patterns, or priced line items (e.g. "PAGWTO KYPAKKI 15.00")
+        if (upper.contains(Regex("""\b\d{5}\b""")) ||
+            upper.contains(Regex("""\b\d{3}\s\d{2}\b""")) ||
+            upper.contains(Regex("""\b\d+[.,]\d{2}\b""")) ||
+            upper.contains('€') || upper.contains('$') || upper.contains('£')
+        ) {
             return false
         }
 
@@ -653,81 +1103,166 @@ object ReceiptParser {
         categories: List<ExpenseCategory>
     ): String {
         val combined = "$storeName $fullText".uppercase(Locale.ROOT)
+        // Strip Greek diacritics too so accented Greek text always matches uniformly
+        val folded = combined
+            .replace('Ά', 'Α').replace('Έ', 'Ε').replace('Ή', 'Η')
+            .replace('Ί', 'Ι').replace('Ϊ', 'Ι').replace('Ό', 'Ο')
+            .replace('Ύ', 'Υ').replace('Ϋ', 'Υ').replace('Ώ', 'Ω')
 
-        // 1. Pharmacy / Health
-        if (combined.contains("ΦΑΡΜΑΚ") || combined.contains("PHARM")) {
-            return findCategory(listOf("Υγεία", "Φαρμακείο", "Health"), "Υγεία & Φαρμακείο", categories)
+        fun hasAny(vararg needles: String): Boolean = needles.any { folded.contains(it) }
+
+        // 1. Doctor / Pharmacy / Health (Greek + International + Latin-garbled Greek homoglyphs)
+        if (hasAny(
+                // Pharmacy
+                "ΦΑΡΜΑΚ", "PHARM", "APOTHEK", "FARMAC", "APTEK", "WALGREENS", "BOOTS",
+                "FARMAK", "OAPMAK", "QAPMAK", "FAPMAK",
+                // Doctors & Medical specialties (Greek + Latin + ML Kit Latin-Greek homoglyphs)
+                "ΓΙΑΤΡ", "ΙΑΤΡ", "ΠΑΙΔΙΑΤΡ", "ΟΔΟΝΤΙΑΤΡ", "ΠΑΘΟΛΟΓ", "ΚΑΡΔΙΟΛΟΓ", "ΔΕΡΜΑΤΟΛΟΓ",
+                "ΟΦΘΑΛΜΙΑΤΡ", "ΓΥΝΑΙΚΟΛΟΓ", "ΟΡΘΟΠΕΔ", "ΨΥΧΟΛΟΓ", "ΦΥΣΙΚΟΘΕΡ", "ΚΛΙΝΙΚ",
+                "ΝΟΣΟΚΟΜ", "ΔΙΑΓΝΩΣΤ", "ΜΙΚΡΟΒΙΟΛ", "ΕΠΙΣΚΕΨ", "ΕΞΕΤΑΣ",
+                "PAIDIATR", "PAIAIATR", "PAIAIATP", "PAIDIATP", "NAIAIATP", "NAIATP",
+                "IATRIK", "IATPIK", "IATROS", "IATPOS", "IATPEIO", "IATREIO",
+                "ODONTIATR", "OAONTIATP", "OAONTIATR", "EPISKEPS", "ENISKEP",
+                "DIAGNOST", "AIATNWST", "MIKROBIOL", "MIKPOBIOL", "FYSIKOTHER", "OYSIKOOEP",
+                "PATHOLOG", "NAOOLOG", "KARDIOLOG", "ORTHOPED",
+                "DOCTOR", "CLINIC", "HOSPITAL", "DENTIST", "PEDIATR", "MEDICAL", "MEDIC",
+                "ARZT", "ZAHNARZT", "KLINIK", "MEDECIN", "MÉDECIN", "CLINIQUE", "MEDICO",
+                "MÉDICO", "CLINICA", "LEKARZ", "SPITAL", "HEALTH"
+            ) || Regex("""(?:^|[^A-ZΑ-Ω])DR\.?\s+[A-ZΑ-Ω]{2,}""").containsMatchIn(folded)
+        ) {
+            return findCategory(
+                listOf(
+                    "Γιατρ", "Υγεία", "Υγεια", "Φαρμακείο", "Φαρμακ",
+                    "Health", "Doctor", "Medical", "Pharmacy",
+                    "Gesund", "Arzt", "Santé", "Sante", "Salud", "Salute",
+                    "Saúde", "Saude", "Gezond", "Zdrow", "Sănăt", "Sanat"
+                ),
+                "Υγεία & Φαρμακείο",
+                categories
+            )
         }
 
         // 2. Supermarket / Grocery
-        if (combined.contains("ΣΟΥΠΕΡ") || combined.contains("SUPER") || combined.contains("MARKET") ||
-            combined.contains("ΜΑΡΚΕΤ") || combined.contains("ΠΑΝΤΟΠΩΛ") || combined.contains("ΜΑΝΑΒ") ||
-            combined.contains("ΚΡΕΟΠ") || combined.contains("ΙΧΘΥ") || combined.contains("ΥΠΕΡΑΓΟΡ") ||
-            combined.contains("ΤΡΟΦΙΜ") || combined.contains("LIDL") || combined.contains("ΛΙΝΤΛ") ||
-            combined.contains("ΣΚΛΑΒΕΝΙΤ") || combined.contains("ΜΑΣΟΥΤ") || combined.contains("ΒΑΣΙΛΟΠ")
+        if (hasAny(
+                "ΣΟΥΠΕΡ", "SOUPER", "SOYPER", "SUPER", "MARKET", "ΜΑΡΚΕΤ", "MAPKET",
+                "ΠΑΝΤΟΠΩΛ", "PANTOPOL", "ΜΑΝΑΒ", "MANABIK", "ΚΡΕΟΠ", "KREOPOL", "ΙΧΘΥ",
+                "ΥΠΕΡΑΓΟΡ", "YPERAGOR", "YTEPATOP", "ΤΡΟΦΙΜ", "LIDL", "ΛΙΝΤΛ", "AINTA",
+                "ΣΚΛΑΒΕΝΙΤ", "SKLAVENIT", "EKAABENIT", "ΜΑΣΟΥΤ", "MASOUT", "ΒΑΣΙΛΟΠ", "VASSILOP",
+                "REWE", "ALDI", "EDEKA", "KAUFLAND", "CARREFOUR", "AUCHAN", "MONOPRIX",
+                "TESCO", "SAINSBURY", "MERCADONA", "ESSELUNGA", "CONAD", "ALBERT HEIJN",
+                "BIEDRONKA", "ZABKA", "ŻABKA", "MEGA IMAGE", "WALMART", "TARGET", "COSTCO",
+                "WHOLE FOODS", "GROCER"
+            )
         ) {
-            return findCategory(listOf("Σούπερ", "Super", "Τρόφιμα", "Market"), "Σούπερ Μάρκετ", categories)
+            return findCategory(
+                listOf(
+                    "Σούπερ", "Σουπερ", "Super", "Τρόφιμα", "Market", "Grocer",
+                    "Supermarkt", "Supermarch", "Supermercado", "Supermercato", "Aliment"
+                ),
+                "Σούπερ Μάρκετ",
+                categories
+            )
         }
 
-        // 3. Cafe & Drinks
-        if (combined.contains("ΚΑΦΕ") || combined.contains("CAFE") || combined.contains("COFFEE") ||
-            combined.contains("ΜΠΑΡ") || combined.contains("BAR") || combined.contains("EVEREST") ||
-            combined.contains("ΓΡΗΓΟΡ") || combined.contains("GREGORY") || combined.contains("MIKEL")
-        ) {
-            return findCategory(listOf("Καφές", "Καφέδες", "Coffee", "Έξω", "Ποτά"), "Καφές & Έξω", categories)
+        // 3. Explicit Bakery / Pastry / Pizza / Dining / Delivery (checked before generic coffee so bakeries/pizzerias stay Food)
+        val hasExplicitFoodOrBakery = hasAny(
+            "ΦΟΥΡΝ", "FOURN", "FOYRN", "OOYPN", "ΑΡΤΟΠ", "ARTOP",
+            "BAKERY", "BÄCKEREI", "BACKEREI", "BOULANGERIE", "PATISSERIE",
+            "PANADERIA", "PANETTERIA", "BAKKERIJ", "PIEKARNIA",
+            "ΖΑΧΑΡ", "ZAXAR", "ZAXAP", "FREGIO", "PAGWTO", "ΠΑΓΩΤ", "GLUKO", "ΓΛΥΚ",
+            "ΜΠΟΥΓΑΤΣ", "BOUGATS", "MPOUGATS", "MPOYTATS", "MNOYTATS", "MNOUGATS", "MNOVTATS",
+            "ΤΥΡΟΠΙΤ", "TYROPIT", "SPANAKOPIT",
+            "ΕΣΤΙΑΤ", "ESTIATOR", "ΤΑΒΕΡΝ", "TAVERN", "ΨΗΤΟΠ", "PSITOP", "ΟΒΕΛ",
+            "PIZZ", "ΠΙΤΣ", "BURGER", "ΜΠΕΡΓΚΕΡ", "ΣΟΥΒΛΑΚ", "SOUVLAK", "GYROS", "ΓΥΡΟΣ",
+            "RESTAURANT", "TRATTORIA", "BISTRO", "DELIVERY", "EFOOD", "WOLT",
+            "GOODY", "MCDONALD", "KFC", "VENETI", "ΒΕΝΕΤ", "DOMINO"
+        )
+        if (hasExplicitFoodOrBakery) {
+            return findCategory(
+                listOf(
+                    "Φαγητό", "Φαγητο", "Delivery", "Εστιατόριο", "Food", "Dining", "Restaurant",
+                    "Essen", "Nourriture", "Comida", "Cibo", "Eten", "Jedzenie", "Mâncare", "Mancare"
+                ),
+                "Φαγητό & Delivery",
+                categories
+            )
         }
 
-        // 4. Food & Bakery & Delivery
-        if (combined.contains("ΦΟΥΡΝ") || combined.contains("ΑΡΤΟΠ") || combined.contains("BAKERY") ||
-            combined.contains("ΖΑΧΑΡ") || combined.contains("ΕΣΤΙΑΤ") || combined.contains("ΤΑΒΕΡΝ") ||
-            combined.contains("ΨΗΤΟΠ") || combined.contains("ΟΒΕΛ") || combined.contains("PIZZ") ||
-            combined.contains("BURGER") || combined.contains("DELIVERY") || combined.contains("EFOOD") ||
-            combined.contains("WOLT") || combined.contains("BOX") || combined.contains("GOODY") ||
-            combined.contains("MCDONALD") || combined.contains("KFC") || combined.contains("VENETI") ||
-            combined.contains("ΒΕΝΕΤ")
+        // 4. Cafe & Drinks
+        if (hasAny(
+                "ΚΑΦΕ", "CAFE", "COFFEE", "KAFE", "KAQE", "ESPRESSO", "FREDDO", "CAPPUCCINO",
+                "ΜΠΑΡ", "BAR", "EVEREST", "ΓΡΗΓΟΡ", "GREGORY", "MIKEL",
+                "STARBUCKS", "COSTA", "PRET A MANGER"
+            )
         ) {
-            return findCategory(listOf("Φαγητό", "Delivery", "Εστιατόριο", "Food"), "Φαγητό & Delivery", categories)
+            return findCategory(
+                listOf(
+                    "Καφέδες", "Καφές", "Καφε", "Coffee", "Cafe", "Έξω", "Ποτά",
+                    "Kaffee", "Café", "Caffè", "Koffie", "Kawa", "Cafea"
+                ),
+                "Καφές & Έξω",
+                categories
+            )
         }
 
         // 5. Fuel & Transit
-        if (combined.contains("ΠΡΑΤΗΡ") || combined.contains("ΒΕΝΖΙΝ") || combined.contains("SHELL") ||
-            combined.contains("BP") || combined.contains("EKO") || combined.contains("AVIN") ||
-            combined.contains("REVOIL") || combined.contains("ELIN") || combined.contains("ΕΛΙΝ") ||
-            combined.contains("ΚΑΥΣΙΜ") || combined.contains("GAS")
+        if (hasAny(
+                "ΠΡΑΤΗΡ", "ΒΕΝΖΙΝ", "SHELL", "BP", "EKO", "AVIN", "REVOIL", "ELIN", "ΕΛΙΝ",
+                "ΚΑΥΣΙΜ", "GAS", "TANKSTELLE", "PETROL", "ARAL", "ORLEN", "PETROM", "TOTALENERGIES"
+            )
         ) {
-            return findCategory(listOf("Μετακινήσεις", "Καύσιμα", "Βενζίνη", "Transit", "Fuel"), "Μετακινήσεις", categories)
+            return findCategory(
+                listOf(
+                    "Μετακινήσεις", "Καύσιμα", "Βενζίνη", "Transport", "Transit", "Fuel",
+                    "Verkehr", "Benzin", "Carburant", "Transporte", "Trasport", "Vervoer"
+                ),
+                "Μετακινήσεις",
+                categories
+            )
         }
 
         // 6. Technology & Retail
-        if (combined.contains("PUBLIC") || combined.contains("ΠΛΑΙΣΙΟ") || combined.contains("PLAISIO") ||
-            combined.contains("ΚΩΤΣΟΒ") || combined.contains("KOTSOV") || combined.contains("ΓΕΡΜΑΝ") ||
-            combined.contains("GERMAN") || combined.contains("TECH") || combined.contains("IKEA") ||
-            combined.contains("JUMBO") || combined.contains("ΒΙΒΛΙΟ")
+        if (hasAny(
+                "PUBLIC", "ΠΛΑΙΣΙΟ", "PLAISIO", "ΚΩΤΣΟΒ", "KOTSOV", "ΓΕΡΜΑΝ", "GERMAN",
+                "TECH", "IKEA", "JUMBO", "ΒΙΒΛΙΟ"
+            )
         ) {
-            return findCategory(listOf("Αγορές", "Τεχνολογία", "Ηλεκτρικά", "Shopping"), "Αγορές & Τεχνολογία", categories)
+            return findCategory(
+                listOf("Αγορές", "Τεχνολογία", "Ηλεκτρικά", "Shopping", "Tech"),
+                "Αγορές & Τεχνολογία",
+                categories
+            )
         }
 
         // 7. Clothing & Fashion
-        if (combined.contains("ZARA") || combined.contains("H&M") || combined.contains("BERSHKA") ||
-            combined.contains("STRADIVARIUS") || combined.contains("PULL") || combined.contains("OYSHO") ||
-            combined.contains("MASSIMO") || combined.contains("ΕΝΔΥΣ") || combined.contains("ΥΠΟΔΗΣ")
+        if (hasAny(
+                "ZARA", "H&M", "BERSHKA", "STRADIVARIUS", "PULL", "OYSHO", "MASSIMO",
+                "ΕΝΔΥΣ", "ΥΠΟΔΗΣ"
+            )
         ) {
-            return findCategory(listOf("Ένδυση", "Υπόδηση", "Ρούχα", "Fashion"), "Ένδυση & Υπόδηση", categories)
+            return findCategory(
+                listOf("Ένδυση", "Υπόδηση", "Ρούχα", "Fashion", "Clothing"),
+                "Ένδυση & Υπόδηση",
+                categories
+            )
         }
 
         // 8. Personal Care / Barber
-        if (combined.contains("ΚΟΜΜΩΤ") || combined.contains("BARBER") || combined.contains("BEAUTY") ||
-            combined.contains("HAIR") || combined.contains("HONDOS") || combined.contains("SEPHORA")
-        ) {
-            return findCategory(listOf("Προσωπική", "Φροντίδα", "Ομορφιά", "Beauty"), "Προσωπική Φροντίδα", categories)
+        if (hasAny("ΚΟΜΜΩΤ", "BARBER", "BEAUTY", "HAIR", "HONDOS", "SEPHORA")) {
+            return findCategory(
+                listOf("Προσωπική", "Φροντίδα", "Ομορφιά", "Beauty", "Care"),
+                "Προσωπική Φροντίδα",
+                categories
+            )
         }
 
         // 9. Utilities & Bills
-        if (combined.contains("ΔΕΗ") || combined.contains("DEI") || combined.contains("ΕΥΔΑΠ") ||
-            combined.contains("EYDAP") || combined.contains("ΕΥΑΘ") || combined.contains("COSMOTE") ||
-            combined.contains("VODAFONE") || combined.contains("NOVA") || combined.contains("PROTERGIA")
-        ) {
-            return findCategory(listOf("Λογαριασμοί", "Ρεύμα", "Νερό", "Τηλεφωνία", "Bills"), "Λογαριασμοί", categories)
+        if (hasAny("ΔΕΗ", "DEI", "ΕΥΔΑΠ", "EYDAP", "ΕΥΑΘ", "COSMOTE", "VODAFONE", "NOVA", "PROTERGIA")) {
+            return findCategory(
+                listOf("Λογαριασμοί", "Ρεύμα", "Νερό", "Τηλεφωνία", "Bills", "Utilities"),
+                "Λογαριασμοί",
+                categories
+            )
         }
 
         return defaultCategory(categories)
@@ -738,6 +1273,10 @@ object ReceiptParser {
             for (kw in keywords) {
                 val matched = categories.find { it.name.contains(kw, ignoreCase = true) }
                 if (matched != null) return matched.name
+            }
+            for (kw in keywords) {
+                val matchedByVoice = categories.find { it.voiceKeywords.contains(kw, ignoreCase = true) }
+                if (matchedByVoice != null) return matchedByVoice.name
             }
         }
         return defaultName
