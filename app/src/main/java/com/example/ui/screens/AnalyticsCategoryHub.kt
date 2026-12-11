@@ -149,7 +149,7 @@ internal fun AnalyticsCategoryTabBar(
                 .fillMaxWidth()
                 .onSizeChanged { viewportWidthPx = it.width }
                 .horizontalScroll(scrollState)
-                .padding(vertical = 8.dp)
+                .padding(vertical = 5.dp)
                 .testTag("analytics_category_tab_bar"),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -213,7 +213,7 @@ private fun AnalyticsCategoryPill(
         modifier = modifier.testTag("analytics_cat_${category.testTagId}")
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
@@ -221,13 +221,13 @@ private fun AnalyticsCategoryPill(
                 imageVector = category.icon(),
                 contentDescription = label,
                 tint = contentColor,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(15.dp)
             )
-            Spacer(modifier = Modifier.width(7.dp))
+            Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontSize = 13.sp,
+                    fontSize = 12.5.sp,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                 ),
                 color = contentColor,

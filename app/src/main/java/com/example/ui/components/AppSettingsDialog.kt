@@ -12,6 +12,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +55,7 @@ import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Pin
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Schedule
@@ -96,7 +98,10 @@ import com.example.data.model.Household
 import com.example.data.model.UserProfile
 import com.example.service.BankNotificationListenerService
 import com.example.ui.theme.Amber700
+import com.example.ui.theme.CLASSIC_FINSAY_GREEN_ARGB
+import com.example.ui.theme.DEFAULT_APP_BRAND_COLOR_ARGB
 import com.example.ui.theme.Emerald700
+import com.example.ui.theme.finsayColors
 import com.example.util.AppLockManager
 import com.example.util.Localization
 import com.google.firebase.auth.FirebaseUser
@@ -107,6 +112,7 @@ fun AppSettingsDialog(
     household: Household?,
     isSyncing: Boolean,
     themeMode: String,
+    appBrandColorArgb: Long = DEFAULT_APP_BRAND_COLOR_ARGB,
     appLanguage: String = "EL",
     launchWithChooser: Boolean,
     userProfile: UserProfile? = null,
@@ -115,13 +121,16 @@ fun AppSettingsDialog(
     reminderMinute: Int = 30,
     notificationConsentHandled: Boolean = false,
     bankAutoCatcherEnabled: Boolean = true,
+    smartRadarEnabled: Boolean = false,
     isPro: Boolean = false,
     onShowPremiumPaywall: (String) -> Unit = {},
     onAcceptNotificationConsent: () -> Unit = {},
     onToggleReminder: (Boolean) -> Unit = {},
     onSetReminderTime: (Int, Int) -> Unit = { _, _ -> },
     onToggleBankAutoCatcher: (Boolean) -> Unit = {},
+    onToggleSmartRadar: (Boolean) -> Unit = {},
     onThemeChange: (String) -> Unit,
+    onAppBrandColorChange: (Long) -> Unit = {},
     onLanguageChange: (String) -> Unit = {},
     onToggleLaunchWithChooser: (Boolean) -> Unit,
     onCreateHousehold: (String) -> Unit,
@@ -134,8 +143,11 @@ fun AppSettingsDialog(
     onMessage: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val brandColor = MaterialTheme.finsayColors.brand
+    var showAppColorPickerDialog by remember { mutableStateOf(false) }
     var showResetConfirmDialog by remember { mutableStateOf(false) }
     var showNotificationConsentDialog by remember { mutableStateOf(false) }
+    var showSmartNotificationsInfoDialog by remember { mutableStateOf(false) }
     var showBankInfoDialog by remember { mutableStateOf(false) }
     var showBankDisclosureDialog by remember { mutableStateOf(false) }
     var showBackupRestoreDialog by remember { mutableStateOf(false) }
@@ -179,6 +191,14 @@ fun AppSettingsDialog(
     ) { isGranted ->
         if (isGranted) {
             onToggleReminder(true)
+        }
+    }
+
+    val radarNotificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            onToggleSmartRadar(true)
         }
     }
 
@@ -254,14 +274,14 @@ fun AppSettingsDialog(
                 }
                 Surface(
                     shape = CircleShape,
-                    color = Emerald700.copy(alpha = 0.12f),
+                    color = brandColor.copy(alpha = 0.12f),
                     modifier = Modifier.size(38.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Settings,
                             contentDescription = null,
-                            tint = Emerald700,
+                            tint = brandColor,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -336,14 +356,14 @@ fun AppSettingsDialog(
                                 ) {
                                     Surface(
                                         shape = RoundedCornerShape(10.dp),
-                                        color = Emerald700.copy(alpha = 0.12f),
+                                        color = brandColor.copy(alpha = 0.12f),
                                         modifier = Modifier.size(34.dp)
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
                                                 imageVector = if (reminderEnabled) Icons.Default.NotificationsActive else Icons.Default.Bedtime,
                                                 contentDescription = null,
-                                                tint = Emerald700,
+                                                tint = brandColor,
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }
@@ -380,7 +400,7 @@ fun AppSettingsDialog(
                                         },
                                         colors = SwitchDefaults.colors(
                                             checkedThumbColor = Color.White,
-                                            checkedTrackColor = Emerald700,
+                                            checkedTrackColor = brandColor,
                                             uncheckedThumbColor = Color.White,
                                             uncheckedTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f),
                                             uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
@@ -426,7 +446,7 @@ fun AppSettingsDialog(
                                                 Icon(
                                                     imageVector = Icons.Default.Schedule,
                                                     contentDescription = null,
-                                                    tint = Emerald700,
+                                                    tint = brandColor,
                                                     modifier = Modifier.size(16.dp)
                                                 )
                                                 Spacer(modifier = Modifier.width(6.dp))
@@ -441,7 +461,7 @@ fun AppSettingsDialog(
                                             Surface(
                                                 shape = RoundedCornerShape(10.dp),
                                                 color = MaterialTheme.colorScheme.surface,
-                                                border = BorderStroke(1.dp, Emerald700.copy(alpha = 0.5f)),
+                                                border = BorderStroke(1.dp, brandColor.copy(alpha = 0.5f)),
                                                 modifier = Modifier
                                                     .width(88.dp)
                                                     .height(40.dp)
@@ -470,7 +490,7 @@ fun AppSettingsDialog(
                                                         text = "%02d:%02d".format(reminderHour, reminderMinute),
                                                         fontSize = 15.sp,
                                                         fontWeight = FontWeight.Bold,
-                                                        color = Emerald700,
+                                                        color = brandColor,
                                                         textAlign = TextAlign.Center,
                                                         modifier = Modifier.testTag("reminder_time_input")
                                                     )
@@ -483,6 +503,104 @@ fun AppSettingsDialog(
                         }
                     }
 
+                    // 4b. Section: Smart Financial Radar Notifications (Subscriptions, Bill Shocks & 7-day Renewals)
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = brandColor.copy(alpha = 0.12f),
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Alarm,
+                                            contentDescription = null,
+                                            tint = brandColor,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.width(12.dp))
+
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Text(
+                                        text = Localization.tr(
+                                            lang,
+                                            "Smart Notifications",
+                                            "Έξυπνες ειδοποιήσεις"
+                                        ),
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    IconButton(
+                                        onClick = { showSmartNotificationsInfoDialog = true },
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .testTag("smart_notifications_info_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Info,
+                                            contentDescription = Localization.tr(lang, "Info", "Πληροφορίες"),
+                                            tint = brandColor,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.width(8.dp))
+
+                                Switch(
+                                    checked = smartRadarEnabled,
+                                    onCheckedChange = { isChecked ->
+                                        if (isChecked) {
+                                            val needsNotificationPerm = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                                androidx.core.content.ContextCompat.checkSelfPermission(
+                                                    context,
+                                                    android.Manifest.permission.POST_NOTIFICATIONS
+                                                ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                                            if (needsNotificationPerm) {
+                                                radarNotificationPermissionLauncher.launch(
+                                                    android.Manifest.permission.POST_NOTIFICATIONS
+                                                )
+                                            } else {
+                                                onToggleSmartRadar(true)
+                                            }
+                                        } else {
+                                            onToggleSmartRadar(false)
+                                        }
+                                    },
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = Color.White,
+                                        checkedTrackColor = brandColor,
+                                        uncheckedThumbColor = Color.White,
+                                        uncheckedTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f),
+                                        uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                                    ),
+                                    modifier = Modifier.testTag("smart_radar_notifications_switch")
+                                )
+                            }
+                        }
+                    }
 
                     // Section: Ανάγνωση Τραπεζικών Push (Bank Auto-Catcher)
                     Column(modifier = Modifier.fillMaxWidth()) {
@@ -500,14 +618,14 @@ fun AppSettingsDialog(
                             ) {
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
-                                    color = Emerald700.copy(alpha = 0.12f),
+                                    color = brandColor.copy(alpha = 0.12f),
                                     modifier = Modifier.size(34.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             imageVector = Icons.Default.AccountBalance,
                                             contentDescription = null,
-                                            tint = Emerald700,
+                                            tint = brandColor,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -529,19 +647,6 @@ fun AppSettingsDialog(
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f, fill = false)
                                     )
-                                    Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = Amber700.copy(alpha = 0.15f),
-                                        border = BorderStroke(1.dp, Amber700.copy(alpha = 0.45f))
-                                    ) {
-                                        Text(
-                                            text = "Pro",
-                                            fontSize = 9.5.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = Amber700,
-                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                                        )
-                                    }
                                     IconButton(
                                         onClick = { showBankInfoDialog = true },
                                         modifier = Modifier
@@ -551,7 +656,7 @@ fun AppSettingsDialog(
                                         Icon(
                                             imageVector = Icons.Default.Info,
                                             contentDescription = Localization.tr(lang, "Info", "Πληροφορίες"),
-                                            tint = Emerald700,
+                                            tint = brandColor,
                                             modifier = Modifier.size(16.dp)
                                         )
                                     }
@@ -570,7 +675,7 @@ fun AppSettingsDialog(
                                     },
                                     colors = SwitchDefaults.colors(
                                         checkedThumbColor = Color.White,
-                                        checkedTrackColor = Emerald700,
+                                        checkedTrackColor = brandColor,
                                         uncheckedThumbColor = Color.White,
                                         uncheckedTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f),
                                         uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
@@ -605,14 +710,14 @@ fun AppSettingsDialog(
                                     ) {
                                         Surface(
                                             shape = RoundedCornerShape(10.dp),
-                                            color = Emerald700.copy(alpha = 0.12f),
+                                            color = brandColor.copy(alpha = 0.12f),
                                             modifier = Modifier.size(34.dp)
                                         ) {
                                             Box(contentAlignment = Alignment.Center) {
                                                 Icon(
                                                     imageVector = Icons.Default.Lock,
                                                     contentDescription = null,
-                                                    tint = Emerald700,
+                                                    tint = brandColor,
                                                     modifier = Modifier.size(18.dp)
                                                 )
                                             }
@@ -643,7 +748,7 @@ fun AppSettingsDialog(
                                             },
                                             colors = SwitchDefaults.colors(
                                                 checkedThumbColor = Color.White,
-                                                checkedTrackColor = Emerald700,
+                                                checkedTrackColor = brandColor,
                                                 uncheckedThumbColor = Color.White,
                                                 uncheckedTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f),
                                                 uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
@@ -667,7 +772,7 @@ fun AppSettingsDialog(
                                                     Icon(
                                                         imageVector = Icons.Default.Fingerprint,
                                                         contentDescription = null,
-                                                        tint = Emerald700,
+                                                        tint = brandColor,
                                                         modifier = Modifier.size(18.dp)
                                                     )
                                                     Spacer(modifier = Modifier.width(10.dp))
@@ -686,7 +791,7 @@ fun AppSettingsDialog(
                                                         },
                                                         colors = SwitchDefaults.colors(
                                                             checkedThumbColor = Color.White,
-                                                            checkedTrackColor = Emerald700,
+                                                            checkedTrackColor = brandColor,
                                                             uncheckedThumbColor = Color.White,
                                                             uncheckedTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f),
                                                             uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
@@ -699,7 +804,7 @@ fun AppSettingsDialog(
                                             Surface(
                                                 shape = RoundedCornerShape(10.dp),
                                                 color = MaterialTheme.colorScheme.surface,
-                                                border = BorderStroke(1.dp, Emerald700.copy(alpha = 0.35f)),
+                                                border = BorderStroke(1.dp, brandColor.copy(alpha = 0.35f)),
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .clip(RoundedCornerShape(10.dp))
@@ -719,7 +824,7 @@ fun AppSettingsDialog(
                                                     Icon(
                                                         imageVector = Icons.Default.Pin,
                                                         contentDescription = null,
-                                                        tint = Emerald700,
+                                                        tint = brandColor,
                                                         modifier = Modifier.size(16.dp)
                                                     )
                                                     Spacer(modifier = Modifier.width(6.dp))
@@ -727,7 +832,7 @@ fun AppSettingsDialog(
                                                         text = Localization.tr(lang, "Change 4-digit PIN", "Αλλαγή 4-ψήφιου PIN"),
                                                         fontSize = 12.5.sp,
                                                         fontWeight = FontWeight.SemiBold,
-                                                        color = Emerald700
+                                                        color = brandColor
                                                     )
                                                 }
                                             }
@@ -764,6 +869,82 @@ fun AppSettingsDialog(
                         )
                     }
 
+                    // Section: Χρώμα εφαρμογής (Dynamic Primary Brand Color)
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        val activeSwatchColor = remember(appBrandColorArgb) {
+                            if (appBrandColorArgb == DEFAULT_APP_BRAND_COLOR_ARGB) {
+                                Color(CLASSIC_FINSAY_GREEN_ARGB)
+                            } else {
+                                Color(appBrandColorArgb)
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable { showAppColorPickerDialog = true }
+                                .testTag("settings_app_color_row")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = brandColor.copy(alpha = 0.14f),
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Palette,
+                                            contentDescription = null,
+                                            tint = brandColor,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.width(12.dp))
+
+                                Text(
+                                    text = Localization.tr(lang, "App Color", "Χρώμα εφαρμογής"),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                Box(
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .clip(CircleShape)
+                                        .background(activeSwatchColor)
+                                        .border(
+                                            width = 1.5.dp,
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                                            shape = CircleShape
+                                        )
+                                )
+
+                                Spacer(modifier = Modifier.width(10.dp))
+
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
+                    }
+
                     // Section: Εξαγωγή & Επαναφορά Δεδομένων (Backup & Restore)
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Surface(
@@ -784,14 +965,14 @@ fun AppSettingsDialog(
                             ) {
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
-                                    color = Emerald700.copy(alpha = 0.12f),
+                                    color = brandColor.copy(alpha = 0.12f),
                                     modifier = Modifier.size(34.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             imageVector = Icons.Default.Backup,
                                             contentDescription = null,
-                                            tint = Emerald700,
+                                            tint = brandColor,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -839,14 +1020,14 @@ fun AppSettingsDialog(
                             ) {
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
-                                    color = Emerald700.copy(alpha = 0.12f),
+                                    color = brandColor.copy(alpha = 0.12f),
                                     modifier = Modifier.size(34.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             imageVector = Icons.Default.MailOutline,
                                             contentDescription = null,
-                                            tint = Emerald700,
+                                            tint = brandColor,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -1013,6 +1194,22 @@ fun AppSettingsDialog(
         )
     }
 
+    if (showAppColorPickerDialog) {
+        AppColorPickerDialog(
+            currentColorArgb = appBrandColorArgb,
+            appLanguage = appLanguage,
+            onApplyColor = { newArgb ->
+                onAppBrandColorChange(newArgb)
+                showAppColorPickerDialog = false
+            },
+            onResetDefault = {
+                onAppBrandColorChange(DEFAULT_APP_BRAND_COLOR_ARGB)
+                showAppColorPickerDialog = false
+            },
+            onDismiss = { showAppColorPickerDialog = false }
+        )
+    }
+
     if (showNotificationConsentDialog) {
         NotificationConsentDialog(
             appLanguage = appLanguage,
@@ -1033,6 +1230,50 @@ fun AppSettingsDialog(
             onDismiss = {
                 onToggleReminder(false)
                 showNotificationConsentDialog = false
+            }
+        )
+    }
+
+    if (showSmartNotificationsInfoDialog) {
+        AlertDialog(
+            onDismissRequest = { showSmartNotificationsInfoDialog = false },
+            shape = RoundedCornerShape(22.dp),
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.Alarm,
+                        contentDescription = null,
+                        tint = Emerald700,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = Localization.tr(lang, "Smart Notifications", "Έξυπνες ειδοποιήσεις"),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp
+                    )
+                }
+            },
+            text = {
+                Text(
+                    text = Localization.tr(
+                        lang,
+                        "Receive helpful, automatic alerts based on your recorded history:\n\n• Bill increases: notifies you when a category or recurring bill rises by 25% or more compared to your 3-6 month average\n• Hidden subscriptions: spots repeated monthly charges that haven't been added as recurring bills yet\n• Upcoming bills: reminds you about recurring bills due within the next 7 days\n\nAll analysis runs 100% locally on your device, with at most 1 quiet notification per day.",
+                        "Λάβετε χρήσιμες, αυτόματες ειδοποιήσεις με βάση το ιστορικό σας:\n\n• Αυξήσεις λογαριασμών: σας ενημερώνει όταν μια κατηγορία ή λογαριασμός αυξηθεί κατά 25% ή περισσότερο σε σχέση με τον μέσο όρο 3-6 μηνών\n• Κρυφές συνδρομές: εντοπίζει επαναλαμβανόμενες μηνιαίες χρεώσεις που δεν έχουν προστεθεί ακόμα στα πάγια\n• Επερχόμενα πάγια: σας υπενθυμίζει λογαριασμούς που λήγουν μέσα στις επόμενες 7 ημέρες\n\nΌλη η ανάλυση γίνεται 100% τοπικά στη συσκευή σας, με το πολύ 1 διακριτική ειδοποίηση την ημέρα."
+                    ),
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showSmartNotificationsInfoDialog = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = Emerald700),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(Localization.close(lang), color = Color.White, fontWeight = FontWeight.Bold)
+                }
             }
         )
     }
@@ -1238,18 +1479,19 @@ private fun ThemeCardOption(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val brandColor = MaterialTheme.finsayColors.brand
     val bgColor by animateColorAsState(
-        targetValue = if (isSelected) Emerald700.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        targetValue = if (isSelected) brandColor.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
         animationSpec = tween(200),
         label = "themeBg"
     )
     val borderColor by animateColorAsState(
-        targetValue = if (isSelected) Emerald700 else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
+        targetValue = if (isSelected) brandColor else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
         animationSpec = tween(200),
         label = "themeBorder"
     )
     val iconTint by animateColorAsState(
-        targetValue = if (isSelected) Emerald700 else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (isSelected) brandColor else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = tween(200),
         label = "themeTint"
     )

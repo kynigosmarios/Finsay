@@ -26,8 +26,18 @@ object BankNotificationSystemManager {
     @Volatile
     private var appContext: Context? = null
 
+    @Volatile
+    private var cachedAutoCatcherEnabled: Boolean? = null
+
+    @Volatile
+    private var cachedProEntitled: Boolean? = null
+
     fun init(context: Context) {
-        appContext = context.applicationContext
+        val app = context.applicationContext
+        appContext = app
+        // Warm volatile cache once on init to avoid repeated SharedPreferences lookups
+        isAutoCatcherEnabled(app)
+        isProEntitled(app)
         createNotificationChannel(context)
     }
 
@@ -46,18 +56,26 @@ object BankNotificationSystemManager {
     }
 
     fun isAutoCatcherEnabled(context: Context): Boolean {
-        return getPrefs(context).getBoolean(KEY_AUTO_CATCHER_ENABLED, false)
+        cachedAutoCatcherEnabled?.let { return it }
+        val value = getPrefs(context).getBoolean(KEY_AUTO_CATCHER_ENABLED, false)
+        cachedAutoCatcherEnabled = value
+        return value
     }
 
     fun setAutoCatcherEnabled(context: Context, enabled: Boolean) {
+        cachedAutoCatcherEnabled = enabled
         getPrefs(context).edit().putBoolean(KEY_AUTO_CATCHER_ENABLED, enabled).apply()
     }
 
     fun isProEntitled(context: Context): Boolean {
-        return getPrefs(context).getBoolean(KEY_PRO_ENTITLED, false)
+        cachedProEntitled?.let { return it }
+        val value = getPrefs(context).getBoolean(KEY_PRO_ENTITLED, false)
+        cachedProEntitled = value
+        return value
     }
 
     fun setProEntitled(context: Context, isPro: Boolean) {
+        cachedProEntitled = isPro
         getPrefs(context).edit().putBoolean(KEY_PRO_ENTITLED, isPro).apply()
     }
 

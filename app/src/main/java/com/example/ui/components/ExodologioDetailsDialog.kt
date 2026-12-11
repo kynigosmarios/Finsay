@@ -1,18 +1,13 @@
 package com.example.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,29 +23,21 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.RadioButtonChecked
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -74,11 +61,10 @@ import com.example.data.model.UserProfile
 import com.example.ui.theme.Amber700
 import com.example.ui.theme.Emerald700
 import com.example.ui.viewmodel.OikoNomosViewModel
-import com.example.util.DefaultPayerHelper
+import com.example.util.CurrencyFormatter
 import com.example.util.Localization
 import com.example.util.ProEntitlementHelper
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExodologioDetailsDialog(
     currentHousehold: Household?,
@@ -128,14 +114,14 @@ fun ExodologioDetailsDialog(
     var newHouseholdName by remember { mutableStateOf("") }
     var newHouseholdCurrencyCode by remember { mutableStateOf("EUR") }
     var showCreateCurrencyPicker by remember { mutableStateOf(false) }
-    var householdForCurrencyEdit by remember { mutableStateOf<Household?>(null) }
     var showClearConfirmDialog by remember { mutableStateOf(false) }
     var householdToDelete by remember { mutableStateOf<Household?>(null) }
-    var householdToRename by remember { mutableStateOf<Household?>(null) }
-    var renameInput by remember { mutableStateOf("") }
+    var editingHouseholdId by remember { mutableStateOf<String?>(null) }
 
     val householdsList = if (allHouseholds.isNotEmpty()) allHouseholds else listOfNotNull(currentHousehold)
-    var expandedShareHouseholdId by remember { mutableStateOf<String?>(null) }
+    val editingHousehold = remember(editingHouseholdId, householdsList) {
+        editingHouseholdId?.let { id -> householdsList.firstOrNull { it.id == id } }
+    }
 
     Column(
         modifier = Modifier
@@ -230,15 +216,14 @@ fun ExodologioDetailsDialog(
                         )
                     }
 
-                    // Unified List of All Households
+                    // Unified List of All Households (simplified, clean cards; full options via pencil button)
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         householdsList.forEach { household ->
                             val isSelected = household.id == currentHousehold?.id
                             val isCreator = isHouseholdOwner(household)
                             val householdRole = getHouseholdRole(household)
-                            val isShareExpanded = !isGuestMode && isCreator && expandedShareHouseholdId == household.id
-                            val sharedCount = household.memberUids
-                                .count { it.isNotBlank() && it != household.ownerId && it != currentUserId }
+                            val currencyOption = CurrencyFormatter.optionForCode(household.currencyCode)
+                            val isSharedProHere = ProEntitlementHelper.isSharedProActiveOnHousehold(household)
 
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
@@ -257,22 +242,22 @@ fun ExodologioDetailsDialog(
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Column(
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    // Top Row: Selection + Title + Edit/Delete (or Leave)
                                     Row(
                                         modifier = Modifier
-                                            .fillMaxWidth()
+                                            .weight(1f)
                                             .clickable {
                                                 if (!isSelected) {
                                                     onSelectHousehold(household)
                                                     onDismiss()
                                                 }
-                                            },
+                                            }
+                                            .padding(vertical = 2.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
@@ -283,285 +268,102 @@ fun ExodologioDetailsDialog(
                                             modifier = Modifier.size(20.dp)
                                         )
 
-                                        Text(
-                                            text = Localization.translateHouseholdName(household.name, lang).ifBlank { household.name },
-                                            fontSize = 15.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f)
-                                        )
-
-                                        if (isCreator) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            Text(
+                                                text = Localization.translateHouseholdName(household.name, lang).ifBlank { household.name },
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                            ) {
+                                                Text(
+                                                    text = "${Localization.householdRoleLabel(householdRole, lang)} • ${currencyOption.symbol} ${currencyOption.code}",
+                                                    fontSize = 11.5.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                if (isSelected) {
+                                                    Text(
+                                                        text = "• ${Localization.tr(lang, "Active", "Ενεργό")}",
+                                                        fontSize = 11.5.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = Emerald700,
+                                                        maxLines = 1,
+                                                        softWrap = false
+                                                    )
+                                                }
+                                                if (isSharedProHere) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Star,
+                                                        contentDescription = Localization.tr(lang, "PRO HOME", "PRO ΣΠΙΤΙ"),
+                                                        tint = Amber700,
+                                                        modifier = Modifier.size(13.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        IconButton(
+                                            onClick = {
+                                                onClearLookup()
+                                                editingHouseholdId = household.id
+                                            },
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .testTag("edit_household_btn_${household.id}")
+                                        ) {
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = Emerald700.copy(alpha = 0.12f),
+                                                modifier = Modifier.size(34.dp)
+                                            ) {
+                                                Box(contentAlignment = Alignment.Center) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Edit,
+                                                        contentDescription = Localization.edit(lang),
+                                                        tint = Emerald700,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        if (isCreator && onDeleteHousehold != null) {
+                                            IconButton(
+                                                onClick = { householdToDelete = household },
+                                                modifier = Modifier
+                                                    .size(48.dp)
+                                                    .testTag("delete_household_details_btn_${household.id}")
                                             ) {
                                                 Surface(
                                                     shape = CircleShape,
-                                                    color = Emerald700.copy(alpha = 0.12f),
-                                                    modifier = Modifier
-                                                        .size(34.dp)
-                                                        .clickable {
-                                                            householdToRename = household
-                                                            renameInput = household.name
-                                                        }
-                                                        .testTag("edit_household_btn_${household.id}")
+                                                    color = Color(0xFFEF4444).copy(alpha = 0.10f),
+                                                    modifier = Modifier.size(34.dp)
                                                 ) {
                                                     Box(contentAlignment = Alignment.Center) {
                                                         Icon(
-                                                            imageVector = Icons.Default.Edit,
-                                                            contentDescription = Localization.edit(lang),
-                                                            tint = Emerald700,
+                                                            imageVector = Icons.Default.Delete,
+                                                            contentDescription = Localization.tr(lang, "Delete Household", "Διαγραφή Εξοδολογίου"),
+                                                            tint = Color(0xFFEF4444),
                                                             modifier = Modifier.size(16.dp)
                                                         )
                                                     }
                                                 }
-
-                                                if (onDeleteHousehold != null) {
-                                                    Surface(
-                                                        shape = CircleShape,
-                                                        color = Color(0xFFEF4444).copy(alpha = 0.10f),
-                                                        modifier = Modifier
-                                                            .size(34.dp)
-                                                            .clickable { householdToDelete = household }
-                                                            .testTag("delete_household_details_btn_${household.id}")
-                                                    ) {
-                                                        Box(contentAlignment = Alignment.Center) {
-                                                            Icon(
-                                                                imageVector = Icons.Default.Delete,
-                                                                contentDescription = Localization.tr(lang, "Delete Household", "Διαγραφή Εξοδολογίου"),
-                                                                tint = Color(0xFFEF4444),
-                                                                modifier = Modifier.size(16.dp)
-                                                            )
-                                                        }
-                                                    }
-                                                }
                                             }
                                         }
-                                    }
-
-                                    // Bottom Metadata Row: Role + ACTIVE badge + Share button
-                                    FlowRow(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            modifier = Modifier.align(Alignment.CenterVertically)
-                                        ) {
-                                            HouseholdRoleBadge(role = householdRole, lang = lang)
-
-                                            HouseholdCurrencyBadge(
-                                                currencyCode = household.currencyCode,
-                                                isEditable = isCreator && onUpdateHouseholdCurrency != null,
-                                                onClick = { householdForCurrencyEdit = household }
-                                            )
-
-                                            if (isSelected) {
-                                                Surface(
-                                                    shape = RoundedCornerShape(8.dp),
-                                                    color = Emerald700
-                                                ) {
-                                                    Text(
-                                                        text = Localization.tr(lang, "ACTIVE", "ΕΝΕΡΓΟ"),
-                                                        color = Color.White,
-                                                        fontSize = 10.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        maxLines = 1,
-                                                        softWrap = false,
-                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                                    )
-                                                }
-                                            }
-
-                                            if (ProEntitlementHelper.isSharedProActiveOnHousehold(household)) {
-                                                Surface(
-                                                    shape = RoundedCornerShape(8.dp),
-                                                    color = Amber700.copy(alpha = 0.16f),
-                                                    border = BorderStroke(0.8.dp, Amber700.copy(alpha = 0.45f))
-                                                ) {
-                                                    Row(
-                                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = Icons.Default.Star,
-                                                            contentDescription = null,
-                                                            tint = Amber700,
-                                                            modifier = Modifier.size(11.dp)
-                                                        )
-                                                        Text(
-                                                            text = Localization.tr(lang, "PRO HOME", "PRO ΣΠΙΤΙ"),
-                                                            color = Amber700,
-                                                            fontSize = 9.5.sp,
-                                                            fontWeight = FontWeight.ExtraBold,
-                                                            maxLines = 1,
-                                                            softWrap = false
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        if (isCreator && !isGuestMode) {
-                                            Surface(
-                                                shape = RoundedCornerShape(10.dp),
-                                                color = if (isShareExpanded) Emerald700 else Emerald700.copy(alpha = 0.12f),
-                                                modifier = Modifier
-                                                    .align(Alignment.CenterVertically)
-                                                    .clickable {
-                                                        onClearLookup()
-                                                        expandedShareHouseholdId =
-                                                            if (isShareExpanded) null else household.id
-                                                    }
-                                                    .testTag("toggle_share_details_${household.id}")
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Share,
-                                                        contentDescription = Localization.share(lang),
-                                                        tint = if (isShareExpanded) Color.White else Emerald700,
-                                                        modifier = Modifier.size(14.dp)
-                                                    )
-                                                    Text(
-                                                        text = if (sharedCount > 0) {
-                                                            "${Localization.share(lang)} ($sharedCount)"
-                                                        } else {
-                                                            Localization.share(lang)
-                                                        },
-                                                        fontSize = 11.5.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = if (isShareExpanded) Color.White else Emerald700,
-                                                        maxLines = 1,
-                                                        softWrap = false
-                                                    )
-                                                    Icon(
-                                                        imageVector = if (isShareExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                                                        contentDescription = null,
-                                                        tint = if (isShareExpanded) Color.White else Emerald700,
-                                                        modifier = Modifier.size(14.dp)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    // Current user's own multi-select default payer picker (available to CREATOR, EDITOR & REGISTAR)
-                                    if (isSelected && allMembers.isNotEmpty() && currentUserId.isNotBlank()) {
-                                        val myDefaultPayers = DefaultPayerHelper.resolveAssignedDefaultPayers(
-                                            uid = currentUserId,
-                                            household = household,
-                                            members = allMembers
-                                        )
-                                        DefaultPayerMultiSelectRow(
-                                            selectedMembers = myDefaultPayers,
-                                            allMembers = allMembers,
-                                            lang = lang,
-                                            testTag = "default_payer_self_details_${household.id}",
-                                            onSelectionChanged = { memberIds ->
-                                                onAssignDefaultPayers(household.id, currentUserId, memberIds)
-                                            }
-                                        )
-                                    }
-
-                                    // 1 Pro for the Whole Household toggle (personal Pro creators only; max 1 household)
-                                    if (isPersonalPro && isCreator && !isGuestMode && onSelectSharedProHousehold != null) {
-                                        val isSharedProHere = ProEntitlementHelper.isSharedProActiveOnHousehold(household) &&
-                                            household.sharedProOwnerUid == currentUserId
-                                        Surface(
-                                            shape = RoundedCornerShape(12.dp),
-                                            color = if (isSharedProHere) Amber700.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
-                                            border = BorderStroke(
-                                                width = 0.8.dp,
-                                                color = if (isSharedProHere) Amber700.copy(alpha = 0.42f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                                            ),
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Star,
-                                                    contentDescription = null,
-                                                    tint = if (isSharedProHere) Amber700 else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(
-                                                        text = Localization.tr(lang, "Pro for whole household", "1 Pro για όλο το Σπίτι"),
-                                                        fontSize = 12.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = MaterialTheme.colorScheme.onSurface
-                                                    )
-                                                    Text(
-                                                        text = if (isSharedProHere) {
-                                                            Localization.tr(
-                                                                lang,
-                                                                "Active: all invited members get Pro here.",
-                                                                "Ενεργό: όλα τα προσκεκλημένα μέλη έχουν Pro εδώ."
-                                                            )
-                                                        } else {
-                                                            Localization.tr(
-                                                                lang,
-                                                                "Share your Pro with all members (1 household max).",
-                                                                "Μοιράσου το Pro με όλα τα μέλη (έως 1 εξοδολόγιο)."
-                                                            )
-                                                        },
-                                                        fontSize = 10.5.sp,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                                Switch(
-                                                    checked = isSharedProHere,
-                                                    onCheckedChange = { checked ->
-                                                        onSelectSharedProHousehold(if (checked) household.id else null)
-                                                    },
-                                                    colors = SwitchDefaults.colors(
-                                                        checkedThumbColor = Color.White,
-                                                        checkedTrackColor = Amber700
-                                                    ),
-                                                    modifier = Modifier.testTag("shared_pro_toggle_details_${household.id}")
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    AnimatedVisibility(
-                                        visible = isShareExpanded,
-                                        enter = FinsayMotion.ExpandEnter,
-                                        exit = FinsayMotion.ShrinkExit
-                                    ) {
-                                        HouseholdShareMask(
-                                            household = household,
-                                            appLanguage = appLanguage,
-                                            lookupState = lookupState,
-                                            resolvedUsersByUid = resolvedUsersByUid,
-                                            currentUserId = currentUserId,
-                                            allMembers = if (household.id == currentHousehold?.id) allMembers else emptyList(),
-                                            connectedUsers = connectedUsers,
-                                            onAssignDefaultPayer = onAssignDefaultPayer,
-                                            onAssignDefaultPayers = onAssignDefaultPayers,
-                                            onSearchUser = onSearchUser,
-                                            onClearLookup = onClearLookup,
-                                            onAddSharedUser = onAddSharedUser,
-                                            onChangeSharedUserRole = onChangeSharedUserRole,
-                                            onRemoveSharedUser = onRemoveSharedUser,
-                                            isGeneratingInvite = isGeneratingInvite,
-                                            onGenerateInviteLink = onGenerateInviteLink
-                                        )
                                     }
                                 }
                             }
@@ -578,6 +380,7 @@ fun ExodologioDetailsDialog(
                             .fillMaxWidth()
                             .clickable {
                                 if (isPersonalPro) {
+                                    newHouseholdName = ""
                                     showCreateDialog = true
                                 } else {
                                     onShowPremiumPaywall("multi_exodologio")
@@ -698,50 +501,39 @@ fun ExodologioDetailsDialog(
                 }
     }
 
-    // Rename Dialog
-    if (householdToRename != null) {
-        AlertDialog(
-            onDismissRequest = { householdToRename = null },
-            shape = RoundedCornerShape(20.dp),
-            title = {
-                Text(
-                    text = Localization.tr(lang, "Rename Household", "Επεξεργασία Εξοδολογίου"),
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                OutlinedTextField(
-                    value = renameInput,
-                    onValueChange = { renameInput = it },
-                    placeholder = { Text(Localization.tr(lang, "Household name", "Όνομα εξοδολογίου")) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val target = householdToRename
-                        val newName = renameInput.trim()
-                        householdToRename = null
-                        if (target != null && newName.isNotBlank()) {
-                            if (target.id == currentHousehold?.id) {
-                                onRenameHousehold(newName)
-                            }
-                            onRenameHouseholdById?.invoke(target.id, newName)
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Emerald700, contentColor = Color.White)
-                ) {
-                    Text(Localization.save(lang), fontWeight = FontWeight.Bold, color = Color.White)
+    // Household Edit Bottom Sheet (all household details & options)
+    editingHousehold?.let { target ->
+        HouseholdEditBottomSheet(
+            household = target,
+            isSelected = target.id == currentHousehold?.id,
+            isCreator = isHouseholdOwner(target),
+            householdRole = getHouseholdRole(target),
+            appLanguage = appLanguage,
+            currentUserId = currentUserId,
+            isGuestMode = isGuestMode,
+            isPersonalPro = isPersonalPro,
+            allMembers = allMembers,
+            connectedUsers = connectedUsers,
+            lookupState = lookupState,
+            resolvedUsersByUid = resolvedUsersByUid,
+            isGeneratingInvite = isGeneratingInvite,
+            onRename = { newName ->
+                if (target.id == currentHousehold?.id) {
+                    onRenameHousehold(newName)
                 }
+                onRenameHouseholdById?.invoke(target.id, newName)
             },
-            dismissButton = {
-                TextButton(onClick = { householdToRename = null }) {
-                    Text(Localization.cancel(lang))
-                }
-            }
+            onUpdateHouseholdCurrency = onUpdateHouseholdCurrency,
+            onAssignDefaultPayer = onAssignDefaultPayer,
+            onAssignDefaultPayers = onAssignDefaultPayers,
+            onSearchUser = onSearchUser,
+            onClearLookup = onClearLookup,
+            onAddSharedUser = onAddSharedUser,
+            onChangeSharedUserRole = onChangeSharedUserRole,
+            onRemoveSharedUser = onRemoveSharedUser,
+            onSelectSharedProHousehold = onSelectSharedProHousehold,
+            onGenerateInviteLink = onGenerateInviteLink,
+            onDismiss = { editingHouseholdId = null }
         )
     }
 
@@ -750,13 +542,20 @@ fun ExodologioDetailsDialog(
         AlertDialog(
             onDismissRequest = { showCreateDialog = false },
             shape = RoundedCornerShape(20.dp),
-            title = { Text(Localization.tr(lang, "New Household", "Νέο Εξοδολόγιο"), fontWeight = FontWeight.Bold) },
+            title = {
+                Text(
+                    text = Localization.tr(lang, "New Household", "Νέο Εξοδολόγιο"),
+                    fontWeight = FontWeight.Bold
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
                         value = newHouseholdName,
                         onValueChange = { newHouseholdName = it },
-                        placeholder = { Text(Localization.tr(lang, "e.g. Home, Work, Trip", "π.χ. Σπίτι, Εργασία, Ταξίδι")) },
+                        placeholder = {
+                            Text(Localization.tr(lang, "e.g. Home, Work, Trip", "π.χ. Σπίτι, Εργασία, Ταξίδι"))
+                        },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -814,18 +613,6 @@ fun ExodologioDetailsDialog(
                 showCreateCurrencyPicker = false
             },
             onDismiss = { showCreateCurrencyPicker = false }
-        )
-    }
-
-    householdForCurrencyEdit?.let { targetHousehold ->
-        HouseholdCurrencyPickerDialog(
-            selectedCurrencyCode = targetHousehold.currencyCode,
-            lang = lang,
-            onSelectCurrency = { option ->
-                onUpdateHouseholdCurrency?.invoke(targetHousehold.id, option.code)
-                householdForCurrencyEdit = null
-            },
-            onDismiss = { householdForCurrencyEdit = null }
         )
     }
 

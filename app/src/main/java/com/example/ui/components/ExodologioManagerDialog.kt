@@ -460,6 +460,7 @@ fun ExodologioManagerDialog(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                     onClick = {
                         if (isPersonalPro) {
+                            newHouseholdName = ""
                             showCreateDialog = true
                         } else {
                             onShowPremiumPaywall("multi_exodologio")
@@ -565,13 +566,20 @@ fun ExodologioManagerDialog(
             onDismissRequest = { showCreateDialog = false },
             shape = RoundedCornerShape(24.dp),
             containerColor = colors.cardSurface,
-            title = { Text(Localization.tr(lang, "New Household", "Νέο Εξοδολόγιο"), fontWeight = FontWeight.Bold) },
+            title = {
+                Text(
+                    text = Localization.tr(lang, "New Household", "Νέο Εξοδολόγιο"),
+                    fontWeight = FontWeight.Bold
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
                         value = newHouseholdName,
                         onValueChange = { newHouseholdName = it },
-                        placeholder = { Text(Localization.tr(lang, "e.g. Home, Work, Travel", "π.χ. Σπίτι, Εργασία, Ταξίδι")) },
+                        placeholder = {
+                            Text(Localization.tr(lang, "e.g. Home, Work, Travel", "π.χ. Σπίτι, Εργασία, Ταξίδι"))
+                        },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()

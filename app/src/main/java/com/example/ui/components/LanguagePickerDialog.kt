@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.Emerald700
+import com.example.ui.theme.finsayColors
 import com.example.util.Localization
 
 @Composable
@@ -114,6 +115,7 @@ fun LanguageSettingsCard(
     modifier: Modifier = Modifier
 ) {
     val currentLang = Localization.Language.fromCode(currentLanguageCode)
+    val brandColor = MaterialTheme.finsayColors.brand
     var showDialog by remember { mutableStateOf(false) }
 
     Surface(
@@ -128,42 +130,33 @@ fun LanguageSettingsCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = Emerald700.copy(alpha = 0.14f),
+                color = brandColor.copy(alpha = 0.14f),
                 modifier = Modifier.size(34.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Default.Language,
                         contentDescription = null,
-                        tint = Emerald700,
+                        tint = brandColor,
                         modifier = Modifier.size(18.dp)
                     )
                 }
             }
             Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = Localization.language(currentLang),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "${currentLang.flag} ${currentLang.displayName}",
-                    fontSize = 12.5.sp,
-                    color = Emerald700,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = Localization.language(currentLang),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
             Icon(
                 imageVector = Icons.Default.KeyboardArrowDown,
                 contentDescription = Localization.changeAction(currentLang),
@@ -191,6 +184,7 @@ fun LanguagePickerDialog(
     onSelect: (Localization.Language) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val brandColor = MaterialTheme.finsayColors.brand
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(24.dp),
@@ -201,14 +195,14 @@ fun LanguagePickerDialog(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = Emerald700.copy(alpha = 0.14f),
+                    color = brandColor.copy(alpha = 0.14f),
                     modifier = Modifier.size(34.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Language,
                             contentDescription = null,
-                            tint = Emerald700,
+                            tint = brandColor,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -235,10 +229,10 @@ fun LanguagePickerDialog(
                     Surface(
                         onClick = { onSelect(language) },
                         shape = RoundedCornerShape(14.dp),
-                        color = if (isSelected) Emerald700.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                        color = if (isSelected) brandColor.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                         border = BorderStroke(
                             width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) Emerald700 else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                            color = if (isSelected) brandColor else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -260,7 +254,7 @@ fun LanguagePickerDialog(
                                 text = language.displayName,
                                 fontSize = 14.5.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) Emerald700 else MaterialTheme.colorScheme.onSurface,
+                                color = if (isSelected) brandColor else MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
@@ -268,7 +262,7 @@ fun LanguagePickerDialog(
                             if (isSelected) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = Emerald700,
+                                    color = brandColor,
                                     modifier = Modifier.size(22.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
@@ -294,7 +288,7 @@ fun LanguagePickerDialog(
                 Text(
                     text = Localization.close(currentLanguage),
                     fontWeight = FontWeight.SemiBold,
-                    color = Emerald700
+                    color = brandColor
                 )
             }
         }

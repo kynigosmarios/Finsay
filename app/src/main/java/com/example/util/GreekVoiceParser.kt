@@ -737,6 +737,25 @@ object GreekVoiceParser {
         )
     }
 
+    fun parseIntent(
+        prompt: String,
+        categories: List<ExpenseCategory>,
+        allMembers: List<FamilyMember>,
+        preferredDefaultPayer: FamilyMember? = null,
+        preferredDefaultPayers: List<FamilyMember> = listOfNotNull(preferredDefaultPayer),
+        lang: Localization.Language = Localization.Language.GREEK,
+        nowMillis: Long = System.currentTimeMillis()
+    ): VoiceIntentParser.ParsedVoiceIntent {
+        return VoiceIntentParser.parse(
+            prompt = prompt,
+            categories = categories,
+            allMembers = allMembers,
+            preferredDefaultPayers = preferredDefaultPayers,
+            lang = lang,
+            nowMillis = nowMillis
+        )
+    }
+
     fun parse(
         prompt: String,
         categories: List<ExpenseCategory>,

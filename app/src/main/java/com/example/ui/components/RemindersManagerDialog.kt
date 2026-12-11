@@ -81,6 +81,7 @@ import com.example.ui.theme.Amber700
 import com.example.ui.theme.Emerald700
 import com.example.util.Localization
 import com.example.util.RecurringScheduleHelper
+import com.example.util.SubscriptionAndAnomalyRadarHelper
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -96,6 +97,9 @@ fun RemindersManagerDialog(
     isPro: Boolean = false,
     onShowPremiumPaywall: (String) -> Unit = {},
     appLanguage: String = "EL",
+    expenses: List<Expense> = emptyList(),
+    dismissedRadarKeys: Set<String> = emptySet(),
+    onDismissRadarInsight: (String) -> Unit = {},
     onDismiss: () -> Unit,
     onSaveReminder: (
         id: Long,
@@ -125,6 +129,43 @@ fun RemindersManagerDialog(
 
     var showEditor by remember { mutableStateOf(false) }
     var reminderToEdit by remember { mutableStateOf<RecurringExpense?>(null) }
+
+    val radarReport = remember(expenses, reminders, dismissedRadarKeys) {
+        SubscriptionAndAnomalyRadarHelper.analyze(
+            expenses = expenses,
+            activeRecurring = reminders,
+            dismissedKeys = dismissedRadarKeys
+        )
+    }
+
+    val convertCandidateOneTap: (SubscriptionAndAnomalyRadarHelper.HiddenSubscriptionCandidate) -> Unit = { candidate ->
+        if (!com.example.util.FreePlanLimitsHelper.canAddActiveRecurringExpense(isPro, reminders.count { it.isActive })) {
+            onShowPremiumPaywall("recurring_expense_limit")
+        } else {
+            val suggested = candidate.toSuggestedRecurringExpense()
+            val payer = defaultPayerMembers.firstOrNull() ?: defaultPayerMember
+            onSaveReminder(
+                0L,
+                suggested.title,
+                suggested.amount,
+                suggested.categoryId,
+                suggested.categoryName,
+                suggested.dayOfMonth,
+                suggested.reminderHour,
+                suggested.reminderMinute,
+                suggested.splitType,
+                emptyList(),
+                Localization.familyShared(lang),
+                Localization.tr(lang, "Recurring bill", "Πάγιος λογαριασμός"),
+                payer?.id ?: 0L,
+                payer?.name.orEmpty(),
+                if (payer != null) "${payer.id}" else "",
+                "",
+                suggested.frequency,
+                suggested.anchorMonth
+            )
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -230,8 +271,17 @@ fun RemindersManagerDialog(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                verticalArrangement = if (radarReport.hasAnyInsights) Arrangement.Top else Arrangement.Center
             ) {
+                if (radarReport.hasAnyInsights) {
+                    FinancialRadarCard(
+                        report = radarReport,
+                        lang = lang,
+                        onConvertToRecurring = convertCandidateOneTap,
+                        onDismissInsight = onDismissRadarInsight
+                    )
+                    Spacer(modifier = Modifier.height(18.dp))
+                }
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -321,6 +371,16 @@ fun RemindersManagerDialog(
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        if (radarReport.hasAnyInsights) {
+                            item(key = "financial_radar_card", contentType = "radar_card") {
+                                FinancialRadarCard(
+                                    report = radarReport,
+                                    lang = lang,
+                                    onConvertToRecurring = convertCandidateOneTap,
+                                    onDismissInsight = onDismissRadarInsight
+                                )
+                            }
+                        }
                         items(
                             items = reminders,
                             key = { it.id },

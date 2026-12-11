@@ -60,6 +60,11 @@
     native <methods>;
 }
 
+# WorkManager FinancialRadarWorker (explicit R8 defense-in-depth for WorkerFactory reflection)
+-keep class com.example.reminder.FinancialRadarWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+
 # Strip verbose, debug, info, and warning logs in release builds
 -assumenosideeffects class android.util.Log {
     public static int v(...);

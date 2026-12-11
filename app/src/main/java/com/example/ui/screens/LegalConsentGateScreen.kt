@@ -25,19 +25,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -58,6 +60,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -96,90 +99,59 @@ fun LegalConsentGateScreen(
             modifier = Modifier.fillMaxSize(),
             containerColor = MaterialTheme.colorScheme.background
         ) { innerPadding ->
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to brandAccent.copy(alpha = if (isDark) 0.14f else 0.08f),
-                                0.34f to Color.Transparent,
-                                1.0f to Color.Transparent
-                            )
-                        )
-                    )
+                    .padding(innerPadding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Logo & App Name — exact same size, color, and position as AuthScreen
+                OikoNomosLogo(size = 60.dp)
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Text(
+                    text = "Finsay",
+                    fontFamily = ModernFontFamily,
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-0.5).sp,
+                    color = LogoGreen
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Main Card — matching AuthScreen's exact card shape, border, and elevation
+                Card(
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp, vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .fillMaxWidth()
+                        .widthIn(max = 480.dp)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .widthIn(max = 480.dp)
-                            .weight(1f, fill = false),
+                            .padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // Top bar: compact language switcher on the right
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            CompactLanguageToggle(
-                                currentLanguage = appLanguage,
-                                accentColor = brandAccent,
-                                onSelectLanguage = { viewModel.setAppLanguage(it) }
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(28.dp))
-
-                        // Brand Emblem Lockup
-                        Surface(
-                            shape = RoundedCornerShape(22.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(
-                                1.dp,
-                                brandAccent.copy(alpha = if (isDark) 0.28f else 0.16f)
-                            ),
-                            shadowElevation = 2.dp,
-                            modifier = Modifier.size(72.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                OikoNomosLogo(size = 44.dp)
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Text(
-                            text = "Finsay",
-                            fontFamily = ModernFontFamily,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = (-0.4).sp,
-                            color = if (isDark) Emerald500 else LogoGreen
-                        )
-
-                        Spacer(modifier = Modifier.height(30.dp))
-
-                        // Warm, non-repetitive editorial headline
                         Text(
                             text = Localization.tr(lang, "Before we begin", "Πριν ξεκινήσουμε"),
                             fontFamily = ModernFontFamily,
-                            fontSize = 26.sp,
+                            fontSize = 20.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = (-0.5).sp,
-                            color = MaterialTheme.colorScheme.onBackground,
+                            letterSpacing = (-0.3).sp,
+                            color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         )
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
 
                         Text(
                             text = Localization.tr(
@@ -187,73 +159,70 @@ fun LegalConsentGateScreen(
                                 "Your privacy and security always come first.",
                                 "Η ασφάλεια και το απόρρητό σας είναι πάντα προτεραιότητα."
                             ),
-                            fontSize = 15.sp,
-                            lineHeight = 22.sp,
+                            fontSize = 12.5.sp,
+                            lineHeight = 17.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 8.dp)
+                            textAlign = TextAlign.Center
                         )
 
-                        Spacer(modifier = Modifier.height(32.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                        // Three calm, scannable privacy assurances
-                        Surface(
-                            shape = RoundedCornerShape(22.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(
-                                1.dp,
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.45f else 0.55f)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
+                        // Four calm, scannable privacy & clean-experience assurances
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 20.dp, vertical = 20.dp),
-                                verticalArrangement = Arrangement.spacedBy(18.dp)
-                            ) {
-                                PrivacyPromiseRow(
-                                    icon = Icons.Outlined.Lock,
-                                    accentColor = brandAccent,
-                                    title = Localization.tr(lang, "Encrypted & GDPR compliant", "Κρυπτογραφημένα δεδομένα"),
-                                    subtitle = Localization.tr(
-                                        lang,
-                                        "Protected storage built to European privacy standards.",
-                                        "Ασφαλής αποθήκευση σύμφωνα με τα πρότυπα GDPR."
-                                    )
+                            PrivacyPromiseRow(
+                                icon = Icons.Outlined.Lock,
+                                accentColor = brandAccent,
+                                title = Localization.tr(lang, "Encrypted & GDPR compliant", "Κρυπτογραφημένα δεδομένα"),
+                                subtitle = Localization.tr(
+                                    lang,
+                                    "Safe storage built to GDPR standards.",
+                                    "Ασφαλής αποθήκευση με πρότυπα GDPR."
                                 )
-                                PrivacyPromiseRow(
-                                    icon = Icons.Outlined.VerifiedUser,
-                                    accentColor = brandAccent,
-                                    title = Localization.tr(lang, "Strictly private", "Αυστηρά ιδιωτικά"),
-                                    subtitle = Localization.tr(
-                                        lang,
-                                        "We never sell or share your personal finances.",
-                                        "Δεν κοινοποιούμε ούτε πουλάμε τα δεδομένα σας."
-                                    )
+                            )
+                            PrivacyPromiseRow(
+                                icon = Icons.Outlined.VerifiedUser,
+                                accentColor = brandAccent,
+                                title = Localization.tr(lang, "Strictly private", "Αυστηρά ιδιωτικά"),
+                                subtitle = Localization.tr(
+                                    lang,
+                                    "We never sell or share your data.",
+                                    "Ποτέ δεν πουλάμε τα δεδομένα σας."
                                 )
-                                PrivacyPromiseRow(
-                                    icon = Icons.Outlined.Tune,
-                                    accentColor = brandAccent,
-                                    title = Localization.tr(lang, "Always in your control", "Πάντα στον έλεγχό σας"),
-                                    subtitle = Localization.tr(
-                                        lang,
-                                        "Export or delete your account whenever you want.",
-                                        "Εξαγωγή ή διαγραφή λογαριασμού ανά πάσα στιγμή."
-                                    )
+                            )
+                            PrivacyPromiseRow(
+                                icon = Icons.Outlined.Tune,
+                                accentColor = brandAccent,
+                                title = Localization.tr(lang, "Always in your control", "Πάντα στον έλεγχό σας"),
+                                subtitle = Localization.tr(
+                                    lang,
+                                    "Export or delete your data anytime.",
+                                    "Εξαγωγή ή διαγραφή όποτε θέλετε."
                                 )
-                            }
+                            )
+                            PrivacyPromiseRow(
+                                icon = Icons.Outlined.Block,
+                                accentColor = brandAccent,
+                                title = Localization.tr(lang, "No ads", "Χωρίς διαφημίσεις"),
+                                subtitle = Localization.tr(
+                                    lang,
+                                    "Clean experience, zero distractions.",
+                                    "Καθαρή εμπειρία, μηδέν διακοπές."
+                                )
+                            )
                         }
 
-                        Spacer(modifier = Modifier.height(32.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                        // Single, clean consent checkbox with inline clickable links (zero repetition)
+                        // Consent checkbox with inline clickable links
                         val isErrorBorder = showCheckboxError && !isChecked
                         val consentContainerBg by animateColorAsState(
                             targetValue = when {
                                 isErrorBorder -> MaterialTheme.colorScheme.error.copy(alpha = 0.07f)
-                                isChecked -> brandAccent.copy(alpha = if (isDark) 0.14f else 0.08f)
-                                else -> MaterialTheme.colorScheme.surface
+                                isChecked -> brandAccent.copy(alpha = if (isDark) 0.14f else 0.07f)
+                                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isDark) 0.3f else 0.35f)
                             },
                             label = "consent_bg"
                         )
@@ -261,7 +230,7 @@ fun LegalConsentGateScreen(
                             targetValue = when {
                                 isErrorBorder -> MaterialTheme.colorScheme.error
                                 isChecked -> brandAccent
-                                else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                                else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
                             },
                             label = "consent_border"
                         )
@@ -297,7 +266,7 @@ fun LegalConsentGateScreen(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = consentContainerBg,
                             border = BorderStroke(
                                 width = if (isErrorBorder) 1.5.dp else 1.dp,
@@ -308,7 +277,7 @@ fun LegalConsentGateScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(start = 6.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                                    .padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Checkbox(
@@ -328,12 +297,12 @@ fun LegalConsentGateScreen(
                                     ),
                                     modifier = Modifier.testTag("legal_gate_checkbox")
                                 )
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(2.dp))
                                 Text(
                                     text = consentAnnotated,
                                     style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontSize = 13.5.sp,
-                                        lineHeight = 20.sp,
+                                        fontSize = 13.sp,
+                                        lineHeight = 18.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     ),
@@ -358,13 +327,13 @@ fun LegalConsentGateScreen(
                                 fontWeight = FontWeight.Medium,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(top = 8.dp, start = 6.dp)
+                                    .padding(top = 6.dp, start = 4.dp)
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(22.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
 
-                        // Primary CTA Button
+                        // Primary CTA Button — matching AuthScreen's Sign In button
                         Button(
                             onClick = {
                                 if (!isChecked) {
@@ -374,60 +343,78 @@ fun LegalConsentGateScreen(
                                     viewModel.acceptCurrentLegalTerms()
                                 }
                             },
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Emerald700,
                                 contentColor = Color.White
                             ),
-                            elevation = ButtonDefaults.buttonElevation(
-                                defaultElevation = 0.dp,
-                                pressedElevation = 0.dp
-                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(54.dp)
+                                .height(48.dp)
                                 .testTag("legal_gate_accept_button")
                         ) {
                             Text(
                                 text = Localization.tr(lang, "Enter Finsay", "Είσοδος στο Finsay"),
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
                             )
                         }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Discreet return to Sign In
-                        TextButton(
-                            onClick = {
-                                if (currentUser != null) {
-                                    viewModel.signOutUser()
-                                } else {
-                                    viewModel.returnFromGuestToAuthScreen()
-                                }
-                            },
-                            modifier = Modifier
-                                .height(48.dp)
-                                .testTag("legal_gate_back_to_auth_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = Localization.tr(lang, "Back to Sign In", "Επιστροφή στην αρχική οθόνη"),
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(12.dp))
                     }
                 }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Secondary action below card — matching AuthScreen's OutlinedButton style
+                OutlinedButton(
+                    onClick = {
+                        if (currentUser != null) {
+                            viewModel.signOutUser()
+                        } else {
+                            viewModel.returnFromGuestToAuthScreen()
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.2.dp, Emerald700.copy(alpha = 0.45f)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Emerald700.copy(alpha = 0.06f),
+                        contentColor = Emerald700
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 480.dp)
+                        .height(50.dp)
+                        .testTag("legal_gate_back_to_auth_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = null,
+                        tint = Emerald700,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = Localization.tr(lang, "Back to Sign In", "Επιστροφή στην αρχική οθόνη"),
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Emerald700,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Centered Language Selector — matching AuthScreen's exact bottom pill
+                com.example.ui.components.LanguageSelectorPill(
+                    currentLanguageCode = appLanguage,
+                    onSelectLanguage = { viewModel.setAppLanguage(it) },
+                    modifier = Modifier
+                        .widthIn(min = 210.dp, max = 300.dp)
+                        .testTag("legal_gate_language_selector")
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
             }
         }
 
@@ -466,8 +453,8 @@ private fun PrivacyPromiseRow(
     ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .size(36.dp)
+                .clip(RoundedCornerShape(11.dp))
                 .background(accentColor.copy(alpha = 0.11f)),
             contentAlignment = Alignment.Center
         ) {
@@ -475,38 +462,28 @@ private fun PrivacyPromiseRow(
                 imageVector = icon,
                 contentDescription = null,
                 tint = accentColor,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(19.dp)
             )
         }
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                fontSize = 14.5.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(1.dp))
             Text(
                 text = subtitle,
-                fontSize = 12.5.sp,
-                lineHeight = 17.5.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
-}
-
-@Composable
-private fun CompactLanguageToggle(
-    currentLanguage: String,
-    accentColor: Color,
-    onSelectLanguage: (String) -> Unit
-) {
-    com.example.ui.components.LanguageSelectorPill(
-        currentLanguageCode = currentLanguage,
-        onSelectLanguage = onSelectLanguage,
-        compact = true,
-        accentColor = accentColor
-    )
 }

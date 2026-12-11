@@ -51,8 +51,20 @@ internal class OikoNomosSyncDelegate(
 ) {
     private val tag = "OikoNomosSync"
 
+    @Volatile
+    private var observedInitialExpenses = false
+
+    @Volatile
+    private var observedInitialIncomes = false
+
+    @Volatile
+    private var pendingOnboardingCandidateUid: String? = null
+
+    private var backgroundPauseJob: Job? = null
+
     companion object {
         private const val MIGRATION_FILE_PREFIX = "pending_guest_migration_"
+        private const val BACKGROUND_LISTENER_GRACE_MS = 15_000L
 
         private val DEFAULT_MEMBER_NAMES = setOf(
             "User", "Χρήστης", "Usuario", "Utilisateur", "Benutzer",
@@ -424,7 +436,10 @@ internal class OikoNomosSyncDelegate(
                     vm.loadDeletedItems(guestHid)
                 }
 
-                if (!vm.prefs.getBoolean("onboarding_shown_$guestUid", false)) {
+                if (expenses.isNotEmpty() || incomes.isNotEmpty()) {
+                    vm.prefs.edit().putBoolean("onboarding_shown_$guestUid", true).apply()
+                    vm._showWelcomeCarousel.value = false
+                } else if (!vm.prefs.getBoolean("onboarding_shown_$guestUid", false)) {
                     vm._showWelcomeCarousel.value = true
                 }
                 vm.checkAndProcessDueRecurringExpenses()
@@ -976,6 +991,10 @@ internal class OikoNomosSyncDelegate(
         val profileTrace = TelemetryHelper.startTrace("load_profile_household")
         vm.trackSyncStart()
         vm._isSyncing.value = true
+        vm._isInitialExpensesLoading.value = true
+        vm._showWelcomeCarousel.value = false
+        pendingOnboardingCandidateUid = null
+        var startedObservingHousehold = false
         try {
             try {
                 vm.roomClearJob?.join()
@@ -1065,6 +1084,7 @@ internal class OikoNomosSyncDelegate(
                 email = profile.email.ifBlank { user.email.orEmpty() },
                 excludedHouseholdIds = deletedHids
             ).filter { !deletedHids.contains(it.id) }.toMutableList()
+            val hadExistingHousehold = discoveredHouseholds.isNotEmpty()
 
             val activeHousehold = when {
                 discoveredHouseholds.isEmpty() -> {
@@ -1095,9 +1115,6 @@ internal class OikoNomosSyncDelegate(
             vm._userHouseholds.value = finalHouseholds
             vm._currentHousehold.value = activeHousehold
             vm.recomputeProEntitlement()
-            if (!vm.prefs.getBoolean("onboarding_shown_${user.uid}", false)) {
-                vm._showWelcomeCarousel.value = true
-            }
             vm.prefs.edit()
                 .putString("last_household_id", activeHousehold.id)
                 .putString("user_household_${user.uid}", activeHousehold.id)
@@ -1113,8 +1130,34 @@ internal class OikoNomosSyncDelegate(
                 }
                 vm.recomputeProEntitlement()
             }
+
+            // Returning-user zero-flash guard: never flip Quick Setup true before server data confirms brand-new empty account
+            val alreadySawOnboarding = vm.prefs.getBoolean("onboarding_shown_${user.uid}", false)
+            if (!alreadySawOnboarding) {
+                val isReturningCloudUser = hadExistingHousehold && remoteAccepted
+                val hasCloudExpenses = if (isReturningCloudUser) {
+                    true
+                } else {
+                    try {
+                        vm.firestoreSyncRepo.hasExpenses(effectiveHousehold.id)
+                    } catch (_: Throwable) {
+                        false
+                    }
+                }
+                if (isReturningCloudUser || hasCloudExpenses) {
+                    vm.prefs.edit().putBoolean("onboarding_shown_${user.uid}", true).apply()
+                    pendingOnboardingCandidateUid = null
+                    vm._showWelcomeCarousel.value = false
+                } else {
+                    pendingOnboardingCandidateUid = user.uid
+                }
+            } else {
+                pendingOnboardingCandidateUid = null
+            }
+
             observeUserData(user.uid)
             observeHouseholdData(effectiveHousehold.id)
+            startedObservingHousehold = true
 
             TelemetryHelper.setContextKeys(
                 appLanguage = vm._appLanguage.value,
@@ -1135,7 +1178,9 @@ internal class OikoNomosSyncDelegate(
             TelemetryHelper.stopTrace(profileTrace)
             vm._isLegalStatusResolved.value = true
             vm._isSyncing.value = false
-            vm._isInitialExpensesLoading.value = false
+            if (!startedObservingHousehold) {
+                vm._isInitialExpensesLoading.value = false
+            }
             vm.trackSyncEnd()
         }
     }
@@ -1331,10 +1376,13 @@ internal class OikoNomosSyncDelegate(
             vm.savingsGoalsSyncJob?.isActive == true &&
             vm.activitySyncJob?.isActive == true
         ) {
+            maybeFinalizeInitialTransactionsLoaded(capturedEpoch, capturedUid, householdId)
             return
         }
         val householdChanged = !vm.lastObservedHouseholdId.isNullOrBlank() && vm.lastObservedHouseholdId != householdId
         vm.lastObservedHouseholdId = householdId
+        observedInitialExpenses = false
+        observedInitialIncomes = false
         if (householdChanged) {
             vm.lastHouseholdSavingsGoals = emptyList()
             vm.savingsGoalCloudIdByLocalId.clear()
@@ -1382,11 +1430,15 @@ internal class OikoNomosSyncDelegate(
                     TelemetryHelper.recordNonFatal("observeExpenses", t)
                     TelemetryHelper.stopTrace(liveSyncTrace)
                     liveSyncTrace = null
+                    observedInitialExpenses = true
+                    maybeFinalizeInitialTransactionsLoaded(capturedEpoch, capturedUid, householdId)
                 }
                 .collect { expenses ->
                     if (!vm.isCloudSessionValid(capturedEpoch, capturedUid, householdId)) return@collect
                     vm.lastHouseholdExpenses = expenses
                     applyResolvedExpenses(capturedEpoch, capturedUid, householdId)
+                    observedInitialExpenses = true
+                    maybeFinalizeInitialTransactionsLoaded(capturedEpoch, capturedUid, householdId)
                     if (liveSyncTrace != null) {
                         TelemetryHelper.stopTrace(liveSyncTrace, mapOf("expense_count" to expenses.size.toLong()))
                         liveSyncTrace = null
@@ -1399,11 +1451,15 @@ internal class OikoNomosSyncDelegate(
                 .catch { t ->
                     Log.w(tag, "observeIncomes error: ${t.message}")
                     TelemetryHelper.recordNonFatal("observeIncomes", t)
+                    observedInitialIncomes = true
+                    maybeFinalizeInitialTransactionsLoaded(capturedEpoch, capturedUid, householdId)
                 }
                 .collect { incomes ->
                     if (!vm.isCloudSessionValid(capturedEpoch, capturedUid, householdId)) return@collect
                     vm.lastHouseholdIncomes = incomes
                     applyResolvedIncomes(capturedEpoch, capturedUid, householdId)
+                    observedInitialIncomes = true
+                    maybeFinalizeInitialTransactionsLoaded(capturedEpoch, capturedUid, householdId)
                 }
         }
 
@@ -1869,12 +1925,82 @@ internal class OikoNomosSyncDelegate(
         )
     }
 
+    private fun maybeFinalizeInitialTransactionsLoaded(
+        expectedEpoch: Long,
+        expectedUid: String,
+        expectedHouseholdId: String
+    ) {
+        if (!vm.isCloudSessionValid(expectedEpoch, expectedUid, expectedHouseholdId)) return
+        if (observedInitialExpenses) {
+            vm._isInitialExpensesLoading.value = false
+        }
+        val candidateUid = pendingOnboardingCandidateUid ?: return
+        if (candidateUid != expectedUid) return
+        if (!observedInitialExpenses || !observedInitialIncomes) return
+
+        pendingOnboardingCandidateUid = null
+        val hasAnyTransactions = vm._allExpenses.value.isNotEmpty() || vm._allIncomes.value.isNotEmpty()
+        if (hasAnyTransactions) {
+            vm.prefs.edit().putBoolean("onboarding_shown_$candidateUid", true).apply()
+            vm._showWelcomeCarousel.value = false
+        } else if (!vm.prefs.getBoolean("onboarding_shown_$candidateUid", false)) {
+            vm._showWelcomeCarousel.value = true
+        }
+    }
+
+    internal fun clearOnboardingCandidate() {
+        pendingOnboardingCandidateUid = null
+        backgroundPauseJob?.cancel()
+        backgroundPauseJob = null
+    }
+
     @Volatile
     private var lastResumeHouseholdRefreshMs: Long = 0L
 
+    fun onAppBackgrounded() {
+        backgroundPauseJob?.cancel()
+        backgroundPauseJob = vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
+            delay(BACKGROUND_LISTENER_GRACE_MS)
+            // Pause foreground-only reminder banner clock (AlarmManager handles background bill notifications)
+            vm.pauseReminderClock()
+
+            // Detach heavy real-time Firestore read streams while app is in background to save battery;
+            // keep only activitySyncJob if the household is actually shared so remote partner alerts still work.
+            val currentUid = vm._currentUser.value?.uid ?: vm.auth.currentUser?.uid.orEmpty()
+            val household = vm._currentHousehold.value
+            val isSharedHousehold = household != null && currentUid.isNotBlank() && (
+                household.memberUids.size > 1 ||
+                    (!household.ownerId.isNullOrBlank() && household.ownerId != currentUid)
+                )
+
+            vm.householdJob?.cancel()
+            vm.expensesSyncJob?.cancel()
+            vm.userExpensesSyncJob?.cancel()
+            vm.incomesSyncJob?.cancel()
+            vm.userIncomesSyncJob?.cancel()
+            vm.membersSyncJob?.cancel()
+            vm.userMembersSyncJob?.cancel()
+            vm.categoriesSyncJob?.cancel()
+            vm.userCategoriesSyncJob?.cancel()
+            vm.savingsGoalsSyncJob?.cancel()
+            vm.userSavingsGoalsSyncJob?.cancel()
+            vm.recurringSyncJob?.cancel()
+            vm.userRecurringSyncJob?.cancel()
+            vm.userProfileSyncJob?.cancel()
+            vm.userHouseholdsSyncJob?.cancel()
+            if (!isSharedHousehold) {
+                vm.activitySyncJob?.cancel()
+            }
+            Log.d(tag, "Paused background Firestore read listeners (sharedActivityKept=$isSharedHousehold)")
+        }
+    }
+
     fun onAppResumed() {
+        backgroundPauseJob?.cancel()
+        backgroundPauseJob = null
         val nowMs = System.currentTimeMillis()
         vm._reminderClockTickMs.value = nowMs
+        vm.startReminderClockIfNeeded()
         val user = vm.auth.currentUser ?: vm._currentUser.value
         if (user == null) {
             if (vm._isGuestModeActive.value) {
@@ -1892,6 +2018,9 @@ internal class OikoNomosSyncDelegate(
                 if (shouldRefreshHouseholds) {
                     lastResumeHouseholdRefreshMs = nowMs
                     vm.refreshUserHouseholds()
+                }
+                if (vm.userProfileSyncJob?.isActive != true || vm.userHouseholdsSyncJob?.isActive != true) {
+                    observeUserData(user.uid)
                 }
                 val hid = vm._currentHousehold.value?.id ?: vm.getOrEnsureHouseholdId(user)
                 if (vm.isCloudSyncActive(hid)) {

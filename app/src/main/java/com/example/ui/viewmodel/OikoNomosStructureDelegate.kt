@@ -1693,12 +1693,19 @@ internal class OikoNomosStructureDelegate(
             BankNotificationSystemManager.setProEntitled(vm.getApplication(), false)
             BankNotificationSystemManager.setAutoCatcherEnabled(vm.getApplication(), false)
             vm._bankAutoCatcherEnabled.value = false
+            com.example.service.BankNotificationListenerService.requestUnbindIfActive()
             vm.showPremiumPaywall("bank_auto_catcher")
             return
         }
         BankNotificationSystemManager.setProEntitled(vm.getApplication(), vm.isCurrentUserPro())
         BankNotificationSystemManager.setAutoCatcherEnabled(vm.getApplication(), enabled)
-        vm._bankAutoCatcherEnabled.value = enabled && vm.isCurrentUserPro()
+        val active = enabled && vm.isCurrentUserPro()
+        vm._bankAutoCatcherEnabled.value = active
+        if (active) {
+            com.example.service.BankNotificationListenerService.requestRebindIfPossible(vm.getApplication())
+        } else {
+            com.example.service.BankNotificationListenerService.requestUnbindIfActive()
+        }
         val lang = Localization.Language.fromCode(vm._appLanguage.value)
         vm.showSnackbar(
             if (enabled) {

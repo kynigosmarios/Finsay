@@ -15,10 +15,12 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -154,10 +156,14 @@ import com.example.ui.components.SavingsGoalsManagerDialog
 import com.example.ui.components.TileSettingsDialog
 import com.example.ui.components.UserProfileDialog
 import com.example.ui.components.FinsayCustomIcons
+import com.example.ui.components.FinsayPulseDialog
 import com.example.ui.components.MultiVoiceExpensesReviewDialog
+import com.example.ui.components.QuickAhaOnboardingDialog
 import com.example.ui.components.VoiceConfirmationDialog
+import com.example.ui.components.VoiceIncomeConfirmationDialog
 import com.example.ui.components.VoiceInputDialog
 import com.example.ui.components.VoiceListeningOverlay
+import com.example.ui.components.VoiceSettlementConfirmationDialog
 import com.example.ui.components.WelcomeOnboardingCarouselDialog
 import com.example.ui.theme.Amber700
 import com.example.ui.theme.Emerald100
@@ -170,13 +176,19 @@ import com.example.ui.theme.Emerald900
 import com.example.ui.theme.Emerald950
 import com.example.ui.theme.LogoGreen
 import com.example.ui.theme.ModernFontFamily
+import com.example.ui.theme.finsayColors
 import com.example.ui.viewmodel.OikoNomosViewModel
 import com.example.util.AppUpdateChecker
+import com.example.util.MonthlyPulseHelper
 import com.example.util.UpdatePolicyHelper
 import com.example.util.toSplitConfig
 import com.example.util.InAppReviewManager
 import com.example.util.LocalCurrencySymbol
 import com.example.util.SpeechRecognitionHelper
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 enum class AppTab(val title: String) {
@@ -239,6 +251,8 @@ fun MainScreen(
 
     val pendingParsedExpense by viewModel.pendingParsedExpense.collectAsStateWithLifecycle()
     val pendingMultipleVoiceExpenses by viewModel.pendingMultipleVoiceExpenses.collectAsStateWithLifecycle()
+    val pendingVoiceIncome by viewModel.pendingVoiceIncome.collectAsStateWithLifecycle()
+    val pendingVoiceSettlement by viewModel.pendingVoiceSettlement.collectAsStateWithLifecycle()
     val receiptBatchProgress by viewModel.receiptBatchProgress.collectAsStateWithLifecycle()
     val countdownState by viewModel.countdownState.collectAsStateWithLifecycle()
     val isListening by viewModel.isListening.collectAsStateWithLifecycle()
@@ -262,6 +276,7 @@ fun MainScreen(
 
     val showSettingsDialog by viewModel.showSettingsDialog.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val appBrandColorArgb by viewModel.appBrandColorArgb.collectAsStateWithLifecycle()
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
     val currencySymbol by viewModel.currencySymbol.collectAsStateWithLifecycle()
     val lang = com.example.util.Localization.Language.fromCode(appLanguage)
@@ -315,12 +330,24 @@ fun MainScreen(
     val launchWithChooser by viewModel.launchWithChooser.collectAsStateWithLifecycle()
     val showOnboardingCarousel by viewModel.showOnboardingCarousel.collectAsStateWithLifecycle()
     val showWelcomeCarousel by viewModel.showWelcomeCarousel.collectAsStateWithLifecycle()
+    val onboardingMonthlyBudgetBaseline by viewModel.onboardingMonthlyBudgetBaseline.collectAsStateWithLifecycle()
     val dailyReminderEnabled by viewModel.dailyReminderEnabled.collectAsStateWithLifecycle()
     val dailyReminderHour by viewModel.dailyReminderHour.collectAsStateWithLifecycle()
     val dailyReminderMinute by viewModel.dailyReminderMinute.collectAsStateWithLifecycle()
     val showPrivacyConsentDialog by viewModel.showPrivacyConsentDialog.collectAsStateWithLifecycle()
     val notificationConsentCompleted by viewModel.notificationConsentCompleted.collectAsStateWithLifecycle()
     val bankAutoCatcherEnabled by viewModel.bankAutoCatcherEnabled.collectAsStateWithLifecycle()
+    val smartRadarNotificationsEnabled by viewModel.smartRadarNotificationsEnabled.collectAsStateWithLifecycle()
+    val dismissedRadarKeys by viewModel.dismissedRadarKeys.collectAsStateWithLifecycle()
+    val lastShownPulseMonthKey by viewModel.lastShownPulseMonthKey.collectAsStateWithLifecycle()
+    var showMonthlyPulseManually by remember { mutableStateOf(false) }
+    val previousMonthPulse = remember(allExpenses, allIncomes, members) {
+        MonthlyPulseHelper.buildPreviousMonthPulse(
+            expenses = allExpenses,
+            incomes = allIncomes,
+            members = members
+        )
+    }
     val legalDocumentsInitialTab by viewModel.legalDocumentsInitialTab.collectAsStateWithLifecycle()
     val showFinsayProPage by viewModel.showFinsayProPage.collectAsStateWithLifecycle()
     val isUserPro by viewModel.isProUser.collectAsStateWithLifecycle()
@@ -331,6 +358,80 @@ fun MainScreen(
         currentHousehold?.toSplitConfig()
     }
     val pendingInAppReviewPrompt by viewModel.pendingInAppReviewPrompt.collectAsStateWithLifecycle()
+
+    // Ensure existing users with any recorded history NEVER see the brand-new-user onboarding
+    LaunchedEffect(showWelcomeCarousel, isInitialExpensesLoading, allExpenses.size, allIncomes.size) {
+        if (showWelcomeCarousel && !isInitialExpensesLoading && (allExpenses.isNotEmpty() || allIncomes.isNotEmpty())) {
+            viewModel.dismissWelcomeCarousel()
+        }
+    }
+
+    // Unified period selector state shared across Home (tab 0) and Analytics (tab 1)
+    val currentMonthKey = remember { SimpleDateFormat("yyyy-MM", Locale.ROOT).format(Date()) }
+    val currentYearKey = remember { SimpleDateFormat("yyyy", Locale.ROOT).format(Date()) }
+    val currentMonthLabel = remember(lang) {
+        val cal = Calendar.getInstance()
+        SimpleDateFormat("LLLL yyyy", com.example.util.Localization.getDateLocale(lang))
+            .format(cal.time)
+            .replaceFirstChar { it.uppercase() }
+    }
+    val availablePeriodMonths = remember(allExpenses, allIncomes, currentMonthKey) {
+        val set = linkedSetOf<String>()
+        set.add(currentMonthKey)
+        val fmt = SimpleDateFormat("yyyy-MM", Locale.ROOT)
+        allExpenses.forEach { if (it.timestamp > 0L) set.add(fmt.format(Date(it.timestamp))) }
+        allIncomes.forEach { if (it.timestamp > 0L) set.add(fmt.format(Date(it.timestamp))) }
+        set.toList().sortedDescending()
+    }
+    val availablePeriodYears = remember(allExpenses, allIncomes, currentYearKey) {
+        val set = linkedSetOf<String>()
+        set.add(currentYearKey)
+        val fmt = SimpleDateFormat("yyyy", Locale.ROOT)
+        allExpenses.forEach { if (it.timestamp > 0L) set.add(fmt.format(Date(it.timestamp))) }
+        allIncomes.forEach { if (it.timestamp > 0L) set.add(fmt.format(Date(it.timestamp))) }
+        set.toList().sortedDescending()
+    }
+    val resolvedAnalyticsYearKey = analyticsYearKey ?: currentYearKey
+    val activeUnifiedMonthKey = when (analyticsFilterScope) {
+        "ALL" -> "ALL"
+        "YEAR" -> "YEAR:$resolvedAnalyticsYearKey"
+        else -> if (analyticsPeriodKey == "CURRENT_MONTH") currentMonthKey else analyticsPeriodKey
+    }
+    val allRealExpensesCount = remember(allExpenses) { allExpenses.excludingSettlements().size }
+
+    fun applyUnifiedPeriod(scope: String, periodKey: String, yearKey: String) {
+        analyticsFilterScope = scope
+        analyticsPeriodKey = periodKey
+        analyticsYearKey = yearKey
+        val mappedHomeKey = when (scope) {
+            "ALL" -> "ALL"
+            "YEAR" -> "YEAR:$yearKey"
+            else -> if (periodKey == "CURRENT_MONTH") currentMonthKey else periodKey
+        }
+        viewModel.setHomeSelectedMonthKey(mappedHomeKey)
+    }
+
+    LaunchedEffect(homeSelectedMonthKey, currentMonthKey, currentYearKey) {
+        val key = homeSelectedMonthKey
+        when {
+            key == null -> {
+                analyticsFilterScope = "MONTH"
+                analyticsPeriodKey = "CURRENT_MONTH"
+                analyticsYearKey = currentYearKey
+            }
+            key == "ALL" -> {
+                analyticsFilterScope = "ALL"
+            }
+            key.startsWith("YEAR:") -> {
+                analyticsFilterScope = "YEAR"
+                analyticsYearKey = key.removePrefix("YEAR:").ifBlank { currentYearKey }
+            }
+            key.isNotBlank() -> {
+                analyticsFilterScope = "MONTH"
+                analyticsPeriodKey = if (key == currentMonthKey) "CURRENT_MONTH" else key
+            }
+        }
+    }
 
     val activeSubPage = when {
         legalDocumentsInitialTab != null -> InAppSubPage.LEGAL
@@ -344,11 +445,14 @@ fun MainScreen(
         else -> null
     }
 
-    BackHandler(enabled = activeSubPage != null && !showBurgerMenu) {
+    BackHandler(enabled = (activeSubPage != null || currentTab != 0) && !showBurgerMenu) {
         if (activeSubPage == InAppSubPage.HOUSEHOLDS) {
             viewModel.clearVerifiedUserLookupState()
         }
-        viewModel.dismissAllSubPages()
+        if (activeSubPage != null) {
+            viewModel.dismissAllSubPages()
+        }
+        currentTab = 0
     }
 
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
@@ -455,10 +559,13 @@ fun MainScreen(
         )
     }
 
+    var isRequestingMicPermission by remember { mutableStateOf(false) }
+    val latestShowVoiceInputDialog by rememberUpdatedState(showVoiceInputDialog)
+
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
+            if ((event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) && !isRequestingMicPermission) {
                 speechHelper.cancelListening()
                 viewModel.dismissVoiceInputDialog()
             }
@@ -474,16 +581,23 @@ fun MainScreen(
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
+        isRequestingMicPermission = false
         val langNow = com.example.util.Localization.Language.fromCode(latestAppLanguage)
         if (isGranted) {
             try {
-                speechHelper.startListening()
+                if (!latestShowVoiceInputDialog) {
+                    // Opening VoiceInputDialog automatically triggers onStartListening() once
+                    viewModel.openVoiceInputDialog()
+                } else {
+                    speechHelper.startListening()
+                }
             } catch (t: Throwable) {
                 viewModel.showSnackbar(
                     com.example.util.Localization.tr(langNow, "Microphone start error", "Σφάλμα εκκίνησης μικροφώνου")
                 )
             }
         } else {
+            viewModel.dismissVoiceInputDialog()
             viewModel.showSnackbar(
                 com.example.util.Localization.tr(
                     langNow,
@@ -507,10 +621,12 @@ fun MainScreen(
                 if (hasPermission) {
                     speechHelper.startListening()
                 } else {
+                    isRequestingMicPermission = true
                     permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                 }
             }
         } catch (t: Throwable) {
+            isRequestingMicPermission = false
             val langNow = com.example.util.Localization.Language.fromCode(latestAppLanguage)
             val fallback = com.example.util.Localization.tr(langNow, "unavailable", "μη διαθέσιμο")
             viewModel.showSnackbar(
@@ -601,7 +717,7 @@ fun MainScreen(
                     actions = {
                         Surface(
                             shape = CircleShape,
-                            color = Emerald700.copy(alpha = 0.12f),
+                            color = MaterialTheme.finsayColors.brand.copy(alpha = 0.12f),
                             modifier = Modifier
                                 .size(34.dp)
                                 .clickable { viewModel.openUserProfileDialog() }
@@ -644,22 +760,24 @@ fun MainScreen(
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface)
             ) {
-                // Active Voice Listening notification banner
+                // Active Voice Listening notification banner (only when classic VoiceInputDialog is not visible)
                 VoiceListeningOverlay(
-                    isListening = isListening,
+                    isListening = isListening && !showVoiceInputDialog,
+                    appLanguage = appLanguage,
                     onCloseListening = {
                         speechHelper.stopListening()
                     }
                 )
 
-                val navSelectedIconColor = if (isDarkTheme) Color(0xFF10B981) else Color(0xFF065F46)
-                val navSelectedTextColor = if (isDarkTheme) Color(0xFF34D399) else Color(0xFF065F46)
-                val navIndicatorColor = if (isDarkTheme) Color(0xFF064E3B).copy(alpha = 0.65f) else Color(0xFFD1FAE5)
+                val navColors = MaterialTheme.finsayColors
+                val navSelectedIconColor = navColors.navSelectedIcon
+                val navSelectedTextColor = navColors.navSelectedText
+                val navIndicatorColor = navColors.navIndicator
                 val navUnselectedIconColor = if (isDarkTheme) Color(0xFF94A3B8) else Color(0xFF475569)
                 val navUnselectedTextColor = if (isDarkTheme) Color(0xFF94A3B8) else Color(0xFF64748B)
                 val navContainerColor = if (isDarkTheme) Color(0xFF0F172A) else Color(0xFFF1F5F2)
 
-                // Modern Bottom Navigation Bar sized cleanly for 29dp thin-line designer icons
+                // Sleek Bottom Navigation Bar with comfortable touch targets and compact vertical footprint
                 Surface(
                     color = navContainerColor,
                     tonalElevation = 4.dp,
@@ -674,7 +792,7 @@ fun MainScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .navigationBarsPadding()
-                            .padding(start = 6.dp, end = 6.dp, top = 9.dp, bottom = 18.dp),
+                            .padding(start = 6.dp, end = 6.dp, top = 7.dp, bottom = 13.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -708,7 +826,7 @@ fun MainScreen(
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(16.dp))
+                                    .clip(RoundedCornerShape(15.dp))
                                     .clickable {
                                         if (activeSubPage == InAppSubPage.HOUSEHOLDS) viewModel.clearVerifiedUserLookupState()
                                         viewModel.dismissAllSubPages()
@@ -721,7 +839,7 @@ fun MainScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(width = 64.dp, height = 36.dp)
+                                        .size(width = 61.dp, height = 33.dp)
                                         .clip(CircleShape)
                                         .background(if (isSelected) navIndicatorColor else Color.Transparent),
                                     contentAlignment = Alignment.Center
@@ -730,13 +848,13 @@ fun MainScreen(
                                         imageVector = if (isSelected) iconPair.first else iconPair.second,
                                         contentDescription = labelText,
                                         tint = if (isSelected) navSelectedIconColor else navUnselectedIconColor,
-                                        modifier = Modifier.size(29.dp)
+                                        modifier = Modifier.size(26.dp)
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(3.dp))
                                 Text(
                                     text = labelText,
-                                    fontSize = 12.sp,
+                                    fontSize = 11.5.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isSelected) navSelectedTextColor else navUnselectedTextColor,
                                     maxLines = 1,
@@ -776,6 +894,54 @@ fun MainScreen(
                 onCreateNewHouseholdClick = { viewModel.openExodologioManager() },
                 onSwitchClick = { viewModel.openExodologioManager() }
             )
+
+            // Unified Sticky Period Selector Bar (persists across Home & Analytics tabs)
+            AnimatedVisibility(
+                visible = activeSubPage == null && (currentTab == 0 || currentTab == 1),
+                enter = expandVertically(animationSpec = tween(180)) + fadeIn(animationSpec = tween(160)),
+                exit = shrinkVertically(animationSpec = tween(150)) + fadeOut(animationSpec = tween(120))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.finsayColors.canvas)
+                        .padding(horizontal = 16.dp, vertical = 3.dp)
+                ) {
+                    AnalyticsPeriodSelectorCard(
+                        filterScope = analyticsFilterScope,
+                        selectedPeriodKey = analyticsPeriodKey,
+                        selectedYearKey = resolvedAnalyticsYearKey,
+                        currentMonthKey = currentMonthKey,
+                        currentMonthLabel = currentMonthLabel,
+                        currentYearKey = currentYearKey,
+                        availableMonths = availablePeriodMonths,
+                        availableYears = availablePeriodYears,
+                        periodExpensesCount = allRealExpensesCount,
+                        periodIncomesCount = allIncomes.size,
+                        lang = lang,
+                        getMonthLabel = { key ->
+                            try {
+                                val date = SimpleDateFormat("yyyy-MM", Locale.ROOT).parse(key) ?: Date()
+                                SimpleDateFormat("LLLL yyyy", com.example.util.Localization.getDateLocale(lang))
+                                    .format(date)
+                                    .replaceFirstChar { it.uppercase() }
+                            } catch (_: Exception) {
+                                key
+                            }
+                        },
+                        onFilterScopeChange = { newScope ->
+                            applyUnifiedPeriod(newScope, analyticsPeriodKey, resolvedAnalyticsYearKey)
+                        },
+                        onSelectedPeriodKeyChange = { newPeriod ->
+                            applyUnifiedPeriod("MONTH", newPeriod, resolvedAnalyticsYearKey)
+                        },
+                        onSelectedYearKeyChange = { newYear ->
+                            applyUnifiedPeriod("YEAR", analyticsPeriodKey, newYear)
+                        },
+                        compact = true
+                    )
+                }
+            }
 
             // Google Play Store App Update Banner
             AnimatedVisibility(
@@ -904,7 +1070,7 @@ fun MainScreen(
                         selectedMemberFilter = selectedMemberFilter,
                         selectedCategoryFilter = selectedCategoryFilter,
                         searchQuery = searchQuery,
-                        selectedMonthKey = homeSelectedMonthKey,
+                        selectedMonthKey = activeUnifiedMonthKey,
                         selectedTypeFilter = homeSelectedTypeFilter,
                         activeSpecialFilter = activeSpecialFilter,
                         drillDownScrollTrigger = homeDrillDownScrollTrigger,
@@ -940,7 +1106,8 @@ fun MainScreen(
                         splitConfig = currentSplitConfig,
                         hasMoreOlderHistory = hasMoreOlderHistory,
                         isLoadingOlderHistory = isLoadingOlderHistory,
-                        onLoadOlderHistory = { viewModel.loadOlderHistory() }
+                        onLoadOlderHistory = { viewModel.loadOlderHistory() },
+                        onboardingMonthlyBudgetBaseline = onboardingMonthlyBudgetBaseline
                     )
                     1 -> AnalyticsScreen(
                         expenses = allExpenses,
@@ -965,9 +1132,40 @@ fun MainScreen(
                         },
                         initialFilterScope = analyticsFilterScope,
                         initialPeriodKey = analyticsPeriodKey,
-                        initialYearKey = analyticsYearKey,
+                        initialYearKey = resolvedAnalyticsYearKey,
                         initialSplitMode = analyticsSplitMode,
                         splitConfig = currentSplitConfig,
+                        householdName = currentHousehold?.name.orEmpty(),
+                        currencyCode = currentHousehold?.currencyCode?.ifBlank { "EUR" } ?: "EUR",
+                        dismissedRadarKeys = dismissedRadarKeys,
+                        onDismissRadarInsight = { viewModel.dismissRadarInsight(it) },
+                        onConvertRadarToRecurring = { candidate ->
+                            val matchedCat = categories.find { it.id == candidate.categoryId }
+                                ?: categories.find { it.name.equals(candidate.categoryName, ignoreCase = true) }
+                                ?: categories.firstOrNull()
+                            viewModel.saveRecurringExpense(
+                                id = 0L,
+                                title = candidate.displayTitle,
+                                amount = candidate.latestAmount,
+                                categoryId = matchedCat?.id ?: candidate.categoryId,
+                                categoryName = matchedCat?.name ?: candidate.categoryName,
+                                dayOfMonth = candidate.suggestedDayOfMonth,
+                                note = "",
+                                payerMemberId = defaultPayerMember?.id ?: 0L,
+                                payerMemberName = defaultPayerMember?.name.orEmpty(),
+                                reminderHour = 9,
+                                reminderMinute = 0,
+                                splitType = "ALL_FAMILY",
+                                memberIds = emptyList(),
+                                memberNamesDisplay = com.example.util.Localization.allMembersWord(lang),
+                                payerMemberIdsCsv = defaultPayerMember?.id?.let { "$it" }.orEmpty(),
+                                payerAmountsCsv = "",
+                                autoRegisterIfDue = false
+                            )
+                            viewModel.dismissRadarInsight(candidate.normalizedKey)
+                        },
+                        previousMonthPulse = previousMonthPulse,
+                        onOpenMonthlyPulse = { showMonthlyPulseManually = true },
                         onAnalyticsStateChange = { scope, period, year, split ->
                             analyticsFilterScope = scope
                             analyticsPeriodKey = period
@@ -1096,6 +1294,9 @@ fun MainScreen(
                         isPro = isUserPro,
                         onShowPremiumPaywall = { viewModel.showPremiumPaywall(it) },
                         appLanguage = appLanguage,
+                        expenses = allExpenses,
+                        dismissedRadarKeys = dismissedRadarKeys,
+                        onDismissRadarInsight = { viewModel.dismissRadarInsight(it) },
                         onDismiss = { viewModel.dismissRemindersManagerDialog() },
                         onSaveReminder = { id, title, amount, categoryId, categoryName, dayOfMonth, reminderHour, reminderMinute, splitType, memberIds, memberNamesDisplay, note, payerId, payerName, payerIdsCsv, payerAmountsCsv, frequency, anchorMonth ->
                             viewModel.saveRecurringExpense(
@@ -1144,12 +1345,15 @@ fun MainScreen(
                         household = currentHousehold,
                         isSyncing = isSyncing,
                         themeMode = themeMode,
+                        appBrandColorArgb = appBrandColorArgb,
                         appLanguage = appLanguage,
                         launchWithChooser = launchWithChooser,
                         userProfile = userProfile,
                         reminderEnabled = dailyReminderEnabled,
                         reminderHour = dailyReminderHour,
                         reminderMinute = dailyReminderMinute,
+                        smartRadarEnabled = smartRadarNotificationsEnabled,
+                        onToggleSmartRadar = { viewModel.toggleSmartRadarNotifications(it) },
                         notificationConsentHandled = notificationConsentCompleted,
                         bankAutoCatcherEnabled = bankAutoCatcherEnabled,
                         isPro = isUserPro,
@@ -1159,6 +1363,7 @@ fun MainScreen(
                         onSetReminderTime = { h, m -> viewModel.setDailyReminderTime(h, m) },
                         onToggleBankAutoCatcher = { viewModel.toggleBankAutoCatcher(it) },
                         onThemeChange = { viewModel.setThemeMode(it) },
+                        onAppBrandColorChange = { viewModel.setAppBrandColorArgb(it) },
                         onLanguageChange = { viewModel.setAppLanguage(it) },
                         onToggleLaunchWithChooser = { viewModel.setLaunchWithChooser(it) },
                         onCreateHousehold = { viewModel.createHousehold(it) },
@@ -1303,6 +1508,46 @@ fun MainScreen(
             onRemoveItem = { idx -> viewModel.removePendingMultiVoiceExpense(idx) },
             onSaveAll = { viewModel.confirmMultipleVoiceExpenses() },
             onCancel = { viewModel.cancelPendingMultipleVoiceExpenses() }
+        )
+    }
+
+    // Voice Income Confirmation Dialog (v1.1.3)
+    pendingVoiceIncome?.let { incomeIntent ->
+        VoiceIncomeConfirmationDialog(
+            pendingIncome = incomeIntent,
+            incomeCategories = incomeCategories,
+            members = members,
+            appLanguage = appLanguage,
+            onConfirm = { title, amount, category, memberId, memberName, timestamp, note ->
+                viewModel.confirmVoiceIncome(
+                    title = title,
+                    amount = amount,
+                    category = category,
+                    memberId = memberId,
+                    memberName = memberName,
+                    timestamp = timestamp,
+                    note = note
+                )
+            },
+            onDismiss = { viewModel.dismissPendingVoiceIncome() }
+        )
+    }
+
+    // Voice Settlement Confirmation Dialog (v1.1.3)
+    pendingVoiceSettlement?.let { settlementIntent ->
+        VoiceSettlementConfirmationDialog(
+            pendingSettlement = settlementIntent,
+            members = members,
+            appLanguage = appLanguage,
+            onConfirm = { fromMember, toMember, amount, timestamp ->
+                viewModel.confirmVoiceSettlement(
+                    fromMember = fromMember,
+                    toMember = toMember,
+                    amount = amount,
+                    timestamp = timestamp
+                )
+            },
+            onDismiss = { viewModel.dismissPendingVoiceSettlement() }
         )
     }
 
@@ -1626,13 +1871,49 @@ fun MainScreen(
         )
     }
 
-    // New-User Welcome Onboarding Modal (Streamlined)
-    if (showWelcomeCarousel) {
-        WelcomeOnboardingCarouselDialog(
+    // 30-Second New-User Onboarding ("Aha! Moment") — strictly for brand-new users with zero data
+    val showNewUserQuickOnboarding = showWelcomeCarousel &&
+        !isInitialExpensesLoading &&
+        allExpenses.isEmpty() &&
+        allIncomes.isEmpty()
+
+    if (showNewUserQuickOnboarding) {
+        QuickAhaOnboardingDialog(
+            initialCurrencyCode = currentHousehold?.currencyCode?.ifBlank { "EUR" } ?: "EUR",
             appLanguage = appLanguage,
-            onDismiss = { viewModel.dismissWelcomeCarousel() },
-            onOpenProPaywall = { viewModel.showPremiumPaywall("welcome_carousel") },
-            onOpenLegalDocument = { tab -> viewModel.openLegalDocumentsPage(tab) }
+            onSelectCurrency = { code ->
+                currentHousehold?.id?.takeIf { it.isNotBlank() }?.let { hid ->
+                    viewModel.updateHouseholdCurrency(hid, code)
+                }
+            },
+            onSaveInitialMonthlyIncome = { amount ->
+                viewModel.saveOnboardingMonthlyBudgetBaseline(amount)
+            },
+            onTryVoiceNow = {
+                viewModel.dismissWelcomeCarousel()
+                viewModel.openVoiceInputDialog()
+            },
+            onFinish = { viewModel.dismissWelcomeCarousel() }
+        )
+    }
+
+    // Monthly Review ("Finsay Pulse") — auto-shown on 1st–3rd of the month OR on-demand from Analytics
+    val shouldAutoShowMonthlyPulse = !showNewUserQuickOnboarding &&
+        !showWelcomeCarousel &&
+        !isInitialExpensesLoading &&
+        MonthlyPulseHelper.shouldShowMonthlyPulse(
+            lastShownMonthKey = lastShownPulseMonthKey,
+            hasData = previousMonthPulse.hasData
+        )
+
+    if ((showMonthlyPulseManually || shouldAutoShowMonthlyPulse) && previousMonthPulse.hasData) {
+        FinsayPulseDialog(
+            pulse = previousMonthPulse,
+            lang = lang,
+            onDismiss = {
+                showMonthlyPulseManually = false
+                viewModel.markMonthlyPulseShown(previousMonthPulse.monthKey)
+            }
         )
     }
 

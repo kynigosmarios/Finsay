@@ -182,7 +182,11 @@ internal class FirestoreHouseholdDelegate(
         }
     }
 
-    suspend fun createHousehold(ownerUid: String, exodologioName: String, currencyCode: String = "EUR"): Household {
+    suspend fun createHousehold(
+        ownerUid: String,
+        exodologioName: String,
+        currencyCode: String = "EUR"
+    ): Household {
         val householdId = UUID.randomUUID().toString().take(12)
         val inviteCode = "OIKO-" + Random.nextInt(1000, 9999).toString()
         val cleanCurrency = currencyCode.trim().uppercase().ifBlank { "EUR" }

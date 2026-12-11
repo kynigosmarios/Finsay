@@ -29,6 +29,7 @@ import com.example.data.model.UserProfile
 import com.example.data.repository.ExpenseRepository
 import com.example.data.repository.FirestoreSyncRepository
 import com.example.data.repository.FirestoreTransactionsDelegate
+import com.example.reminder.FinancialRadarWorkScheduler
 import com.example.util.AnalyticsExpenseFilterHelper
 import com.example.util.AnalyticsSpecialFilter
 import com.example.util.BankNotificationHolder
@@ -41,11 +42,13 @@ import com.example.util.HouseholdSplitConfig
 import com.example.util.NetworkConnectivityMonitor
 import com.example.util.ParsedVoiceExpense
 import com.example.util.PendingBankTransaction
+import com.example.util.RadarDismissStore
 import com.example.util.RecurringExpenseAutoProcessor
 import com.example.util.RecurringScheduleHelper
 import com.example.util.SessionIsolationGuard
 import com.example.util.StartupSafety
 import com.example.util.TelemetryHelper
+import com.example.util.VoiceIntentParser
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
@@ -203,6 +206,8 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
         undoCountdownJob?.cancel()
         _pendingParsedExpense.value = null
         _pendingMultipleVoiceExpenses.value = emptyList()
+        _pendingVoiceIncome.value = null
+        _pendingVoiceSettlement.value = null
         _editingMultiVoiceIndex.value = null
         _pendingReceiptQueue.value = emptyList()
         _receiptBatchProgress.value = null
@@ -534,6 +539,15 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     internal val _showWelcomeCarousel = MutableStateFlow(false)
     val showWelcomeCarousel = _showWelcomeCarousel.asStateFlow()
 
+    internal val _onboardingMonthlyBudgetBaseline = MutableStateFlow(
+        run {
+            val uid = auth.currentUser?.uid ?: LOCAL_GUEST_UID
+            val rawBits = prefs.getLong("onboarding_monthly_budget_baseline_$uid", 0L)
+            if (rawBits == 0L) 0.0 else Double.fromBits(rawBits).takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+        }
+    )
+    val onboardingMonthlyBudgetBaseline: StateFlow<Double> = _onboardingMonthlyBudgetBaseline.asStateFlow()
+
     internal val _notificationConsentCompleted = MutableStateFlow(
         prefs.getBoolean("notification_consent_handled_${auth.currentUser?.uid ?: "guest"}", false)
     )
@@ -608,6 +622,12 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     internal val _pendingMultipleVoiceExpenses = MutableStateFlow<List<ParsedVoiceExpense>>(emptyList())
     val pendingMultipleVoiceExpenses: StateFlow<List<ParsedVoiceExpense>> = _pendingMultipleVoiceExpenses.asStateFlow()
 
+    internal val _pendingVoiceIncome = MutableStateFlow<VoiceIntentParser.ParsedVoiceIncome?>(null)
+    val pendingVoiceIncome: StateFlow<VoiceIntentParser.ParsedVoiceIncome?> = _pendingVoiceIncome.asStateFlow()
+
+    internal val _pendingVoiceSettlement = MutableStateFlow<VoiceIntentParser.ParsedVoiceSettlement?>(null)
+    val pendingVoiceSettlement: StateFlow<VoiceIntentParser.ParsedVoiceSettlement?> = _pendingVoiceSettlement.asStateFlow()
+
     internal val _editingMultiVoiceIndex = MutableStateFlow<Int?>(null)
 
     data class PendingReceiptQueueItem(
@@ -678,6 +698,9 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
 
     internal val _themeMode = MutableStateFlow(prefs.getString("theme_mode", "SYSTEM") ?: "SYSTEM")
     val themeMode = _themeMode.asStateFlow()
+
+    internal val _appBrandColorArgb = MutableStateFlow(prefs.getLong("app_brand_color_argb", 0L))
+    val appBrandColorArgb = _appBrandColorArgb.asStateFlow()
 
     internal val _uiStyle = MutableStateFlow(prefs.getString("ui_style", "MODERN") ?: "MODERN")
     val uiStyle = _uiStyle.asStateFlow()
@@ -804,6 +827,22 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
         BankNotificationSystemManager.isAutoCatcherActiveForPro(getApplication())
     )
     val bankAutoCatcherEnabled: StateFlow<Boolean> = _bankAutoCatcherEnabled.asStateFlow()
+
+    // v1.1.3: Subscription & Bill Shock Radar, ECB Rates, Monthly Pulse
+    internal val _smartRadarNotificationsEnabled = MutableStateFlow(
+        RadarDismissStore.isRadarNotificationsEnabled(getApplication())
+    )
+    val smartRadarNotificationsEnabled: StateFlow<Boolean> = _smartRadarNotificationsEnabled.asStateFlow()
+
+    internal val _dismissedRadarKeys = MutableStateFlow(
+        RadarDismissStore.getDismissedKeys(getApplication())
+    )
+    val dismissedRadarKeys: StateFlow<Set<String>> = _dismissedRadarKeys.asStateFlow()
+
+    internal val _lastShownPulseMonthKey = MutableStateFlow(
+        prefs.getString("last_shown_monthly_pulse_month", "").orEmpty()
+    )
+    val lastShownPulseMonthKey: StateFlow<String> = _lastShownPulseMonthKey.asStateFlow()
 
     internal val _showPrivacyConsentDialog = MutableStateFlow(false)
     val showPrivacyConsentDialog = _showPrivacyConsentDialog.asStateFlow()
@@ -1133,6 +1172,8 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
                         }
                         syncDelegate.seedInitialHouseholdPlaceholderOnAuth(user)
                         if (uidChanged || isOwnerMismatch || _userProfile.value == null) {
+                            _isInitialExpensesLoading.value = true
+                            _showWelcomeCarousel.value = false
                             scheduleLoadUserProfileAndHousehold(user)
                         }
                     }
@@ -1171,19 +1212,31 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
                 }
             }
         }
+        startReminderClockIfNeeded()
+    }
+
+    internal fun startReminderClockIfNeeded() {
+        if (reminderClockJob?.isActive == true) return
         reminderClockJob = viewModelScope.launch(coroutineExceptionHandler) {
             while (true) {
-                kotlinx.coroutines.delay(30_000L)
-                _reminderClockTickMs.value = System.currentTimeMillis()
+                kotlinx.coroutines.delay(60_000L)
+                if (allRecurringExpenses.value.any { it.isActive }) {
+                    _reminderClockTickMs.value = System.currentTimeMillis()
+                }
             }
         }
+    }
+
+    internal fun pauseReminderClock() {
+        reminderClockJob?.cancel()
+        reminderClockJob = null
     }
 
     override fun onCleared() {
         super.onCleared()
         networkMonitor.unregister()
         undoCountdownJob?.cancel()
-        reminderClockJob?.cancel()
+        pauseReminderClock()
         cancelAllSyncJobs()
     }
 
@@ -1196,6 +1249,7 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     internal fun cancelAllSyncJobs() {
+        syncDelegate.clearOnboardingCandidate()
         householdJob?.cancel()
         expensesSyncJob?.cancel()
         userExpensesSyncJob?.cancel()
@@ -1344,7 +1398,13 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     internal fun syncBankCatcherProEntitlement() {
         val isPro = isCurrentUserPro()
         BankNotificationSystemManager.setProEntitled(getApplication(), isPro)
-        _bankAutoCatcherEnabled.value = isPro && BankNotificationSystemManager.isAutoCatcherEnabled(getApplication())
+        val active = isPro && BankNotificationSystemManager.isAutoCatcherEnabled(getApplication())
+        _bankAutoCatcherEnabled.value = active
+        if (active) {
+            com.example.service.BankNotificationListenerService.requestRebindIfPossible(getApplication())
+        } else {
+            com.example.service.BankNotificationListenerService.requestUnbindIfActive()
+        }
     }
     fun deleteHousehold(household: Household) = householdDelegate.deleteHousehold(household)
     suspend fun refreshUserHouseholds() = householdDelegate.refreshUserHouseholds()
@@ -1355,9 +1415,16 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     fun updateHouseholdCurrency(householdId: String, currencyCode: String) = householdDelegate.updateHouseholdCurrency(householdId, currencyCode)
     fun updateHouseholdSplitRules(config: HouseholdSplitConfig) = householdDelegate.updateHouseholdSplitRules(config)
     fun selectSharedProHousehold(householdId: String?) = householdDelegate.selectSharedProHousehold(householdId)
-    fun createNewExodologio(name: String, currencyCode: String = "EUR") = householdDelegate.createNewExodologio(name, currencyCode)
+    fun createNewExodologio(
+        name: String,
+        currencyCode: String = "EUR"
+    ) = householdDelegate.createNewExodologio(
+        name = name,
+        currencyCode = currencyCode
+    )
     fun switchExodologio(household: Household) = householdDelegate.switchExodologio(household)
 
+    fun onAppBackgrounded() = syncDelegate.onAppBackgrounded()
     fun onAppResumed() = syncDelegate.onAppResumed()
     fun refreshCloudSync() = syncDelegate.refreshCloudSync()
     fun loadOlderHistory() = syncDelegate.loadOlderHistory(silent = false)
@@ -1421,6 +1488,14 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     fun dismissPrivacyConsentDialog() { _showPrivacyConsentDialog.value = false }
     fun dismissOnboardingCarousel() = authDelegate.dismissOnboardingCarousel()
     fun dismissWelcomeCarousel() = authDelegate.dismissWelcomeCarousel()
+    fun saveOnboardingMonthlyBudgetBaseline(amount: Double) {
+        val safeAmount = if (amount.isFinite() && amount > 0.0) amount else 0.0
+        val uid = auth.currentUser?.uid ?: _currentUser.value?.uid ?: LOCAL_GUEST_UID
+        _onboardingMonthlyBudgetBaseline.value = safeAmount
+        prefs.edit()
+            .putLong("onboarding_monthly_budget_baseline_$uid", safeAmount.toRawBits())
+            .apply()
+    }
     fun openOnboardingGuide() {
         dismissAllSubPages()
         _showOnboardingCarousel.value = true
@@ -1485,6 +1560,23 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
         transactionDelegate.confirmVoiceExpense(title, amount, categoryId, categoryName, timestamp, splitType, memberIds, memberNamesDisplay, originalPrompt, payerMemberId, payerMemberName, payerMemberIdsCsv, payerAmountsCsv)
     fun confirmPendingExpense() = transactionDelegate.confirmPendingExpense()
     fun editPendingExpense() = transactionDelegate.editPendingExpense()
+    fun dismissPendingVoiceIncome() = transactionDelegate.dismissPendingVoiceIncome()
+    fun confirmVoiceIncome(
+        title: String,
+        amount: Double,
+        category: String,
+        memberId: Long,
+        memberName: String,
+        timestamp: Long,
+        note: String = ""
+    ) = transactionDelegate.confirmVoiceIncome(title, amount, category, memberId, memberName, timestamp, note)
+    fun dismissPendingVoiceSettlement() = transactionDelegate.dismissPendingVoiceSettlement()
+    fun confirmVoiceSettlement(
+        fromMember: FamilyMember,
+        toMember: FamilyMember,
+        amount: Double,
+        timestamp: Long = System.currentTimeMillis()
+    ) = transactionDelegate.confirmVoiceSettlement(fromMember, toMember, amount, timestamp)
     fun openManualExpenseDialog(expense: Expense? = null) { _editingExpense.value = expense; _showManualExpenseDialog.value = true }
     fun dismissManualExpenseDialog() {
         transactionDelegate.clearPendingBankMerchantForLearning()
@@ -1676,6 +1768,10 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     }
     fun dismissSettingsDialog() { _showSettingsDialog.value = false }
     fun setThemeMode(mode: String, syncToCloud: Boolean = true) = structureDelegate.setThemeMode(mode, syncToCloud)
+    fun setAppBrandColorArgb(argb: Long) {
+        _appBrandColorArgb.value = argb
+        prefs.edit().putLong("app_brand_color_argb", argb).apply()
+    }
     fun setUiStyle(style: String) { _uiStyle.value = style; prefs.edit().putString("ui_style", style).apply() }
     fun setAppLanguage(lang: String, syncToCloud: Boolean = true) = structureDelegate.setAppLanguage(lang, syncToCloud)
     fun setCurrencySymbol(symbol: String) { _currencySymbol.value = symbol; prefs.edit().putString("currency_symbol", symbol).apply() }
@@ -1704,6 +1800,30 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     fun toggleDailyReminder(enabled: Boolean) = structureDelegate.toggleDailyReminder(enabled)
     fun setDailyReminderTime(hour: Int, minute: Int) = structureDelegate.setDailyReminderTime(hour, minute)
     fun toggleBankAutoCatcher(enabled: Boolean) = structureDelegate.toggleBankAutoCatcher(enabled)
+
+    fun toggleSmartRadarNotifications(enabled: Boolean) {
+        val ctx = getApplication<Application>()
+        RadarDismissStore.setRadarNotificationsEnabled(ctx, enabled)
+        _smartRadarNotificationsEnabled.value = enabled
+        if (enabled) {
+            FinancialRadarWorkScheduler.scheduleDaily(ctx)
+        } else {
+            FinancialRadarWorkScheduler.cancel(ctx)
+        }
+    }
+
+    fun dismissRadarInsight(key: String) {
+        if (key.isBlank()) return
+        val ctx = getApplication<Application>()
+        RadarDismissStore.dismissKey(ctx, key)
+        _dismissedRadarKeys.value = RadarDismissStore.getDismissedKeys(ctx)
+    }
+
+    fun markMonthlyPulseShown(monthKey: String) {
+        if (monthKey.isBlank()) return
+        _lastShownPulseMonthKey.value = monthKey
+        prefs.edit().putString("last_shown_monthly_pulse_month", monthKey).apply()
+    }
 
     companion object {
         const val LOCAL_GUEST_HOUSEHOLD_ID = "local_guest_household"

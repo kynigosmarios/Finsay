@@ -93,8 +93,6 @@ fun FinsayProShowcasePage(
 
     var selectedPlan by remember { mutableStateOf(BillingManager.SUB_YEARLY) }
 
-    BackHandler(onBack = onDismiss)
-
     val benefits = remember(lang) {
         listOf(
             ProBenefitItem(

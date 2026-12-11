@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Button
@@ -68,6 +69,7 @@ import com.example.util.HouseholdSplitConfig
 import com.example.util.LocalCurrencySymbol
 import com.example.util.Localization
 import com.example.util.SettleUpCalculator
+import com.example.util.SettleUpShareFormatter
 import com.example.util.SettlementTransfer
 import java.util.Locale
 
@@ -80,6 +82,9 @@ internal fun AnalyticsSettleUpCard(
     settlePeriodTimestamp: Long,
     lang: Localization.Language,
     splitConfig: HouseholdSplitConfig? = null,
+    householdName: String = "",
+    periodLabel: String = "",
+    currencyCode: String = "EUR",
     onDrillDownToHome: (HomeDrillDownRequest) -> Unit,
     onSettleTransfer: (FamilyMember, FamilyMember, Double, Long) -> Unit
 ) {
@@ -361,35 +366,86 @@ internal fun AnalyticsSettleUpCard(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        OutlinedButton(
-            onClick = {
-                val text = SettleUpCalculator.formatSummaryText(
-                    result = settleUpResult,
-                    householdTitle = Localization.tr(lang, "Household", "Εξοδολόγιο"),
-                    lang = lang,
-                    currencySymbol = currencySymbol
-                )
-                clipboardManager.setText(AnnotatedString(text))
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 44.dp)
-                .testTag("copy_settle_up_analytics_button"),
-            shape = CircleShape,
-            border = BorderStroke(1.dp, colors.hairlineBorder)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.ContentCopy,
-                contentDescription = null,
-                tint = colors.textPrimary,
-                modifier = Modifier.size(15.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = Localization.tr(lang, "Copy", "Αντιγραφή"),
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.textPrimary
-            )
+            OutlinedButton(
+                onClick = {
+                    val text = SettleUpShareFormatter.formatShareText(
+                        householdName = householdName.ifBlank { Localization.tr(lang, "Household", "Εξοδολόγιο") },
+                        periodLabel = periodLabel,
+                        result = settleUpResult,
+                        currencyCode = currencyCode,
+                        lang = lang
+                    )
+                    clipboardManager.setText(AnnotatedString(text))
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("copy_settle_up_analytics_button"),
+                shape = CircleShape,
+                border = BorderStroke(1.dp, colors.hairlineBorder)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ContentCopy,
+                    contentDescription = null,
+                    tint = colors.textPrimary,
+                    modifier = Modifier.size(15.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = Localization.tr(lang, "Copy", "Αντιγραφή"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Button(
+                onClick = {
+                    val shareText = SettleUpShareFormatter.formatShareText(
+                        householdName = householdName.ifBlank { Localization.tr(lang, "Household", "Εξοδολόγιο") },
+                        periodLabel = periodLabel,
+                        result = settleUpResult,
+                        currencyCode = currencyCode,
+                        lang = lang
+                    )
+                    val chooserTitle = Localization.tr(lang, "Share Settlement", "Κοινοποίηση εκκαθάρισης")
+                    try {
+                        context.startActivity(SettleUpShareFormatter.createShareIntent(shareText, chooserTitle))
+                    } catch (_: Throwable) {
+                        clipboardManager.setText(AnnotatedString(shareText))
+                    }
+                },
+                modifier = Modifier
+                    .weight(1.35f)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("share_settle_up_analytics_button"),
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.brand,
+                    contentColor = Color.White
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Share,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(15.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = Localization.tr(lang, "Share Settlement", "Κοινοποίηση εκκαθάρισης"),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 

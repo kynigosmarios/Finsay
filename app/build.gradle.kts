@@ -17,8 +17,8 @@ android {
         applicationId = "com.kynigos.oikonomos"
         minSdk = 24
         targetSdk = 36
-        versionCode = 14
-        versionName = "1.1.2"
+        versionCode = 15
+        versionName = "1.1.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -48,7 +48,7 @@ android {
                 "proguard-rules.pro"
             )
             ndk {
-                debugSymbolLevel = "FULL"
+                debugSymbolLevel = "SYMBOL_TABLE"
             }
             signingConfig = signingConfigs.getByName("release")
         }
@@ -107,6 +107,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.coil.compose)
     // implementation(libs.converter.moshi) // Unused
     // implementation(libs.firebase.ai) // Unused billable SDK

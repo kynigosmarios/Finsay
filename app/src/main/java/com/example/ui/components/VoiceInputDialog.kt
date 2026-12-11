@@ -213,10 +213,26 @@ fun VoiceInputDialog(
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = Localization.tr(
+                    lang,
+                    "Expenses, income, or settlements — e.g. \"Coffee 4\", \"Salary 1400\", \"Paid 40 to Elena\"",
+                    "Έξοδα, έσοδα ή εξοφλήσεις — π.χ. «Καφές 4», «Μπήκε μισθός 1400», «Έδωσα 40 στην Ελένη»"
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center,
+                lineHeight = 17.sp
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
 
             Button(
-                onClick = onStopListening,
+                onClick = {
+                    if (isListening) onStopListening() else onStartListening()
+                },
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (isListening) colors.expense else colors.brand,

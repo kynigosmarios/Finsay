@@ -84,8 +84,16 @@ class FirestoreSyncRepository(
     suspend fun hasExpenses(householdId: String): Boolean =
         householdDelegate.hasExpenses(householdId)
 
-    suspend fun createHousehold(ownerUid: String, exodologioName: String, currencyCode: String = "EUR"): Household =
-        householdDelegate.createHousehold(ownerUid, exodologioName, currencyCode)
+    suspend fun createHousehold(
+        ownerUid: String,
+        exodologioName: String,
+        currencyCode: String = "EUR"
+    ): Household =
+        householdDelegate.createHousehold(
+            ownerUid = ownerUid,
+            exodologioName = exodologioName,
+            currencyCode = currencyCode
+        )
 
     suspend fun ensureHouseholdExists(householdId: String, ownerUid: String, householdName: String = "My Household Book"): Household =
         householdDelegate.ensureHouseholdExists(householdId, ownerUid, householdName)

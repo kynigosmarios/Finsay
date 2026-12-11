@@ -50,6 +50,7 @@ class MainActivity : FragmentActivity() {
     private val viewModel: OikoNomosViewModel by viewModels()
     private lateinit var billingManager: com.example.billing.BillingManager
     private var isAppLocked by mutableStateOf(false)
+    private var lastResumeUpdateCheckMs: Long = 0L
     private val immediateUpdateLauncher = registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
@@ -108,6 +109,7 @@ class MainActivity : FragmentActivity() {
         }
 
         try {
+            lastResumeUpdateCheckMs = System.currentTimeMillis()
             com.example.util.AppUpdateChecker.checkForUpdate(this, immediateUpdateLauncher)
         } catch (t: Throwable) {
             Log.w("MainActivity", "AppUpdateChecker init: ${t.message}")
@@ -121,6 +123,7 @@ class MainActivity : FragmentActivity() {
 
         setContent {
             val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+            val appBrandColorArgb by viewModel.appBrandColorArgb.collectAsStateWithLifecycle()
             val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
             val proPlanPrices by (if (::billingManager.isInitialized) {
                 billingManager.planPrices.collectAsStateWithLifecycle()
@@ -132,7 +135,10 @@ class MainActivity : FragmentActivity() {
                 themeMode.equals("LIGHT", ignoreCase = true) -> false
                 else -> isSystemInDarkTheme()
             }
-            MyApplicationTheme(darkTheme = isDarkTheme) {
+            MyApplicationTheme(
+                darkTheme = isDarkTheme,
+                brandColorArgb = appBrandColorArgb
+            ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -192,6 +198,7 @@ class MainActivity : FragmentActivity() {
         super.onStop()
         if (!isChangingConfigurations) {
             AppLockManager.onAppBackgrounded()
+            viewModel.onAppBackgrounded()
         }
     }
 
@@ -227,10 +234,18 @@ class MainActivity : FragmentActivity() {
             if (::billingManager.isInitialized) {
                 billingManager.queryActivePurchases()
             }
-            com.example.util.BankNotificationHolder.reloadFromPrefs(this)
-            com.example.service.BankNotificationListenerService.requestRebindIfPossible(this)
-            com.example.service.BankNotificationListenerService.scanActiveNotifications(this)
-            com.example.util.AppUpdateChecker.checkForUpdate(this, immediateUpdateLauncher)
+            if (com.example.util.BankNotificationSystemManager.isAutoCatcherActiveForPro(this)) {
+                com.example.util.BankNotificationHolder.reloadFromPrefs(this)
+                com.example.service.BankNotificationListenerService.requestRebindIfPossible(this)
+                com.example.service.BankNotificationListenerService.scanActiveNotifications(this)
+            }
+            val nowMs = System.currentTimeMillis()
+            if (com.example.util.AppUpdateChecker.isForceUpdateBlockingVisible.value ||
+                (nowMs - lastResumeUpdateCheckMs) >= 1_800_000L
+            ) {
+                lastResumeUpdateCheckMs = nowMs
+                com.example.util.AppUpdateChecker.checkForUpdate(this, immediateUpdateLauncher)
+            }
         } catch (t: Throwable) {
             Log.w("MainActivity", "onResume safe fallback: ${t.message}")
         }

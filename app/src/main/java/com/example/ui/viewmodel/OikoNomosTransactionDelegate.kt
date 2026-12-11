@@ -23,6 +23,7 @@ import com.example.util.MerchantCategoryLearner
 import com.example.util.PendingBankTransaction
 import com.example.util.ResolvedPayerFields
 import com.example.util.TelemetryHelper
+import com.example.util.VoiceIntentParser
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -234,38 +235,115 @@ internal class OikoNomosTransactionDelegate(
             return
         }
         val categories = vm._allCategories.value
+        val incomeCategories = vm._incomeCategories.value
         val members = vm._allMembers.value
         val defaultPayers = vm.resolveDefaultPayerMembers()
         val lang = Localization.Language.fromCode(vm._appLanguage.value)
 
-        val parsedList = GreekVoiceParser.parseMultiple(
+        val intent = VoiceIntentParser.parse(
             prompt = spokenText,
             categories = categories,
+            incomeCategories = incomeCategories,
             allMembers = members,
             preferredDefaultPayers = defaultPayers,
             lang = lang
-        ).map { parsed ->
-            val lookupText = parsed.title.ifBlank { parsed.originalPrompt.ifBlank { spokenText } }
-            val learnedCat = suggestCategoryForMerchant(lookupText)
-            if (learnedCat != null) {
-                val spokenNorm = GreekVoiceParser.normalizeGreek(parsed.originalPrompt.ifBlank { spokenText })
-                val parsedCatNorm = GreekVoiceParser.normalizeGreek(parsed.categoryName)
-                val explicitlySpokeParsedCategory = parsedCatNorm.length >= 3 && spokenNorm.contains(parsedCatNorm)
-                if (!explicitlySpokeParsedCategory) {
-                    parsed.copy(categoryId = learnedCat.id, categoryName = learnedCat.name)
-                } else parsed
-            } else parsed
-        }
+        )
 
-        if (parsedList.size >= 2) {
-            vm._pendingParsedExpense.value = null
-            vm._editingMultiVoiceIndex.value = null
-            vm._pendingMultipleVoiceExpenses.value = parsedList
-        } else {
-            vm._pendingMultipleVoiceExpenses.value = emptyList()
-            vm._editingMultiVoiceIndex.value = null
-            vm._pendingParsedExpense.value = parsedList.firstOrNull()
+        when (intent) {
+            is VoiceIntentParser.ParsedVoiceIntent.IncomeIntent -> {
+                vm._pendingParsedExpense.value = null
+                vm._pendingMultipleVoiceExpenses.value = emptyList()
+                vm._pendingVoiceSettlement.value = null
+                vm._editingMultiVoiceIndex.value = null
+                vm._pendingVoiceIncome.value = intent.income
+                return
+            }
+            is VoiceIntentParser.ParsedVoiceIntent.SettlementIntent -> {
+                vm._pendingParsedExpense.value = null
+                vm._pendingMultipleVoiceExpenses.value = emptyList()
+                vm._pendingVoiceIncome.value = null
+                vm._editingMultiVoiceIndex.value = null
+                vm._pendingVoiceSettlement.value = intent.settlement
+                return
+            }
+            is VoiceIntentParser.ParsedVoiceIntent.ExpenseIntent -> {
+                vm._pendingVoiceIncome.value = null
+                vm._pendingVoiceSettlement.value = null
+                val parsedList = intent.expenses.map { parsed ->
+                    val lookupText = parsed.title.ifBlank { parsed.originalPrompt.ifBlank { spokenText } }
+                    val learnedCat = suggestCategoryForMerchant(lookupText)
+                    if (learnedCat != null) {
+                        val spokenNorm = GreekVoiceParser.normalizeGreek(parsed.originalPrompt.ifBlank { spokenText })
+                        val parsedCatNorm = GreekVoiceParser.normalizeGreek(parsed.categoryName)
+                        val explicitlySpokeParsedCategory = parsedCatNorm.length >= 3 && spokenNorm.contains(parsedCatNorm)
+                        if (!explicitlySpokeParsedCategory) {
+                            parsed.copy(categoryId = learnedCat.id, categoryName = learnedCat.name)
+                        } else parsed
+                    } else parsed
+                }
+
+                if (parsedList.size >= 2) {
+                    vm._pendingParsedExpense.value = null
+                    vm._editingMultiVoiceIndex.value = null
+                    vm._pendingMultipleVoiceExpenses.value = parsedList
+                } else {
+                    vm._pendingMultipleVoiceExpenses.value = emptyList()
+                    vm._editingMultiVoiceIndex.value = null
+                    vm._pendingParsedExpense.value = parsedList.firstOrNull()
+                }
+            }
         }
+    }
+
+    fun dismissPendingVoiceIncome() {
+        vm._pendingVoiceIncome.value = null
+    }
+
+    fun confirmVoiceIncome(
+        title: String,
+        amount: Double,
+        category: String,
+        memberId: Long,
+        memberName: String,
+        timestamp: Long,
+        note: String = ""
+    ) {
+        vm._pendingVoiceIncome.value = null
+        val newCount = vm.prefs.getInt(vm.getMonthlyVoiceUsageKey(), 0) + 1
+        vm.prefs.edit().putInt(vm.getMonthlyVoiceUsageKey(), newCount).apply()
+        vm._monthlyVoiceUsage.value = newCount
+        saveIncome(
+            id = 0L,
+            title = title,
+            amount = amount,
+            memberId = memberId,
+            memberName = memberName,
+            category = category,
+            timestamp = timestamp,
+            note = note
+        )
+    }
+
+    fun dismissPendingVoiceSettlement() {
+        vm._pendingVoiceSettlement.value = null
+    }
+
+    fun confirmVoiceSettlement(
+        fromMember: FamilyMember,
+        toMember: FamilyMember,
+        amount: Double,
+        timestamp: Long = System.currentTimeMillis()
+    ) {
+        vm._pendingVoiceSettlement.value = null
+        val newCount = vm.prefs.getInt(vm.getMonthlyVoiceUsageKey(), 0) + 1
+        vm.prefs.edit().putInt(vm.getMonthlyVoiceUsageKey(), newCount).apply()
+        vm._monthlyVoiceUsage.value = newCount
+        recordSettlementTransfer(
+            fromMember = fromMember,
+            toMember = toMember,
+            amount = amount,
+            targetPeriodTimestamp = timestamp
+        )
     }
 
     fun cancelPendingExpense() {

@@ -154,6 +154,7 @@ fun ExpensesScreen(
     hasMoreOlderHistory: Boolean = false,
     isLoadingOlderHistory: Boolean = false,
     onLoadOlderHistory: () -> Unit = {},
+    onboardingMonthlyBudgetBaseline: Double = 0.0,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -311,13 +312,20 @@ fun ExpensesScreen(
             else -> baseMonthlyBudget
         }
     }
-    val safeToSpendResult = remember(allExpenses, allIncomes, recurringExpenses, savingsGoals, baseMonthlyBudget) {
+    val safeToSpendResult = remember(
+        allExpenses,
+        allIncomes,
+        recurringExpenses,
+        savingsGoals,
+        baseMonthlyBudget,
+        onboardingMonthlyBudgetBaseline
+    ) {
         SafeToSpendHelper.calculate(
             allExpenses = allExpenses,
             allIncomes = allIncomes,
             recurringExpenses = recurringExpenses,
             savingsGoals = savingsGoals,
-            totalMonthlyBudget = baseMonthlyBudget
+            totalMonthlyBudget = if (baseMonthlyBudget > 0.0) baseMonthlyBudget else onboardingMonthlyBudgetBaseline
         )
     }
     val budgetPercent = remember(totalBudget, totalExpensesAmount) {
@@ -546,9 +554,6 @@ fun ExpensesScreen(
         ) {
             item(key = "hero_dashboard_card", contentType = "hero") {
                 ExpensesHeroDashboardCard(
-                    currentMonthDisplay = currentMonthDisplay,
-                    availableMonths = availableMonths,
-                    effectiveMonthKey = effectiveMonthKey,
                     selectedTypeFilter = selectedTypeFilter,
                     netBalance = netBalance,
                     isWithinBudget = isWithinBudget,
@@ -561,7 +566,6 @@ fun ExpensesScreen(
                     animatedBudgetProgress = animatedBudgetProgress,
                     safeToSpend = safeToSpendResult,
                     lang = lang,
-                    onMonthKeyChange = onMonthKeyChange,
                     onTypeFilterChange = onTypeFilterChange
                 )
             }

@@ -365,12 +365,13 @@ class FinsayImprovementsTest {
         val appPrefs = context.getSharedPreferences("oikonomos_app_prefs", Context.MODE_PRIVATE)
         appPrefs.edit().putString("last_household_id", "hh_alpha").commit()
 
+        val nowMs = System.currentTimeMillis()
         val capturedInAlpha = PendingBankTransaction(
             id = "tx_alpha_1",
             bankName = "Eurobank",
             merchantName = "Σκλαβενίτης",
             amount = 32.50,
-            timestamp = 1_700_000_000_000L
+            timestamp = nowMs - 60_000L
         )
         assertTrue(BankNotificationHolder.addTransaction(capturedInAlpha, context))
 
@@ -381,7 +382,7 @@ class FinsayImprovementsTest {
             bankName = "Alpha Bank",
             merchantName = "Καφέ",
             amount = 4.20,
-            timestamp = 1_700_000_050_000L
+            timestamp = nowMs - 10_000L
         )
         assertTrue(BankNotificationHolder.addTransaction(capturedInBeta, context))
 
@@ -710,7 +711,7 @@ class FinsayImprovementsTest {
         )
         assertFalse(withoutPayer.hasExplicitPayer)
         assertEquals(marios.id, withoutPayer.payerMemberId)
-        assertEquals("Μάριος & Βασιλική", withoutPayer.payerMemberName)
+        assertEquals("Όλοι", withoutPayer.payerMemberName)
         assertEquals("10,20", withoutPayer.payerMemberIdsCsv)
         assertEquals("10:6.00,20:6.00", withoutPayer.payerAmountsCsv)
 

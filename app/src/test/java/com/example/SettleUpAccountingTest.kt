@@ -15,6 +15,7 @@ import com.example.util.ExpenseReportExporter
 import com.example.util.Localization
 import com.example.util.SavingsGoalAdvisorHelper
 import com.example.util.SettleUpCalculator
+import com.example.util.SettleUpShareFormatter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -406,5 +407,34 @@ class SettleUpAccountingTest {
         assertTrue(csv.contains("\"'=HYPERLINK("))
         assertTrue(csv.contains("\"'+SUM(A1:A5)\""))
         assertTrue(csv.contains("\"'@cmd|calc\""))
+    }
+
+    @Test
+    fun `settle up share formatter outputs clean localized summary for shared household`() {
+        val ts = currentMonthTimestamp()
+        val sharedExpense = Expense(
+            id = 501L,
+            title = "Σούπερ Μάρκετ",
+            amount = 80.0,
+            categoryId = groceriesCategory.id,
+            categoryName = groceriesCategory.name,
+            timestamp = ts,
+            splitType = "ALL_FAMILY",
+            memberIdsCsv = "1,2",
+            payerMemberId = memberB.id,
+            payerMemberName = memberB.name
+        )
+        val result = SettleUpCalculator.calculate(listOf(sharedExpense), members)
+        val text = SettleUpShareFormatter.formatShareText(
+            householdName = "Οικογένεια",
+            periodLabel = "Μάιος 2026",
+            result = result,
+            currencyCode = "EUR",
+            lang = Localization.Language.GREEK
+        )
+        assertTrue(text.contains("Οικογένεια"))
+        assertTrue(text.contains("Μάιος 2026"))
+        assertTrue(text.contains("Άννα → Βασίλης"))
+        assertTrue(text.contains("40,00 €"))
     }
 }

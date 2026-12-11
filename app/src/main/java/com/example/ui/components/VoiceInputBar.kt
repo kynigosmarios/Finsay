@@ -50,13 +50,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.finsayColors
+import com.example.util.Localization
 
 @Composable
 fun VoiceMicButton(
     isListening: Boolean,
     onMicClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    appLanguage: String = "EL"
 ) {
+    val lang = Localization.Language.fromCode(appLanguage)
     val colors = MaterialTheme.finsayColors
     val interactionSource = remember { MutableInteractionSource() }
     val infiniteTransition = rememberInfiniteTransition(label = "pulse_transition")
@@ -132,7 +135,11 @@ fun VoiceMicButton(
         ) {
             Icon(
                 imageVector = if (isListening) Icons.Rounded.GraphicEq else Icons.Rounded.Mic,
-                contentDescription = if (isListening) "Διακοπή ακρόασης" else "Φωνητική καταχώρηση",
+                contentDescription = if (isListening) {
+                    Localization.tr(lang, "Stop listening", "Διακοπή ακρόασης")
+                } else {
+                    Localization.voiceInput(lang)
+                },
                 tint = Color.White,
                 modifier = Modifier.size(24.dp)
             )
@@ -144,8 +151,10 @@ fun VoiceMicButton(
 fun VoiceListeningOverlay(
     isListening: Boolean,
     onCloseListening: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    appLanguage: String = "EL"
 ) {
+    val lang = Localization.Language.fromCode(appLanguage)
     val colors = MaterialTheme.finsayColors
 
     AnimatedVisibility(
@@ -187,13 +196,17 @@ fun VoiceListeningOverlay(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Σας ακούω... Μιλήστε τώρα!",
+                            text = Localization.tr(lang, "Listening... Speak now!", "Σας ακούω... Μιλήστε τώρα!"),
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.heroOnSurface,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Εκφωνήστε το έξοδο, π.χ. ποσό, κατηγορία, μέλη",
+                            text = Localization.tr(
+                                lang,
+                                "Say an expense, income, or settlement",
+                                "Πείτε έξοδο, έσοδο ή εξόφληση"
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.heroMutedOnSurface,
                             fontSize = 11.5.sp
@@ -202,7 +215,7 @@ fun VoiceListeningOverlay(
                     IconButton(onClick = onCloseListening) {
                         Icon(
                             Icons.Rounded.Close,
-                            contentDescription = "Ακύρωση",
+                            contentDescription = Localization.cancel(lang),
                             tint = colors.heroOnSurface
                         )
                     }

@@ -14,6 +14,8 @@ import com.example.util.BankNotificationSystemManager
 import com.example.util.Localization
 import com.example.util.MerchantCategoryLearner
 import com.example.reminder.BillReminderManager
+import com.example.reminder.FinancialRadarWorkScheduler
+import com.example.util.RadarDismissStore
 import com.example.util.TelemetryHelper
 import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.Timestamp
@@ -770,8 +772,15 @@ internal class OikoNomosAuthDelegate(
                 editor
                     .remove("legal_accepted_version_$prevUid")
                     .remove("legal_accepted_at_$prevUid")
+                    .remove("onboarding_monthly_budget_baseline_$prevUid")
             }
             editor.commit()
+            BankNotificationHolder.wipeLocalStore(vm.getApplication())
+            FinancialRadarWorkScheduler.cancel(vm.getApplication())
+            RadarDismissStore.clearAll(vm.getApplication())
+            vm._smartRadarNotificationsEnabled.value = false
+            vm._dismissedRadarKeys.value = emptySet()
+            vm._onboardingMonthlyBudgetBaseline.value = 0.0
             vm.clearPendingGuestMigration()
             vm.lastObservedHouseholdId = null
             vm.lastHouseholdExpenses = emptyList()
@@ -872,6 +881,12 @@ internal class OikoNomosAuthDelegate(
             MerchantCategoryLearner.clearAll(vm.getApplication())
             BankNotificationHolder.wipeLocalStore(vm.getApplication())
             BankNotificationSystemManager.setAutoCatcherEnabled(vm.getApplication(), false)
+            FinancialRadarWorkScheduler.cancel(vm.getApplication())
+            RadarDismissStore.clearAll(vm.getApplication())
+            vm._smartRadarNotificationsEnabled.value = false
+            vm._dismissedRadarKeys.value = emptySet()
+            vm._onboardingMonthlyBudgetBaseline.value = 0.0
+            vm._appBrandColorArgb.value = 0L
             vm.clearPendingGuestMigration()
             vm.clearLocalGuestVault()
             vm.lastObservedHouseholdId = null
@@ -951,6 +966,12 @@ internal class OikoNomosAuthDelegate(
         MerchantCategoryLearner.clearAll(vm.getApplication())
         BankNotificationHolder.wipeLocalStore(vm.getApplication())
         BankNotificationSystemManager.setAutoCatcherEnabled(vm.getApplication(), false)
+        FinancialRadarWorkScheduler.cancel(vm.getApplication())
+        RadarDismissStore.clearAll(vm.getApplication())
+        vm._smartRadarNotificationsEnabled.value = false
+        vm._dismissedRadarKeys.value = emptySet()
+        vm._onboardingMonthlyBudgetBaseline.value = 0.0
+        vm._appBrandColorArgb.value = 0L
         val deleteSuccessMsg = Localization.tr(
             vm._appLanguage.value,
             "Your account and personal data have been completely deleted",

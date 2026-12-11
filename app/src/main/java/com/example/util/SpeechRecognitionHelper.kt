@@ -82,6 +82,11 @@ class SpeechRecognitionHelper(
     private var speechRecognizer: SpeechRecognizer? = null
     private var isStarting = false
     private var timeoutRunnable: Runnable? = null
+    private var silenceStopRunnable: Runnable? = null
+    private var postStopFallbackRunnable: Runnable? = null
+    private var hasDetectedSpeech = false
+    private var latestPartialText = ""
+    private var sessionCompleted = false
 
     fun isRecognitionAvailable(): Boolean {
         return try {
@@ -95,15 +100,66 @@ class SpeechRecognitionHelper(
     private fun removeWatchdog() {
         timeoutRunnable?.let { mainHandler.removeCallbacks(it) }
         timeoutRunnable = null
+        silenceStopRunnable?.let { mainHandler.removeCallbacks(it) }
+        silenceStopRunnable = null
+        postStopFallbackRunnable?.let { mainHandler.removeCallbacks(it) }
+        postStopFallbackRunnable = null
+    }
+
+    private fun schedulePostSpeechSilenceStop(delayMs: Long = 3500L) {
+        // Once the user starts speaking, replace the initial no-speech timeout with a 3.5s silence timer
+        timeoutRunnable?.let { mainHandler.removeCallbacks(it) }
+        timeoutRunnable = null
+        silenceStopRunnable?.let { mainHandler.removeCallbacks(it) }
+        val runnable = Runnable {
+            if (!sessionCompleted) {
+                Log.d(TAG, "Post-speech silence timeout (${delayMs}ms) reached; stopping recognizer")
+                stopListening()
+            }
+        }
+        silenceStopRunnable = runnable
+        mainHandler.postDelayed(runnable, delayMs)
+    }
+
+    private fun schedulePostStopFallback(delayMs: Long = 3000L) {
+        postStopFallbackRunnable?.let { mainHandler.removeCallbacks(it) }
+        val runnable = Runnable {
+            if (!sessionCompleted) {
+                sessionCompleted = true
+                val fallbackText = latestPartialText.trim()
+                val langNow = Localization.Language.fromCode(languageProvider())
+                Log.d(TAG, "Post-stop fallback triggered")
+                cancelListening()
+                mainHandler.post {
+                    onListeningStateChanged(false)
+                    if (fallbackText.isNotBlank()) {
+                        onResult(fallbackText)
+                    } else {
+                        onError(
+                            Localization.tr(
+                                langNow,
+                                "No speech recognized. Please try again.",
+                                "Δεν αναγνωρίστηκε ομιλία. Δοκιμάστε ξανά."
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        postStopFallbackRunnable = runnable
+        mainHandler.postDelayed(runnable, delayMs)
     }
 
     fun startListening() {
         // Prevent concurrent or overlapping starts
         if (isStarting) return
-        isStarting = true
 
         // Always cleanly destroy any previous instance before allocating a new one
         cancelListening()
+        isStarting = true
+        hasDetectedSpeech = false
+        latestPartialText = ""
+        sessionCompleted = false
 
         val currentLang = Localization.Language.fromCode(languageProvider())
 
@@ -126,12 +182,12 @@ class SpeechRecognitionHelper(
             val recognizer = SpeechRecognizer.createSpeechRecognizer(appContext)
             speechRecognizer = recognizer
 
-            // Safety watchdog: auto-stop after 15 seconds of inactivity so it never hangs indefinitely
+            // Safety watchdog: auto-stop after 12 seconds if no speech starts so it never hangs indefinitely
             timeoutRunnable = Runnable {
-                Log.d(TAG, "SpeechRecognizer watchdog triggered after 15s")
+                Log.d(TAG, "SpeechRecognizer initial no-speech watchdog triggered after 12s")
                 stopListening()
             }
-            mainHandler.postDelayed(timeoutRunnable!!, 15000L)
+            mainHandler.postDelayed(timeoutRunnable!!, 12000L)
 
             recognizer.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
@@ -139,20 +195,49 @@ class SpeechRecognitionHelper(
                     mainHandler.post { onListeningStateChanged(true) }
                 }
 
-                override fun onBeginningOfSpeech() {}
+                override fun onBeginningOfSpeech() {
+                    hasDetectedSpeech = true
+                    schedulePostSpeechSilenceStop(3500L)
+                }
 
                 override fun onRmsChanged(rmsdB: Float) {
+                    if (hasDetectedSpeech && latestPartialText.isBlank() && rmsdB >= 6.5f) {
+                        schedulePostSpeechSilenceStop(3500L)
+                    }
                     mainHandler.post { onRmsChanged(rmsdB) }
                 }
 
                 override fun onBufferReceived(buffer: ByteArray?) {}
 
                 override fun onEndOfSpeech() {
-                    removeWatchdog()
+                    timeoutRunnable?.let { mainHandler.removeCallbacks(it) }
+                    timeoutRunnable = null
+                    silenceStopRunnable?.let { mainHandler.removeCallbacks(it) }
+                    silenceStopRunnable = null
+                    schedulePostStopFallback(3000L)
                     mainHandler.post { onListeningStateChanged(false) }
                 }
 
                 override fun onError(error: Int) {
+                    if (sessionCompleted) return
+                    val fallbackText = latestPartialText.trim()
+                    if (fallbackText.isNotBlank() && (
+                            error == SpeechRecognizer.ERROR_NO_MATCH ||
+                            error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ||
+                            error == SpeechRecognizer.ERROR_CLIENT
+                        )
+                    ) {
+                        sessionCompleted = true
+                        removeWatchdog()
+                        cancelListening()
+                        mainHandler.post {
+                            onListeningStateChanged(false)
+                            onResult(fallbackText)
+                        }
+                        return
+                    }
+
+                    sessionCompleted = true
                     removeWatchdog()
                     val langNow = Localization.Language.fromCode(languageProvider())
                     val message = when (error) {
@@ -176,10 +261,12 @@ class SpeechRecognitionHelper(
                 }
 
                 override fun onResults(results: Bundle?) {
+                    if (sessionCompleted) return
+                    sessionCompleted = true
                     removeWatchdog()
                     val langNow = Localization.Language.fromCode(languageProvider())
                     val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    val text = matches?.firstOrNull()?.trim().orEmpty()
+                    val text = matches?.firstOrNull()?.trim().orEmpty().ifBlank { latestPartialText.trim() }
                     // Cleanly release recognizer once results are obtained
                     cancelListening()
                     mainHandler.post {
@@ -198,7 +285,18 @@ class SpeechRecognitionHelper(
                     }
                 }
 
-                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onPartialResults(partialResults: Bundle?) {
+                    val partial = partialResults
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull()
+                        ?.trim()
+                        .orEmpty()
+                    if (partial.isNotBlank() && partial != latestPartialText) {
+                        latestPartialText = partial
+                        hasDetectedSpeech = true
+                        schedulePostSpeechSilenceStop(3500L)
+                    }
+                }
 
                 override fun onEvent(eventType: Int, params: Bundle?) {}
             })
@@ -216,11 +314,15 @@ class SpeechRecognitionHelper(
                 putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, localeTag)
                 putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, appContext.packageName)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L)
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
                 putExtra(RecognizerIntent.EXTRA_PROMPT, promptText)
             }
             recognizer.startListening(intent)
         } catch (t: Throwable) {
             isStarting = false
+            sessionCompleted = true
             removeWatchdog()
             Log.e(TAG, "Failed to start speech recognition", t)
             cancelListening()
@@ -239,10 +341,16 @@ class SpeechRecognitionHelper(
     }
 
     fun stopListening() {
-        removeWatchdog()
+        timeoutRunnable?.let { mainHandler.removeCallbacks(it) }
+        timeoutRunnable = null
+        silenceStopRunnable?.let { mainHandler.removeCallbacks(it) }
+        silenceStopRunnable = null
         isStarting = false
         try {
             speechRecognizer?.stopListening()
+            if (!sessionCompleted) {
+                schedulePostStopFallback(3000L)
+            }
             mainHandler.post { onListeningStateChanged(false) }
         } catch (t: Throwable) {
             Log.w(TAG, "Error stopping speech recognition", t)
@@ -253,6 +361,8 @@ class SpeechRecognitionHelper(
     fun cancelListening() {
         removeWatchdog()
         isStarting = false
+        hasDetectedSpeech = false
+        latestPartialText = ""
         try {
             speechRecognizer?.cancel()
             speechRecognizer?.destroy()

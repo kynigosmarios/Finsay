@@ -293,7 +293,7 @@ class ColdReopenCrashProtectionTest {
         }
 
         assertFalse(viewModel.isUserVerified(null))
-        assertEquals("", viewModel.getOrEnsureHouseholdId(null))
+        assertEquals("local_guest_household", viewModel.getOrEnsureHouseholdId(null))
     }
 
     @Test

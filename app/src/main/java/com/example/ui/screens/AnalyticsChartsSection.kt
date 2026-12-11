@@ -461,7 +461,8 @@ internal fun AnalyticsPeriodSelectorCard(
     getMonthLabel: (String) -> String,
     onFilterScopeChange: (String) -> Unit,
     onSelectedPeriodKeyChange: (String) -> Unit,
-    onSelectedYearKeyChange: (String) -> Unit
+    onSelectedYearKeyChange: (String) -> Unit,
+    compact: Boolean = false
 ) {
     val colors = MaterialTheme.finsayColors
     var showPeriodDropdown by remember { mutableStateOf(false) }
@@ -469,10 +470,12 @@ internal fun AnalyticsPeriodSelectorCard(
 
     val scopeKeys = remember { listOf("MONTH", "YEAR", "ALL") }
     val selectedScopeIdx = scopeKeys.indexOf(filterScope).coerceAtLeast(0)
+    val arrowBtnSize = if (compact) 31.dp else 38.dp
+    val pillVerticalPad = if (compact) 5.dp else 8.dp
 
     FinsayCard(
-        shape = RoundedCornerShape(22.dp),
-        contentPadding = PaddingValues(14.dp),
+        shape = RoundedCornerShape(if (compact) 17.dp else 22.dp),
+        contentPadding = if (compact) PaddingValues(horizontal = 9.dp, vertical = 6.5.dp) else PaddingValues(14.dp),
         modifier = Modifier.testTag("analytics_month_selector_card")
     ) {
         FinsaySegmentedControl(
@@ -489,10 +492,11 @@ internal fun AnalyticsPeriodSelectorCard(
                 "analytics_filter_month",
                 "analytics_filter_year",
                 "analytics_filter_all"
-            )
+            ),
+            compact = compact
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(if (compact) 6.5.dp else 12.dp))
 
         when (filterScope) {
             "MONTH" -> {
@@ -505,17 +509,17 @@ internal fun AnalyticsPeriodSelectorCard(
                         shape = CircleShape,
                         color = colors.elevatedSurface,
                         border = BorderStroke(1.dp, colors.hairlineBorder),
-                        modifier = Modifier.size(38.dp)
+                        modifier = Modifier.size(arrowBtnSize)
                     ) {
                         IconButton(
                             onClick = {
                                 val effKey = if (selectedPeriodKey == "CURRENT_MONTH") currentMonthKey else selectedPeriodKey
                                 try {
                                     val cal = Calendar.getInstance().apply {
-                                        time = SimpleDateFormat("yyyy-MM", Locale.getDefault()).parse(effKey) ?: Date()
+                                        time = SimpleDateFormat("yyyy-MM", Locale.ROOT).parse(effKey) ?: Date()
                                         add(Calendar.MONTH, -1)
                                     }
-                                    val prevKey = SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(cal.time)
+                                    val prevKey = SimpleDateFormat("yyyy-MM", Locale.ROOT).format(cal.time)
                                     onSelectedPeriodKeyChange(if (prevKey == currentMonthKey) "CURRENT_MONTH" else prevKey)
                                 } catch (_: Exception) {
                                     onSelectedPeriodKeyChange("CURRENT_MONTH")
@@ -541,7 +545,7 @@ internal fun AnalyticsPeriodSelectorCard(
                                 .clickable { showPeriodDropdown = true }
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = pillVerticalPad),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
@@ -611,17 +615,17 @@ internal fun AnalyticsPeriodSelectorCard(
                         shape = CircleShape,
                         color = colors.elevatedSurface,
                         border = BorderStroke(1.dp, colors.hairlineBorder),
-                        modifier = Modifier.size(38.dp)
+                        modifier = Modifier.size(arrowBtnSize)
                     ) {
                         IconButton(
                             onClick = {
                                 val effKey = if (selectedPeriodKey == "CURRENT_MONTH") currentMonthKey else selectedPeriodKey
                                 try {
                                     val cal = Calendar.getInstance().apply {
-                                        time = SimpleDateFormat("yyyy-MM", Locale.getDefault()).parse(effKey) ?: Date()
+                                        time = SimpleDateFormat("yyyy-MM", Locale.ROOT).parse(effKey) ?: Date()
                                         add(Calendar.MONTH, 1)
                                     }
-                                    val nextKey = SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(cal.time)
+                                    val nextKey = SimpleDateFormat("yyyy-MM", Locale.ROOT).format(cal.time)
                                     onSelectedPeriodKeyChange(if (nextKey == currentMonthKey) "CURRENT_MONTH" else nextKey)
                                 } catch (_: Exception) {
                                     onSelectedPeriodKeyChange("CURRENT_MONTH")
@@ -648,7 +652,7 @@ internal fun AnalyticsPeriodSelectorCard(
                         shape = CircleShape,
                         color = colors.elevatedSurface,
                         border = BorderStroke(1.dp, colors.hairlineBorder),
-                        modifier = Modifier.size(38.dp)
+                        modifier = Modifier.size(arrowBtnSize)
                     ) {
                         IconButton(
                             onClick = {
@@ -675,7 +679,7 @@ internal fun AnalyticsPeriodSelectorCard(
                                 .clickable { showYearDropdown = true }
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = pillVerticalPad),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
@@ -731,7 +735,7 @@ internal fun AnalyticsPeriodSelectorCard(
                         shape = CircleShape,
                         color = colors.elevatedSurface,
                         border = BorderStroke(1.dp, colors.hairlineBorder),
-                        modifier = Modifier.size(38.dp)
+                        modifier = Modifier.size(arrowBtnSize)
                     ) {
                         IconButton(
                             onClick = {
@@ -757,7 +761,7 @@ internal fun AnalyticsPeriodSelectorCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = if (compact) 7.dp else 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {

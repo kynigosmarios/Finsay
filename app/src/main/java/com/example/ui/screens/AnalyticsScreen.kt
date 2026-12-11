@@ -34,6 +34,9 @@ import com.example.data.entity.SavingsGoal
 import com.example.data.entity.excludingSettlements
 import com.example.data.entity.getPayerShares
 import com.example.ui.components.BudgetAlertsCard
+import com.example.ui.components.CashflowCalendarCard
+import com.example.ui.components.FinancialRadarCard
+import com.example.ui.components.FinsayPulseBannerCard
 import com.example.ui.components.calculateCategoryBudgetStatuses
 import com.example.ui.theme.finsayColors
 import com.example.util.AnalyticsExpenseFilterHelper
@@ -43,8 +46,10 @@ import com.example.util.GreekVoiceParser
 import com.example.util.HomeDrillDownRequest
 import com.example.util.HouseholdSplitConfig
 import com.example.util.Localization
+import com.example.util.MonthlyPulseHelper
 import com.example.util.SavingsGoalExpenseLinkHelper
 import com.example.util.SettleUpCalculator
+import com.example.util.SubscriptionAndAnomalyRadarHelper
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -83,6 +88,13 @@ fun AnalyticsScreen(
     initialYearKey: String? = null,
     initialSplitMode: Int = 0,
     onAnalyticsStateChange: (filterScope: String, periodKey: String, yearKey: String, splitMode: Int) -> Unit = { _, _, _, _ -> },
+    householdName: String = "",
+    currencyCode: String = "EUR",
+    dismissedRadarKeys: Set<String> = emptySet(),
+    onDismissRadarInsight: (String) -> Unit = {},
+    onConvertRadarToRecurring: (SubscriptionAndAnomalyRadarHelper.HiddenSubscriptionCandidate) -> Unit = {},
+    previousMonthPulse: MonthlyPulseHelper.MonthlyPulseSummary? = null,
+    onOpenMonthlyPulse: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val lang = Localization.Language.fromCode(appLanguage)
@@ -92,9 +104,9 @@ fun AnalyticsScreen(
     var chartTypeMembers by remember { mutableIntStateOf(0) }
     var chartTypeIncome by remember { mutableIntStateOf(0) }
 
-    var filterScope by remember { mutableStateOf(initialFilterScope) }
+    val filterScope = initialFilterScope
 
-    val currentMonthKey = remember { SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(Date()) }
+    val currentMonthKey = remember { SimpleDateFormat("yyyy-MM", Locale.ROOT).format(Date()) }
     val currentMonthLabel = remember(lang) {
         val cal = Calendar.getInstance()
         SimpleDateFormat("LLLL yyyy", Localization.getDateLocale(lang)).format(cal.time).replaceFirstChar { it.uppercase() }
@@ -103,7 +115,7 @@ fun AnalyticsScreen(
     val availableMonths = remember(expenses, incomes) {
         val set = linkedSetOf<String>()
         set.add(currentMonthKey)
-        val fmt = SimpleDateFormat("yyyy-MM", Locale.getDefault())
+        val fmt = SimpleDateFormat("yyyy-MM", Locale.ROOT)
         expenses.forEach { exp -> set.add(fmt.format(Date(exp.timestamp))) }
         incomes.forEach { inc -> set.add(fmt.format(Date(inc.timestamp))) }
         set.toList().sortedDescending()
@@ -119,8 +131,8 @@ fun AnalyticsScreen(
         set.toList().sortedDescending()
     }
 
-    var selectedPeriodKey by remember { mutableStateOf(initialPeriodKey) }
-    var selectedYearKey by remember { mutableStateOf(initialYearKey ?: currentYearKey) }
+    val selectedPeriodKey = initialPeriodKey
+    val selectedYearKey = initialYearKey ?: currentYearKey
 
     val activeDrillDownPeriodKey = when (filterScope) {
         "ALL" -> "ALL"
@@ -224,6 +236,13 @@ fun AnalyticsScreen(
 
     val periodRealExpenses = remember(periodExpenses) { periodExpenses.excludingSettlements() }
     val allRealExpenses = remember(expenses) { expenses.excludingSettlements() }
+    val radarReport = remember(allRealExpenses, recurringExpenses, dismissedRadarKeys) {
+        SubscriptionAndAnomalyRadarHelper.analyze(
+            expenses = allRealExpenses,
+            activeRecurring = recurringExpenses,
+            dismissedKeys = dismissedRadarKeys
+        )
+    }
 
     val totalSpend = remember(periodRealExpenses) { periodRealExpenses.sumOf { it.amount } }
     val totalIncome = remember(periodIncomes) { periodIncomes.sumOf { it.amount } }
@@ -526,10 +545,6 @@ fun AnalyticsScreen(
         selectedCategoryName = target.name
     }
 
-    BackHandler(enabled = selectedCategory != AnalyticsSectionCategory.OVERVIEW) {
-        selectCategory(AnalyticsSectionCategory.OVERVIEW)
-    }
-
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -548,33 +563,32 @@ fun AnalyticsScreen(
                 .fillMaxSize()
                 .weight(1f)
                 .graphicsLayer { alpha = contentAlpha.value },
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 120.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            if (selectedCategory != AnalyticsSectionCategory.EXPORT) {
-                item(key = "period_selector", contentType = "period_selector") {
-                    AnalyticsPeriodSelectorCard(
-                        filterScope = filterScope,
-                        selectedPeriodKey = selectedPeriodKey,
-                        selectedYearKey = selectedYearKey,
-                        currentMonthKey = currentMonthKey,
-                        currentMonthLabel = currentMonthLabel,
-                        currentYearKey = currentYearKey,
-                        availableMonths = availableMonths,
-                        availableYears = availableYears,
-                        periodExpensesCount = periodRealExpenses.size,
-                        periodIncomesCount = periodIncomes.size,
-                        lang = lang,
-                        getMonthLabel = ::getMonthLabel,
-                        onFilterScopeChange = { filterScope = it },
-                        onSelectedPeriodKeyChange = { selectedPeriodKey = it },
-                        onSelectedYearKeyChange = { selectedYearKey = it }
-                    )
-                }
-            }
-
             when (selectedCategory) {
                 AnalyticsSectionCategory.OVERVIEW -> {
+                    if (previousMonthPulse != null && previousMonthPulse.hasData && onOpenMonthlyPulse != null) {
+                        item(key = "finsay_pulse_banner", contentType = "finsay_pulse_banner") {
+                            FinsayPulseBannerCard(
+                                pulse = previousMonthPulse,
+                                lang = lang,
+                                onClick = onOpenMonthlyPulse
+                            )
+                        }
+                    }
+
+                    if (canManageStructure && radarReport.hasAnyInsights) {
+                        item(key = "financial_radar", contentType = "financial_radar") {
+                            FinancialRadarCard(
+                                report = radarReport,
+                                lang = lang,
+                                onConvertToRecurring = onConvertRadarToRecurring,
+                                onDismissInsight = onDismissRadarInsight
+                            )
+                        }
+                    }
+
                     item(key = "summary_kpi", contentType = "summary_kpi") {
                         AnalyticsSummaryKpiCard(
                             activePeriodDisplay = activePeriodDisplay,
@@ -625,6 +639,17 @@ fun AnalyticsScreen(
                     }
 
                     if (filterScope == "MONTH") {
+                        item(key = "cashflow_calendar", contentType = "cashflow_calendar") {
+                            CashflowCalendarCard(
+                                year = selectedMonthYearPair.first,
+                                monthZeroIndexed = selectedMonthYearPair.second,
+                                expenses = allRealExpenses,
+                                incomes = incomes,
+                                recurringExpenses = recurringExpenses,
+                                lang = lang
+                            )
+                        }
+
                         item(key = "month_forecast", contentType = "month_forecast") {
                             AnalyticsMonthForecastCard(
                                 allExpenses = allRealExpenses,
@@ -758,6 +783,9 @@ fun AnalyticsScreen(
                                 settlePeriodTimestamp = settlePeriodTimestamp,
                                 lang = lang,
                                 splitConfig = splitConfig,
+                                householdName = householdName,
+                                periodLabel = activePeriodDisplay,
+                                currencyCode = currencyCode,
                                 onDrillDownToHome = onDrillDownToHome,
                                 onSettleTransfer = onSettleTransfer
                             )

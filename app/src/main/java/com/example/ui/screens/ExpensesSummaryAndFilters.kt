@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.components.FinsayCustomIcons
 import com.example.ui.theme.Emerald700
+import com.example.ui.theme.finsayColors
 import com.example.util.AnalyticsSpecialFilter
 import com.example.util.LocalCurrencySymbol
 import com.example.util.Localization
@@ -76,9 +77,6 @@ import java.util.Locale
 
 @Composable
 internal fun ExpensesHeroDashboardCard(
-    currentMonthDisplay: String,
-    availableMonths: List<Triple<String, String, Long>>,
-    effectiveMonthKey: String,
     selectedTypeFilter: String,
     netBalance: Double,
     isWithinBudget: Boolean,
@@ -91,11 +89,10 @@ internal fun ExpensesHeroDashboardCard(
     animatedBudgetProgress: Float,
     safeToSpend: SafeToSpendResult? = null,
     lang: Localization.Language,
-    onMonthKeyChange: (String) -> Unit,
     onTypeFilterChange: (String) -> Unit
 ) {
     val currencySymbol = LocalCurrencySymbol.current
-    var showMonthDropdown by remember { mutableStateOf(false) }
+    val finsayColors = MaterialTheme.finsayColors
     var showSafeToSpendInfoDialog by remember { mutableStateOf(false) }
 
     Surface(
@@ -104,14 +101,14 @@ internal fun ExpensesHeroDashboardCard(
             .padding(horizontal = 16.dp, vertical = 6.dp)
             .testTag("hero_balance_card"),
         shape = RoundedCornerShape(26.dp),
-        color = Color(0xFF03533C),
+        color = finsayColors.heroGradientLowerMid,
         border = BorderStroke(
             1.2.dp,
             Brush.linearGradient(
                 listOf(
-                    Color(0xFF10B981).copy(alpha = 0.5f),
-                    Color(0xFF059669).copy(alpha = 0.3f),
-                    Color(0xFF10B981).copy(alpha = 0.2f)
+                    finsayColors.heroBorderAccent.copy(alpha = 0.5f),
+                    finsayColors.brand.copy(alpha = 0.3f),
+                    finsayColors.heroBorderAccent.copy(alpha = 0.2f)
                 )
             )
         ),
@@ -124,104 +121,24 @@ internal fun ExpensesHeroDashboardCard(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color(0xFF0A5851),
-                            Color(0xFF04684A),
-                            Color(0xFF03533C),
-                            Color(0xFF023627)
+                            finsayColors.heroGradientTop,
+                            finsayColors.heroGradientUpperMid,
+                            finsayColors.heroGradientLowerMid,
+                            finsayColors.heroGradientBottom
                         )
                     )
                 )
         ) {
-            Box(modifier = Modifier.padding(18.dp)) {
+            Box(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box {
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = Color(0xFF0A5541).copy(alpha = 0.85f),
-                                border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.4f)),
-                                modifier = Modifier
-                                    .clickable { showMonthDropdown = true }
-                                    .testTag("month_selector_pill")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(7.dp)
-                                            .clip(CircleShape)
-                                            .background(Color(0xFF34D399))
-                                    )
-                                    Text(
-                                        text = currentMonthDisplay,
-                                        fontSize = 13.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
-                                    )
-                                    Icon(
-                                        imageVector = Icons.Default.ArrowDropDown,
-                                        contentDescription = "Select Month",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-
-                            DropdownMenu(
-                                expanded = showMonthDropdown,
-                                onDismissRequest = { showMonthDropdown = false }
-                            ) {
-                                if (availableMonths.size > 1) {
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                text = Localization.tr(lang, "All Months", "Όλοι οι μήνες"),
-                                                fontWeight = if (effectiveMonthKey == "ALL") FontWeight.Bold else FontWeight.Normal,
-                                                color = if (effectiveMonthKey == "ALL") Emerald700 else MaterialTheme.colorScheme.onSurface
-                                            )
-                                        },
-                                        onClick = {
-                                            onMonthKeyChange("ALL")
-                                            showMonthDropdown = false
-                                        }
-                                    )
-                                }
-                                availableMonths.forEach { month ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                text = month.second,
-                                                fontWeight = if (month.first == effectiveMonthKey) FontWeight.Bold else FontWeight.Normal,
-                                                color = if (month.first == effectiveMonthKey) Emerald700 else MaterialTheme.colorScheme.onSurface
-                                            )
-                                        },
-                                        onClick = {
-                                            onMonthKeyChange(month.first)
-                                            showMonthDropdown = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(18.dp))
-
                     Text(
                         text = Localization.tr(lang, "NET BALANCE", "ΚΑΘΑΡΟ ΥΠΟΛΟΙΠΟ"),
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFA7F3D0),
+                        color = finsayColors.heroMutedOnSurface,
                         letterSpacing = 0.8.sp
                     )
 
@@ -239,8 +156,8 @@ internal fun ExpensesHeroDashboardCard(
 
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFF065F46).copy(alpha = 0.75f),
-                            border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.35f))
+                            color = finsayColors.heroCardAccent.copy(alpha = 0.75f),
+                            border = BorderStroke(1.dp, finsayColors.heroBorderAccent.copy(alpha = 0.35f))
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
@@ -250,7 +167,7 @@ internal fun ExpensesHeroDashboardCard(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.TrendingUp,
                                     contentDescription = null,
-                                    tint = if (isWithinBudget) Color(0xFF6EE7B7) else Color(0xFFFCA5A5),
+                                    tint = if (isWithinBudget) finsayColors.heroMutedOnSurface else Color(0xFFFCA5A5),
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
@@ -261,7 +178,7 @@ internal fun ExpensesHeroDashboardCard(
                                     },
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (isWithinBudget) Color(0xFF6EE7B7) else Color(0xFFFCA5A5)
+                                    color = if (isWithinBudget) finsayColors.heroMutedOnSurface else Color(0xFFFCA5A5)
                                 )
                             }
                         }
@@ -373,17 +290,17 @@ internal fun ExpensesHeroDashboardCard(
                         val stripBg = when {
                             safeToSpend.isCycleOverspent -> Color(0xFF451A1A).copy(alpha = 0.34f)
                             safeToSpend.isTodayLimitExceeded -> Color(0xFF78350F).copy(alpha = 0.34f)
-                            else -> Color(0xFF065F46).copy(alpha = 0.40f)
+                            else -> finsayColors.heroCardAccent.copy(alpha = 0.40f)
                         }
                         val stripBorder = when {
                             safeToSpend.isCycleOverspent -> Color(0xFFFCA5A5).copy(alpha = 0.32f)
                             safeToSpend.isTodayLimitExceeded -> Color(0xFFFBBF24).copy(alpha = 0.36f)
-                            else -> Color(0xFF34D399).copy(alpha = 0.28f)
+                            else -> finsayColors.heroProgressFill.copy(alpha = 0.28f)
                         }
                         val stripLabelColor = when {
                             safeToSpend.isCycleOverspent -> Color(0xFFFECACA)
                             safeToSpend.isTodayLimitExceeded -> Color(0xFFFDE68A)
-                            else -> Color(0xFFA7F3D0)
+                            else -> finsayColors.heroMutedOnSurface
                         }
                         val stripAmountColor = when {
                             safeToSpend.isCycleOverspent -> Color(0xFFFCA5A5)
@@ -469,20 +386,20 @@ internal fun ExpensesHeroDashboardCard(
                     }
 
                     val expenseTabBg by androidx.compose.animation.animateColorAsState(
-                        targetValue = if (selectedTypeFilter == "EXPENSE") Color(0xFF10B981) else Color.Transparent,
+                        targetValue = if (selectedTypeFilter == "EXPENSE") finsayColors.heroTabActive else Color.Transparent,
                         animationSpec = androidx.compose.animation.core.tween(180),
                         label = "expense_tab_bg"
                     )
                     val incomeTabBg by androidx.compose.animation.animateColorAsState(
-                        targetValue = if (selectedTypeFilter == "INCOME") Color(0xFF10B981) else Color.Transparent,
+                        targetValue = if (selectedTypeFilter == "INCOME") finsayColors.heroTabActive else Color.Transparent,
                         animationSpec = androidx.compose.animation.core.tween(180),
                         label = "income_tab_bg"
                     )
 
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFF023225),
-                        border = BorderStroke(1.dp, Color(0xFF065F46).copy(alpha = 0.7f)),
+                        color = finsayColors.heroTabTrack,
+                        border = BorderStroke(1.dp, finsayColors.heroCardAccent.copy(alpha = 0.7f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -506,7 +423,7 @@ internal fun ExpensesHeroDashboardCard(
                                         text = "${Localization.expenses(lang)} ($heroExpensesCount)",
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (selectedTypeFilter == "EXPENSE") Color.White else Color(0xFFA7F3D0),
+                                        color = if (selectedTypeFilter == "EXPENSE") Color.White else finsayColors.heroMutedOnSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -529,7 +446,7 @@ internal fun ExpensesHeroDashboardCard(
                                         text = "${Localization.income(lang)} ($heroIncomesCount)",
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (selectedTypeFilter == "INCOME") Color.White else Color(0xFFA7F3D0),
+                                        color = if (selectedTypeFilter == "INCOME") Color.White else finsayColors.heroMutedOnSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -554,7 +471,7 @@ internal fun ExpensesHeroDashboardCard(
 
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = Color(0xFF065F46).copy(alpha = 0.8f)
+                            color = finsayColors.heroCardAccent.copy(alpha = 0.8f)
                         ) {
                             val remaining = totalBudget - totalExpensesAmount
                             Text(
@@ -565,7 +482,7 @@ internal fun ExpensesHeroDashboardCard(
                                 },
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (totalExpensesAmount <= totalBudget) Color(0xFFA7F3D0) else Color(0xFFFCA5A5),
+                                color = if (totalExpensesAmount <= totalBudget) finsayColors.heroMutedOnSurface else Color(0xFFFCA5A5),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
@@ -579,8 +496,8 @@ internal fun ExpensesHeroDashboardCard(
                             .fillMaxWidth()
                             .height(8.dp)
                             .clip(RoundedCornerShape(4.dp)),
-                        color = Color(0xFF34D399),
-                        trackColor = Color(0xFF065F46).copy(alpha = 0.7f),
+                        color = finsayColors.heroProgressFill,
+                        trackColor = finsayColors.heroCardAccent.copy(alpha = 0.7f),
                     )
                 }
             }

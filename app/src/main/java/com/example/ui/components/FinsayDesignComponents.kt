@@ -255,7 +255,8 @@ fun FinsaySegmentedControl(
     activeContentColor: Color = MaterialTheme.finsayColors.textPrimary,
     inactiveContentColor: Color = MaterialTheme.finsayColors.textSecondary,
     borderColor: Color = MaterialTheme.finsayColors.hairlineBorder,
-    itemTestTags: List<String> = emptyList()
+    itemTestTags: List<String> = emptyList(),
+    compact: Boolean = false
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -291,14 +292,17 @@ fun FinsaySegmentedControl(
                     border = if (isSelected) BorderStroke(0.6.dp, borderColor.copy(alpha = 0.7f)) else null,
                     modifier = Modifier
                         .weight(1f)
-                        .defaultMinSize(minHeight = 38.dp)
+                        .defaultMinSize(minHeight = if (compact) 35.dp else 38.dp)
                         .clip(CircleShape)
                         .clickable { onSelect(index) }
                         .then(tagMod)
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(
+                            horizontal = if (compact) 9.dp else 10.dp,
+                            vertical = if (compact) 6.5.dp else 8.dp
+                        )
                     ) {
                         Text(
                             text = label,

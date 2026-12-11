@@ -19,6 +19,15 @@ class BankNotificationListenerService : NotificationListenerService() {
         try {
             super.onListenerConnected()
             activeInstance = WeakReference(this)
+            if (!BankNotificationSystemManager.isAutoCatcherActiveForPro(this)) {
+                Log.d(TAG, "Auto-Catcher inactive/non-Pro on connect; requesting unbind to save battery")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    try {
+                        requestUnbind()
+                    } catch (_: Throwable) {}
+                }
+                return
+            }
             Log.d(TAG, "BankNotificationListenerService connected successfully")
             scanActiveNotificationsInternal()
         } catch (t: Throwable) {
@@ -40,7 +49,17 @@ class BankNotificationListenerService : NotificationListenerService() {
         try {
             super.onNotificationPosted(sbn)
             if (sbn == null) return
+            // Fast-path reject ongoing notifications (music, navigation, downloads, timers) & own alerts
+            if (sbn.isOngoing || sbn.packageName == this.packageName) return
             activeInstance = WeakReference(this)
+            if (!BankNotificationSystemManager.isAutoCatcherActiveForPro(this)) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    try {
+                        requestUnbind()
+                    } catch (_: Throwable) {}
+                }
+                return
+            }
             processStatusBarNotification(sbn, hasGroupChildren = false)
         } catch (t: Throwable) {
             Log.w(TAG, "onNotificationPosted warning: ${t.message}")
@@ -158,8 +177,22 @@ class BankNotificationListenerService : NotificationListenerService() {
         @Volatile
         private var activeInstance: WeakReference<BankNotificationListenerService>? = null
 
+        fun isConnected(): Boolean = activeInstance?.get() != null
+
+        fun requestUnbindIfActive() {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                try {
+                    activeInstance?.get()?.requestUnbind()
+                    Log.d(TAG, "Requested unbind for BankNotificationListenerService")
+                } catch (t: Throwable) {
+                    Log.w(TAG, "requestUnbindIfActive failed: ${t.message}")
+                }
+            }
+        }
+
         fun scanActiveNotifications(context: Context) {
             try {
+                if (!BankNotificationSystemManager.isAutoCatcherActiveForPro(context)) return
                 activeInstance?.get()?.scanActiveNotificationsInternal()
             } catch (t: Throwable) {
                 Log.w(TAG, "scanActiveNotifications failed: ${t.message}")
@@ -167,6 +200,8 @@ class BankNotificationListenerService : NotificationListenerService() {
         }
 
         fun requestRebindIfPossible(context: Context) {
+            if (!BankNotificationSystemManager.isAutoCatcherActiveForPro(context)) return
+            if (isConnected()) return
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 try {
                     val pkgName = context.packageName

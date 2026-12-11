@@ -89,7 +89,7 @@ fun HouseholdActiveBar(
         modifier = modifier
             .fillMaxWidth()
             .background(colors.canvas)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 4.5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -100,7 +100,7 @@ fun HouseholdActiveBar(
             border = BorderStroke(1.dp, colors.hairlineBorder),
             modifier = Modifier
                 .weight(1f, fill = false)
-                .defaultMinSize(minHeight = 36.dp)
+                .defaultMinSize(minHeight = 34.dp)
                 .finsayPressScale(householdInteraction, pressedScale = 0.97f)
                 .clip(CircleShape)
                 .clickable(
@@ -111,9 +111,9 @@ fun HouseholdActiveBar(
                 .testTag("household_active_bar")
         ) {
             Row(
-                modifier = Modifier.padding(start = 11.dp, end = 9.dp, top = 7.dp, bottom = 7.dp),
+                modifier = Modifier.padding(start = 11.dp, end = 9.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.5.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -174,7 +174,7 @@ fun HouseholdActiveBar(
                 color = syncBg,
                 border = BorderStroke(0.8.dp, syncColor.copy(alpha = 0.25f)),
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
                     .then(
                         if (onRefreshSync != null) {
@@ -202,7 +202,7 @@ fun HouseholdActiveBar(
                     color = colors.cardSurface,
                     border = BorderStroke(1.dp, colors.hairlineBorder),
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(32.dp)
                         .clip(CircleShape)
                         .clickable { onOpenActivity() }
                         .testTag("household_activity_button")
@@ -212,7 +212,7 @@ fun HouseholdActiveBar(
                             imageVector = Icons.Rounded.History,
                             contentDescription = Localization.activityHistoryTitle(lang),
                             tint = colors.textSecondary,
-                            modifier = Modifier.size(17.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }

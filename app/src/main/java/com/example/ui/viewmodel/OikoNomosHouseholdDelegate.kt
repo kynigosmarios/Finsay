@@ -941,7 +941,10 @@ internal class OikoNomosHouseholdDelegate(
         }
     }
 
-    fun createNewExodologio(name: String, currencyCode: String = "EUR") {
+    fun createNewExodologio(
+        name: String,
+        currencyCode: String = "EUR"
+    ) {
         val user = vm._currentUser.value ?: run {
             vm.openAuthScreen()
             return
@@ -956,7 +959,11 @@ internal class OikoNomosHouseholdDelegate(
         vm.viewModelScope.launch(vm.coroutineExceptionHandler) {
             val lang = Localization.Language.fromCode(vm._appLanguage.value)
             try {
-                val newHousehold = vm.firestoreSyncRepo.createHousehold(user.uid, name, cleanCurrency)
+                val newHousehold = vm.firestoreSyncRepo.createHousehold(
+                    ownerUid = user.uid,
+                    exodologioName = name,
+                    currencyCode = cleanCurrency
+                )
                 vm._userHouseholds.value = vm._userHouseholds.value + newHousehold
                 val defaultRole = Localization.translateRole("Individual", lang)
                 val profileName = profile.displayName.ifBlank { "${profile.firstName} ${profile.lastName}".trim() }
