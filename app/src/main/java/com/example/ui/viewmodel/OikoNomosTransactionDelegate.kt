@@ -994,7 +994,9 @@ internal class OikoNomosTransactionDelegate(
         memberName: String,
         category: String,
         timestamp: Long,
-        note: String
+        note: String,
+        linkedExpenseCategoryId: String = "",
+        linkedExpenseCategoryName: String = ""
     ) {
         val existing = if (id > 0L) vm._allIncomes.value.find { it.id == id } else null
         val user = vm._currentUser.value
@@ -1003,6 +1005,8 @@ internal class OikoNomosTransactionDelegate(
         val resolvedDefaultPayer = vm.resolveDefaultPayerMember()
         val finalMemberId = if (memberId > 0L) memberId else (resolvedDefaultPayer?.id ?: 0L)
         val finalMemberName = memberName.ifBlank { resolvedDefaultPayer?.name ?: Localization.tr(vm._appLanguage.value, "All", "Όλοι") }
+        val cleanLinkedCategoryId = linkedExpenseCategoryId.trim().take(64)
+        val cleanLinkedCategoryName = linkedExpenseCategoryName.trim().take(120)
 
         val targetIncome = Income(
             id = id,
@@ -1013,7 +1017,9 @@ internal class OikoNomosTransactionDelegate(
             memberName = finalMemberName,
             category = category,
             timestamp = timestamp,
-            note = note
+            note = note,
+            linkedExpenseCategoryId = cleanLinkedCategoryId,
+            linkedExpenseCategoryName = cleanLinkedCategoryName
         )
         vm.dismissManualIncomeDialog()
 
@@ -1049,6 +1055,8 @@ internal class OikoNomosTransactionDelegate(
                     category = category,
                     timestamp = timestamp,
                     note = note,
+                    linkedExpenseCategoryId = cleanLinkedCategoryId,
+                    linkedExpenseCategoryName = cleanLinkedCategoryName,
                     createdByUid = effectiveCreatorUid,
                     createdByName = effectiveCreatorName
                 )
@@ -1218,6 +1226,8 @@ internal class OikoNomosTransactionDelegate(
                         category = restored.category,
                         timestamp = restored.timestamp,
                         note = restored.note,
+                        linkedExpenseCategoryId = restored.linkedExpenseCategoryId,
+                        linkedExpenseCategoryName = restored.linkedExpenseCategoryName,
                         createdByUid = user?.uid ?: "",
                         createdByName = creatorName
                     )

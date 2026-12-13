@@ -54,7 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.example.ui.theme.Emerald700
+import com.example.ui.theme.finsayColors
 import com.example.util.Localization
 import kotlin.math.abs
 import kotlinx.coroutines.launch
@@ -67,6 +67,7 @@ fun AppUpdateBanner(
     modifier: Modifier = Modifier
 ) {
     val lang = Localization.Language.fromCode(appLanguage)
+    val brandColor = MaterialTheme.finsayColors.brand
     val currentOnUpdate by rememberUpdatedState(onUpdateClick)
     val currentOnDismiss by rememberUpdatedState(onDismissClick)
 
@@ -164,7 +165,7 @@ fun AppUpdateBanner(
                 .testTag("app_update_banner"),
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.2.dp, Emerald700.copy(alpha = 0.7f)),
+            border = BorderStroke(1.2.dp, brandColor.copy(alpha = 0.7f)),
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
         ) {
             Column(
@@ -179,13 +180,13 @@ fun AppUpdateBanner(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = Emerald700.copy(alpha = 0.14f),
+                        color = brandColor.copy(alpha = 0.14f),
                         modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.SystemUpdate,
                             contentDescription = null,
-                            tint = Emerald700,
+                            tint = brandColor,
                             modifier = Modifier
                                 .padding(7.dp)
                                 .size(18.dp)
@@ -242,7 +243,7 @@ fun AppUpdateBanner(
                             .testTag("app_update_now_button"),
                         shape = RoundedCornerShape(10.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Emerald700)
+                        colors = ButtonDefaults.buttonColors(containerColor = brandColor)
                     ) {
                         Icon(
                             imageVector = Icons.Default.SystemUpdate,

@@ -266,7 +266,9 @@ service cloud.firestore {
         (!('memberNamesDisplay' in incoming()) || (incoming().memberNamesDisplay is string && incoming().memberNamesDisplay.size() <= 500)) &&
         (!('payerMemberName' in incoming()) || (incoming().payerMemberName is string && incoming().payerMemberName.size() <= 200)) &&
         (!('payerMemberIdsCsv' in incoming()) || (incoming().payerMemberIdsCsv is string && incoming().payerMemberIdsCsv.size() <= 500)) &&
-        (!('payerAmountsCsv' in incoming()) || (incoming().payerAmountsCsv is string && incoming().payerAmountsCsv.size() <= 1000));
+        (!('payerAmountsCsv' in incoming()) || (incoming().payerAmountsCsv is string && incoming().payerAmountsCsv.size() <= 1000)) &&
+        (!('linkedExpenseCategoryId' in incoming()) || (incoming().linkedExpenseCategoryId is string && incoming().linkedExpenseCategoryId.size() <= 64)) &&
+        (!('linkedExpenseCategoryName' in incoming()) || (incoming().linkedExpenseCategoryName is string && incoming().linkedExpenseCategoryName.size() <= 120));
     }
 
     function canModifyOrDeleteTransaction(householdId) {

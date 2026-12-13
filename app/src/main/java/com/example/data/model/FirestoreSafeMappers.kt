@@ -273,6 +273,8 @@ fun mapIncomeFromFields(
         category = coerceSafeString(getField("category")) ?: existing?.category ?: "Μισθός",
         timestamp = ts,
         note = coerceSafeString(getField("note")) ?: existing?.note ?: "",
+        linkedExpenseCategoryId = coerceSafeString(getField("linkedExpenseCategoryId")) ?: existing?.linkedExpenseCategoryId ?: "",
+        linkedExpenseCategoryName = coerceSafeString(getField("linkedExpenseCategoryName")) ?: existing?.linkedExpenseCategoryName ?: "",
         createdByUid = coerceSafeString(getField("createdByUid")) ?: existing?.createdByUid ?: "",
         createdByName = coerceSafeString(getField("createdByName")) ?: existing?.createdByName ?: "",
         isDeleted = coerceSafeBoolean(getField("isDeleted")) ?: existing?.isDeleted ?: false,

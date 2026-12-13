@@ -50,10 +50,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.components.OikoNomosLogo
+import com.example.ui.components.resolveFinsayBrandTint
 import com.example.ui.theme.Emerald100
 import com.example.ui.theme.Emerald700
-import com.example.ui.theme.LogoGreen
 import com.example.ui.theme.ModernFontFamily
+import com.example.ui.theme.finsayColors
 import com.example.ui.viewmodel.OikoNomosViewModel
 import com.example.util.Localization
 import com.google.firebase.auth.FirebaseUser
@@ -95,13 +96,17 @@ fun EmailVerificationScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
+            val brandWordmarkColor = resolveFinsayBrandTint(
+                brandColor = MaterialTheme.finsayColors.brand,
+                isDarkSurface = MaterialTheme.finsayColors.isDark
+            )
             Text(
                 text = "Finsay",
                 fontFamily = ModernFontFamily,
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = (-0.5).sp,
-                color = LogoGreen
+                color = brandWordmarkColor
             )
 
             Spacer(modifier = Modifier.height(24.dp))

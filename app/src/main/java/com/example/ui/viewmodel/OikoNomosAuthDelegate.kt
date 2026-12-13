@@ -16,6 +16,7 @@ import com.example.util.MerchantCategoryLearner
 import com.example.reminder.BillReminderManager
 import com.example.reminder.FinancialRadarWorkScheduler
 import com.example.util.RadarDismissStore
+import com.example.util.SavingsImpactStore
 import com.example.util.TelemetryHelper
 import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.Timestamp
@@ -778,8 +779,11 @@ internal class OikoNomosAuthDelegate(
             BankNotificationHolder.wipeLocalStore(vm.getApplication())
             FinancialRadarWorkScheduler.cancel(vm.getApplication())
             RadarDismissStore.clearAll(vm.getApplication())
+            SavingsImpactStore.clearAll(vm.getApplication())
             vm._smartRadarNotificationsEnabled.value = false
             vm._dismissedRadarKeys.value = emptySet()
+            vm._canceledSubscriptions.value = emptyList()
+            vm._lockedSurplusWeekKeys.value = emptySet()
             vm._onboardingMonthlyBudgetBaseline.value = 0.0
             vm.clearPendingGuestMigration()
             vm.lastObservedHouseholdId = null
@@ -883,8 +887,11 @@ internal class OikoNomosAuthDelegate(
             BankNotificationSystemManager.setAutoCatcherEnabled(vm.getApplication(), false)
             FinancialRadarWorkScheduler.cancel(vm.getApplication())
             RadarDismissStore.clearAll(vm.getApplication())
+            SavingsImpactStore.clearAll(vm.getApplication())
             vm._smartRadarNotificationsEnabled.value = false
             vm._dismissedRadarKeys.value = emptySet()
+            vm._canceledSubscriptions.value = emptyList()
+            vm._lockedSurplusWeekKeys.value = emptySet()
             vm._onboardingMonthlyBudgetBaseline.value = 0.0
             vm._appBrandColorArgb.value = 0L
             vm.clearPendingGuestMigration()
@@ -968,8 +975,11 @@ internal class OikoNomosAuthDelegate(
         BankNotificationSystemManager.setAutoCatcherEnabled(vm.getApplication(), false)
         FinancialRadarWorkScheduler.cancel(vm.getApplication())
         RadarDismissStore.clearAll(vm.getApplication())
+        SavingsImpactStore.clearAll(vm.getApplication())
         vm._smartRadarNotificationsEnabled.value = false
         vm._dismissedRadarKeys.value = emptySet()
+        vm._canceledSubscriptions.value = emptyList()
+        vm._lockedSurplusWeekKeys.value = emptySet()
         vm._onboardingMonthlyBudgetBaseline.value = 0.0
         vm._appBrandColorArgb.value = 0L
         val deleteSuccessMsg = Localization.tr(

@@ -42,6 +42,8 @@ class ExpenseRepository(
     suspend fun deleteIncomeById(id: Long) = expenseDao.deleteIncomeById(id)
     suspend fun deleteAllIncomes() = expenseDao.deleteAllIncomes()
     suspend fun replaceAllIncomes(incomes: List<Income>) {
+        val existing = expenseDao.getAllIncomesList()
+        if (existing == incomes) return
         expenseDao.replaceAllIncomesTransaction(incomes)
     }
 
@@ -72,6 +74,8 @@ class ExpenseRepository(
     suspend fun insertRecurringExpense(recurring: RecurringExpense): Long = expenseDao.insertRecurringExpense(recurring)
     suspend fun insertRecurringExpenses(recurringList: List<RecurringExpense>) = expenseDao.insertRecurringExpenses(recurringList)
     suspend fun replaceAllRecurringExpenses(recurringList: List<RecurringExpense>) {
+        val existing = expenseDao.getAllRecurringExpensesList()
+        if (existing == recurringList) return
         expenseDao.deleteAllRecurringExpenses()
         if (recurringList.isNotEmpty()) {
             expenseDao.insertRecurringExpenses(recurringList)

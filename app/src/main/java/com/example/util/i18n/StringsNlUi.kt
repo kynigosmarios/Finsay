@@ -746,7 +746,7 @@ internal object StringsNlUi {
         "Yes, transfer" to "Ja, overzetten",
         "No, start fresh" to "Nee, opnieuw beginnen",
         "Week" to "Week",
-        "Income & Expenses Over Time" to "Inkomsten en uitgaven in de tijd",
+        "At a Glance" to "In één oogopslag",
         "Expenses by Category" to "Uitgaven per categorie",
         "No transactions recorded for this period." to "Geen transacties geregistreerd voor deze periode.",
         "Suggested daily limit:" to "Aanbevolen daglimiet:",

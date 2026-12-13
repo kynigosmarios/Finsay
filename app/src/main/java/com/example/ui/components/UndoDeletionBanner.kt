@@ -38,8 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.Emerald400
-import com.example.ui.theme.Emerald700
+import com.example.ui.theme.finsayColors
 import com.example.ui.viewmodel.PendingUndoDeletion
 import com.example.util.Localization
 import java.util.Locale
@@ -54,6 +53,9 @@ fun UndoDeletionBanner(
     modifier: Modifier = Modifier
 ) {
     val lang = Localization.Language.fromCode(appLanguage)
+    val finsayColors = MaterialTheme.finsayColors
+    val brandColor = finsayColors.brand
+    val accentColor = finsayColors.heroProgressFill
 
     AnimatedVisibility(
         visible = pendingUndo != null,
@@ -67,7 +69,7 @@ fun UndoDeletionBanner(
             color = Color(0xFF0F172A),
             contentColor = Color.White,
             shadowElevation = 8.dp,
-            border = BorderStroke(1.dp, Emerald700.copy(alpha = 0.45f)),
+            border = BorderStroke(1.dp, brandColor.copy(alpha = 0.55f)),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 88.dp, bottom = 16.dp)
@@ -82,8 +84,8 @@ fun UndoDeletionBanner(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = Emerald700.copy(alpha = 0.25f),
-                    border = BorderStroke(1.dp, Emerald400.copy(alpha = 0.6f)),
+                    color = brandColor.copy(alpha = 0.25f),
+                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.6f)),
                     modifier = Modifier.size(30.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -91,7 +93,7 @@ fun UndoDeletionBanner(
                             text = "${item.remainingSeconds}s",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Emerald400,
+                            color = accentColor,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -118,7 +120,7 @@ fun UndoDeletionBanner(
 
                 TextButton(
                     onClick = onUndo,
-                    colors = ButtonDefaults.textButtonColors(contentColor = Emerald400),
+                    colors = ButtonDefaults.textButtonColors(contentColor = accentColor),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     modifier = Modifier
                         .defaultMinSize(minHeight = 48.dp)

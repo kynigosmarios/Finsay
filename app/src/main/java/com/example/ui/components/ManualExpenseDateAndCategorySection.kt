@@ -1,13 +1,19 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,19 +27,21 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -195,33 +203,61 @@ internal fun ManualExpenseCategorySection(
             }
         }
     }
-    Spacer(modifier = Modifier.height(6.dp))
+    Spacer(modifier = Modifier.height(2.dp))
 
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
+        val chipShape = RoundedCornerShape(10.dp)
         categories.forEach { cat ->
             val isSelected = cat.id == selectedCategoryId
             val catColor = Color(cat.colorHex)
-            FilterChip(
-                selected = isSelected,
-                onClick = { onSelectCategory(if (isSelected) 0L else cat.id) },
-                label = { Text(Localization.translateCategory(cat.name, lang), fontSize = 12.sp) },
-                leadingIcon = {
+            val interactionSource = remember(cat.id) { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        role = Role.RadioButton
+                    ) {
+                        onSelectCategory(if (isSelected) 0L else cat.id)
+                    }
+                    .testTag("expense_category_chip_${cat.id}"),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 35.dp)
+                        .clip(chipShape)
+                        .background(if (isSelected) Emerald700.copy(alpha = 0.15f) else Color.Transparent)
+                        .border(
+                            width = 1.dp,
+                            color = if (isSelected) Emerald700.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                            shape = chipShape
+                        )
+                        .indication(interactionSource, ripple())
+                        .padding(horizontal = 13.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
                     Icon(
                         imageVector = CategoryIconHelper.getIcon(cat.iconKey),
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(17.dp),
                         tint = if (isSelected) Emerald700 else catColor
                     )
-                },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = Emerald700.copy(alpha = 0.15f),
-                    selectedLabelColor = Emerald700
-                )
-            )
+                    Text(
+                        text = Localization.translateCategory(cat.name, lang),
+                        fontSize = 12.6.sp,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (isSelected) Emerald700 else MaterialTheme.colorScheme.onSurfaceVariant,
+                        softWrap = true
+                    )
+                }
+            }
         }
     }
 

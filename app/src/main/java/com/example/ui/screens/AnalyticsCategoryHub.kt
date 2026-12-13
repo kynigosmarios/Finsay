@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +67,7 @@ internal enum class AnalyticsSectionCategory(val testTagId: String) {
     BUDGETS("budgets"),
     INCOME("income"),
     MEMBERS("members"),
+    PULSE("pulse"),
     EXPORT("export");
 
     fun label(lang: Localization.Language): String = when (this) {
@@ -73,6 +75,7 @@ internal enum class AnalyticsSectionCategory(val testTagId: String) {
         BUDGETS -> Localization.tr(lang, "Budgets", "Προϋπολογισμός")
         INCOME -> Localization.tr(lang, "Income", "Έσοδα")
         MEMBERS -> Localization.tr(lang, "Members", "Μέλη")
+        PULSE -> "Pulse"
         EXPORT -> Localization.tr(lang, "Export", "Εξαγωγή")
     }
 
@@ -81,6 +84,7 @@ internal enum class AnalyticsSectionCategory(val testTagId: String) {
         BUDGETS -> FinsayCustomIcons.StatsWalletBudget
         INCOME -> FinsayCustomIcons.StatsIncomeGrowth
         MEMBERS -> FinsayCustomIcons.StatsMembers
+        PULSE -> Icons.Default.AutoAwesome
         EXPORT -> FinsayCustomIcons.StatsDataExport
     }
 }

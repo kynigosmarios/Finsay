@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -35,12 +37,15 @@ import com.example.data.entity.excludingSettlements
 import com.example.data.entity.getPayerShares
 import com.example.ui.components.BudgetAlertsCard
 import com.example.ui.components.CashflowCalendarCard
+import com.example.ui.components.CategoryReturnsCard
 import com.example.ui.components.FinancialRadarCard
 import com.example.ui.components.FinsayPulseBannerCard
+import com.example.ui.components.SavingsImpactPulseCard
 import com.example.ui.components.calculateCategoryBudgetStatuses
 import com.example.ui.theme.finsayColors
 import com.example.util.AnalyticsExpenseFilterHelper
 import com.example.util.AnalyticsSpecialFilter
+import com.example.util.CategoryReturnHelper
 import com.example.util.ExpenseSplitRulesHelper
 import com.example.util.GreekVoiceParser
 import com.example.util.HomeDrillDownRequest
@@ -48,6 +53,7 @@ import com.example.util.HouseholdSplitConfig
 import com.example.util.Localization
 import com.example.util.MonthlyPulseHelper
 import com.example.util.SavingsGoalExpenseLinkHelper
+import com.example.util.SavingsImpactHelper
 import com.example.util.SettleUpCalculator
 import com.example.util.SubscriptionAndAnomalyRadarHelper
 import java.text.SimpleDateFormat
@@ -93,8 +99,17 @@ fun AnalyticsScreen(
     dismissedRadarKeys: Set<String> = emptySet(),
     onDismissRadarInsight: (String) -> Unit = {},
     onConvertRadarToRecurring: (SubscriptionAndAnomalyRadarHelper.HiddenSubscriptionCandidate) -> Unit = {},
+    onMarkRadarSubscriptionCanceled: (SubscriptionAndAnomalyRadarHelper.HiddenSubscriptionCandidate) -> Unit = {},
+    canceledSubscriptions: List<SavingsImpactHelper.CanceledSubscriptionEntry> = emptyList(),
+    lockedSurplusWeekKeys: Set<String> = emptySet(),
+    onboardingMonthlyBudgetBaseline: Double = 0.0,
+    onLockWeeklySurplusToGoal: (SavingsGoal, Double, String) -> Unit = { _, _, _ -> },
     previousMonthPulse: MonthlyPulseHelper.MonthlyPulseSummary? = null,
     onOpenMonthlyPulse: (() -> Unit)? = null,
+    listState: LazyListState = rememberLazyListState(),
+    requestedCategoryName: String? = null,
+    onRequestedCategoryHandled: () -> Unit = {},
+    onSelectedCategoryChange: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val lang = Localization.Language.fromCode(appLanguage)
@@ -144,19 +159,37 @@ fun AnalyticsScreen(
         onAnalyticsStateChange(filterScope, selectedPeriodKey, selectedYearKey, splitMode)
     }
 
-    fun getMonthLabel(key: String): String {
-        return try {
-            val date = SimpleDateFormat("yyyy-MM", Locale.ROOT).parse(key) ?: Date()
-            SimpleDateFormat("LLLL yyyy", Localization.getDateLocale(lang)).format(date).replaceFirstChar { it.uppercase() }
-        } catch (_: Exception) {
-            key
+    val getMonthLabel: (String) -> String = remember(lang) {
+        val parseFmt = SimpleDateFormat("yyyy-MM", Locale.ROOT)
+        val displayFmt = SimpleDateFormat("LLLL yyyy", Localization.getDateLocale(lang))
+        val cache = HashMap<String, String>()
+        val resolver: (String) -> String = { key ->
+            cache.getOrPut(key) {
+                try {
+                    val date = parseFmt.parse(key) ?: Date()
+                    displayFmt.format(date).replaceFirstChar { it.uppercase() }
+                } catch (_: Exception) {
+                    key
+                }
+            }
         }
+        resolver
     }
 
-    val activePeriodDisplay = when (filterScope) {
-        "ALL" -> Localization.allMonthsCombined(lang)
-        "YEAR" -> Localization.trFormat(lang, "Year %1\$s", "Έτος %1\$s", selectedYearKey)
-        else -> if (selectedPeriodKey == "CURRENT_MONTH" || selectedPeriodKey == currentMonthKey) currentMonthLabel else getMonthLabel(selectedPeriodKey)
+    val activePeriodDisplay = remember(
+        filterScope,
+        selectedPeriodKey,
+        selectedYearKey,
+        currentMonthKey,
+        currentMonthLabel,
+        lang,
+        getMonthLabel
+    ) {
+        when (filterScope) {
+            "ALL" -> Localization.allMonthsCombined(lang)
+            "YEAR" -> Localization.trFormat(lang, "Year %1\$s", "Έτος %1\$s", selectedYearKey)
+            else -> if (selectedPeriodKey == "CURRENT_MONTH" || selectedPeriodKey == currentMonthKey) currentMonthLabel else getMonthLabel(selectedPeriodKey)
+        }
     }
 
     val selectedMonthYearPair = remember(selectedPeriodKey, currentMonthKey) {
@@ -521,28 +554,71 @@ fun AnalyticsScreen(
     }
 
     var selectedCategoryName by rememberSaveable { mutableStateOf(AnalyticsSectionCategory.OVERVIEW.name) }
+    LaunchedEffect(requestedCategoryName) {
+        if (!requestedCategoryName.isNullOrBlank()) {
+            val target = AnalyticsSectionCategory.entries.find { it.name == requestedCategoryName }
+            if (target != null) {
+                selectedCategoryName = target.name
+            }
+            onRequestedCategoryHandled()
+        }
+    }
     val selectedCategory = remember(selectedCategoryName) {
         AnalyticsSectionCategory.entries.find { it.name == selectedCategoryName }
             ?: AnalyticsSectionCategory.OVERVIEW
     }
-    val listState = rememberLazyListState()
     val contentAlpha = remember { Animatable(1f) }
     val colors = MaterialTheme.finsayColors
 
-    LaunchedEffect(selectedCategory) {
-        if (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0) {
-            listState.scrollToItem(0)
-        }
-        contentAlpha.snapTo(0.86f)
-        contentAlpha.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing)
+    val baseMonthlyBudgetForPulse = remember(categories) { categories.sumOf { it.monthlyBudget } }
+    val savingsImpactSummary = remember(
+        expenses,
+        incomes,
+        recurringExpenses,
+        savingsGoals,
+        baseMonthlyBudgetForPulse,
+        onboardingMonthlyBudgetBaseline,
+        canceledSubscriptions,
+        lockedSurplusWeekKeys
+    ) {
+        SavingsImpactHelper.calculateSummary(
+            allExpenses = expenses,
+            allIncomes = incomes,
+            recurringExpenses = recurringExpenses,
+            savingsGoals = savingsGoals,
+            totalMonthlyBudget = if (baseMonthlyBudgetForPulse > 0.0) baseMonthlyBudgetForPulse else onboardingMonthlyBudgetBaseline,
+            canceledSubscriptions = canceledSubscriptions,
+            lockedWeekKeys = lockedSurplusWeekKeys
         )
+    }
+
+    val categoryReturnsReport = remember(periodIncomes, periodRealExpenses, categories) {
+        CategoryReturnHelper.calculate(
+            periodIncomes = periodIncomes,
+            periodExpenses = periodRealExpenses,
+            categories = categories
+        )
+    }
+
+    var previousSelectedCategory by remember { mutableStateOf(selectedCategory) }
+    LaunchedEffect(selectedCategory) {
+        if (previousSelectedCategory != selectedCategory) {
+            previousSelectedCategory = selectedCategory
+            if (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0) {
+                listState.scrollToItem(0)
+            }
+            contentAlpha.snapTo(0.86f)
+            contentAlpha.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing)
+            )
+        }
     }
 
     fun selectCategory(target: AnalyticsSectionCategory) {
         if (target.name == selectedCategoryName) return
         selectedCategoryName = target.name
+        onSelectedCategoryChange(target.name)
     }
 
     Column(
@@ -568,27 +644,6 @@ fun AnalyticsScreen(
         ) {
             when (selectedCategory) {
                 AnalyticsSectionCategory.OVERVIEW -> {
-                    if (previousMonthPulse != null && previousMonthPulse.hasData && onOpenMonthlyPulse != null) {
-                        item(key = "finsay_pulse_banner", contentType = "finsay_pulse_banner") {
-                            FinsayPulseBannerCard(
-                                pulse = previousMonthPulse,
-                                lang = lang,
-                                onClick = onOpenMonthlyPulse
-                            )
-                        }
-                    }
-
-                    if (canManageStructure && radarReport.hasAnyInsights) {
-                        item(key = "financial_radar", contentType = "financial_radar") {
-                            FinancialRadarCard(
-                                report = radarReport,
-                                lang = lang,
-                                onConvertToRecurring = onConvertRadarToRecurring,
-                                onDismissInsight = onDismissRadarInsight
-                            )
-                        }
-                    }
-
                     item(key = "summary_kpi", contentType = "summary_kpi") {
                         AnalyticsSummaryKpiCard(
                             activePeriodDisplay = activePeriodDisplay,
@@ -661,14 +716,6 @@ fun AnalyticsScreen(
                             )
                         }
                     }
-
-                    item(key = "category_bento_hub", contentType = "category_bento_hub") {
-                        AnalyticsCategoryBentoHub(
-                            summary = hubSummary,
-                            lang = lang,
-                            onSelectCategory = ::selectCategory
-                        )
-                    }
                 }
 
                 AnalyticsSectionCategory.BUDGETS -> {
@@ -732,6 +779,15 @@ fun AnalyticsScreen(
                             lang = lang,
                             onSelectChartTypeIncome = { chartTypeIncome = it },
                             onDrillDownToHome = onDrillDownToHome
+                        )
+                    }
+
+                    item(key = "income_category_returns", contentType = "category_returns") {
+                        CategoryReturnsCard(
+                            report = categoryReturnsReport,
+                            lang = lang,
+                            showOverallSummary = false,
+                            testTagName = "income_category_returns_card"
                         )
                     }
 
@@ -815,6 +871,52 @@ fun AnalyticsScreen(
                                 activeDrillDownPeriodKey = activeDrillDownPeriodKey,
                                 lang = lang,
                                 onDrillDownToHome = onDrillDownToHome
+                            )
+                        }
+                    }
+                }
+
+                AnalyticsSectionCategory.PULSE -> {
+                    val hasRadarCard = canManageStructure && radarReport.hasAnyInsights
+
+                    item(key = "savings_impact_pulse_card", contentType = "savings_impact_pulse") {
+                        SavingsImpactPulseCard(
+                            summary = savingsImpactSummary,
+                            savingsGoals = savingsGoals,
+                            canManageStructure = canManageStructure,
+                            lang = lang,
+                            onLockWeeklySurplusToGoal = onLockWeeklySurplusToGoal,
+                            onOpenSavingsGoals = onOpenSavingsGoals
+                        )
+                    }
+
+                    item(key = "pulse_category_returns_card", contentType = "category_returns") {
+                        CategoryReturnsCard(
+                            report = categoryReturnsReport,
+                            lang = lang,
+                            showOverallSummary = true,
+                            testTagName = "pulse_category_returns_card"
+                        )
+                    }
+
+                    if (previousMonthPulse != null && previousMonthPulse.hasData && onOpenMonthlyPulse != null) {
+                        item(key = "finsay_pulse_banner", contentType = "finsay_pulse_banner") {
+                            FinsayPulseBannerCard(
+                                pulse = previousMonthPulse,
+                                lang = lang,
+                                onClick = onOpenMonthlyPulse
+                            )
+                        }
+                    }
+
+                    if (hasRadarCard) {
+                        item(key = "financial_radar", contentType = "financial_radar") {
+                            FinancialRadarCard(
+                                report = radarReport,
+                                lang = lang,
+                                onConvertToRecurring = onConvertRadarToRecurring,
+                                onDismissInsight = onDismissRadarInsight,
+                                onMarkSubscriptionCanceled = onMarkRadarSubscriptionCanceled
                             )
                         }
                     }

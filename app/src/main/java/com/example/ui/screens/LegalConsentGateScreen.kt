@@ -67,10 +67,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.components.LegalDocumentsDialog
 import com.example.ui.components.OikoNomosLogo
+import com.example.ui.components.resolveFinsayBrandTint
 import com.example.ui.theme.Emerald500
 import com.example.ui.theme.Emerald700
-import com.example.ui.theme.LogoGreen
 import com.example.ui.theme.ModernFontFamily
+import com.example.ui.theme.finsayColors
 import com.example.ui.viewmodel.OikoNomosViewModel
 import com.example.util.Localization
 
@@ -114,13 +115,17 @@ fun LegalConsentGateScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
+                val brandWordmarkColor = resolveFinsayBrandTint(
+                    brandColor = MaterialTheme.finsayColors.brand,
+                    isDarkSurface = MaterialTheme.finsayColors.isDark
+                )
                 Text(
                     text = "Finsay",
                     fontFamily = ModernFontFamily,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = (-0.5).sp,
-                    color = LogoGreen
+                    color = brandWordmarkColor
                 )
 
                 Spacer(modifier = Modifier.height(20.dp))

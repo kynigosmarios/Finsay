@@ -5,7 +5,10 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -29,22 +33,24 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -94,47 +100,73 @@ internal fun ManualExpensePayerAndSplitSection(
             color = if (payerError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
         )
     }
-    Spacer(modifier = Modifier.height(6.dp))
+    Spacer(modifier = Modifier.height(2.dp))
 
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
+        val chipShape = RoundedCornerShape(10.dp)
         members.forEach { member ->
             val isPayer = selectedPayerIds.contains(member.id)
             val avatarColor = Color(member.avatarColorHex)
+            val interactionSource = remember(member.id) { MutableInteractionSource() }
 
-            FilterChip(
-                selected = isPayer,
-                onClick = {
-                    if (isPayer) {
-                        selectedPayerIds.remove(member.id)
-                        customPayerAmounts.remove(member.id)
-                    } else {
-                        selectedPayerIds.add(member.id)
-                        if (isCustomPayerSplit) {
-                            val currentAllocated = selectedPayerIds.sumOf { customPayerAmounts[it]?.toDoubleOrNull() ?: 0.0 }
-                            val remaining = (currentAmount - currentAllocated).coerceAtLeast(0.0)
-                            customPayerAmounts[member.id] = if (remaining > 0) String.format(Locale.US, "%.2f", remaining) else "0.00"
+            Box(
+                modifier = Modifier
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        role = Role.Checkbox
+                    ) {
+                        if (isPayer) {
+                            selectedPayerIds.remove(member.id)
+                            customPayerAmounts.remove(member.id)
+                        } else {
+                            selectedPayerIds.add(member.id)
+                            if (isCustomPayerSplit) {
+                                val currentAllocated = selectedPayerIds.sumOf { customPayerAmounts[it]?.toDoubleOrNull() ?: 0.0 }
+                                val remaining = (currentAmount - currentAllocated).coerceAtLeast(0.0)
+                                customPayerAmounts[member.id] = if (remaining > 0) String.format(Locale.US, "%.2f", remaining) else "0.00"
+                            }
                         }
+                        onPayerSelectionChanged()
                     }
-                    onPayerSelectionChanged()
-                },
-                label = { Text(member.name, fontSize = 12.sp) },
-                leadingIcon = {
+                    .testTag("expense_payer_chip_${member.id}"),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 35.dp)
+                        .clip(chipShape)
+                        .background(if (isPayer) Emerald700.copy(alpha = 0.2f) else Color.Transparent)
+                        .border(
+                            width = 1.dp,
+                            color = if (isPayer) Emerald700.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                            shape = chipShape
+                        )
+                        .indication(interactionSource, ripple())
+                        .padding(horizontal = 13.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
                     Box(
                         modifier = Modifier
                             .size(12.dp)
                             .clip(CircleShape)
                             .background(avatarColor)
                     )
-                },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = Emerald700.copy(alpha = 0.2f),
-                    selectedLabelColor = Emerald700
-                )
-            )
+                    Text(
+                        text = member.name,
+                        fontSize = 12.6.sp,
+                        fontWeight = if (isPayer) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (isPayer) Emerald700 else MaterialTheme.colorScheme.onSurfaceVariant,
+                        softWrap = true
+                    )
+                }
+            }
         }
     }
 
@@ -466,38 +498,44 @@ internal fun ManualExpensePayerAndSplitSection(
     }
     Spacer(modifier = Modifier.height(6.dp))
 
+    val allMembersShape = RoundedCornerShape(12.dp)
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = allMembersShape,
         color = if (isAllFamily) Emerald700.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (isAllFamily) Emerald700.copy(alpha = 0.35f) else Color.Transparent
+        ),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable {
+            .defaultMinSize(minHeight = 48.dp)
+            .clip(allMembersShape)
+            .clickable(role = Role.Checkbox) {
                 onIsAllFamilyChange(!isAllFamily)
                 onBeneficiarySelectionChanged()
             }
+            .testTag("expense_all_members_toggle")
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Checkbox(
                 checked = isAllFamily,
-                onCheckedChange = {
-                    onIsAllFamilyChange(it)
-                    onBeneficiarySelectionChanged()
-                }
+                onCheckedChange = null
             )
+            Spacer(modifier = Modifier.width(8.dp))
             Icon(
                 imageVector = Icons.Default.Group,
                 contentDescription = null,
                 tint = Emerald700,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(7.dp))
             Text(
                 text = Localization.tr(lang, "All members", "Όλα τα μέλη"),
-                fontSize = 13.sp,
-                fontWeight = if (isAllFamily) FontWeight.Bold else FontWeight.Normal
+                fontSize = 12.6.sp,
+                fontWeight = if (isAllFamily) FontWeight.Bold else FontWeight.Medium
             )
         }
     }
@@ -508,40 +546,67 @@ internal fun ManualExpensePayerAndSplitSection(
         exit = FinsayMotion.ShrinkExit
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
+                val chipShape = RoundedCornerShape(10.dp)
                 members.forEach { member ->
                     val isChecked = selectedMemberIds.contains(member.id)
                     val avatarColor = Color(member.avatarColorHex)
+                    val interactionSource = remember(member.id) { MutableInteractionSource() }
 
-                    FilterChip(
-                        selected = isChecked,
-                        onClick = {
-                            if (isChecked) {
-                                selectedMemberIds.remove(member.id)
-                            } else {
-                                selectedMemberIds.add(member.id)
+                    Box(
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                                role = Role.Checkbox
+                            ) {
+                                if (isChecked) {
+                                    selectedMemberIds.remove(member.id)
+                                } else {
+                                    selectedMemberIds.add(member.id)
+                                }
+                                onBeneficiarySelectionChanged()
                             }
-                            onBeneficiarySelectionChanged()
-                        },
-                        label = { Text(member.name, fontSize = 12.sp) },
-                        leadingIcon = {
+                            .testTag("expense_beneficiary_chip_${member.id}"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 35.dp)
+                                .clip(chipShape)
+                                .background(if (isChecked) avatarColor.copy(alpha = 0.2f) else Color.Transparent)
+                                .border(
+                                    width = 1.dp,
+                                    color = if (isChecked) avatarColor.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                                    shape = chipShape
+                                )
+                                .indication(interactionSource, ripple())
+                                .padding(horizontal = 13.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
                             Box(
                                 modifier = Modifier
                                     .size(12.dp)
                                     .clip(CircleShape)
                                     .background(avatarColor)
                             )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = avatarColor.copy(alpha = 0.2f)
-                        )
-                    )
+                            Text(
+                                text = member.name,
+                                fontSize = 12.6.sp,
+                                fontWeight = if (isChecked) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (isChecked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                softWrap = true
+                            )
+                        }
+                    }
                 }
             }
         }

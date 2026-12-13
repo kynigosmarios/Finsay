@@ -364,6 +364,8 @@ internal class OikoNomosBackupDelegate(
                                     memberId = inc.memberId,
                                     memberName = inc.memberName,
                                     note = inc.note,
+                                    linkedExpenseCategoryId = inc.linkedExpenseCategoryId,
+                                    linkedExpenseCategoryName = inc.linkedExpenseCategoryName,
                                     createdByUid = user.uid
                                 )
                             )

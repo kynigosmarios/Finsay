@@ -63,7 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.example.ui.theme.Emerald700
+import com.example.ui.theme.finsayColors
 import com.example.util.LocalCurrencySymbol
 import com.example.util.Localization
 import com.example.util.PendingBankTransaction
@@ -83,6 +83,7 @@ fun BankNotificationBanner(
     if (transactions.isEmpty()) return
     val lang = Localization.Language.fromCode(appLanguage)
     val currencySymbol = LocalCurrencySymbol.current
+    val brandColor = MaterialTheme.finsayColors.brand
 
     var selectedIndex by remember { mutableIntStateOf(0) }
     LaunchedEffect(transactions.size) {
@@ -132,7 +133,7 @@ fun BankNotificationBanner(
                             .zIndex(1f),
                         shape = RoundedCornerShape(18.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                        border = BorderStroke(1.dp, Emerald700.copy(alpha = 0.22f)),
+                        border = BorderStroke(1.dp, brandColor.copy(alpha = 0.22f)),
                         shadowElevation = 1.dp
                     ) {}
                 }
@@ -147,7 +148,7 @@ fun BankNotificationBanner(
                             .zIndex(2f),
                         shape = RoundedCornerShape(18.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f),
-                        border = BorderStroke(1.dp, Emerald700.copy(alpha = 0.35f)),
+                        border = BorderStroke(1.dp, brandColor.copy(alpha = 0.35f)),
                         shadowElevation = 2.dp
                     ) {}
                 }
@@ -238,7 +239,7 @@ fun BankNotificationBanner(
                         .testTag("bank_notification_banner"),
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.2.dp, Emerald700.copy(alpha = 0.7f)),
+                    border = BorderStroke(1.2.dp, brandColor.copy(alpha = 0.7f)),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
                     Column(
@@ -254,13 +255,13 @@ fun BankNotificationBanner(
                         ) {
                             Surface(
                                 shape = CircleShape,
-                                color = Emerald700.copy(alpha = 0.14f),
+                                color = brandColor.copy(alpha = 0.14f),
                                 modifier = Modifier.size(32.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.AccountBalance,
                                     contentDescription = null,
-                                    tint = Emerald700,
+                                    tint = brandColor,
                                     modifier = Modifier
                                         .padding(7.dp)
                                         .size(18.dp)
@@ -284,8 +285,8 @@ fun BankNotificationBanner(
                             if (transactions.size > 1) {
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
-                                    color = Emerald700.copy(alpha = 0.10f),
-                                    border = BorderStroke(1.dp, Emerald700.copy(alpha = 0.30f))
+                                    color = brandColor.copy(alpha = 0.10f),
+                                    border = BorderStroke(1.dp, brandColor.copy(alpha = 0.30f))
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -295,7 +296,7 @@ fun BankNotificationBanner(
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                                             contentDescription = Localization.tr(lang, "Previous", "Προηγούμενο"),
-                                            tint = if (currentIndex > 0) Emerald700 else Emerald700.copy(alpha = 0.3f),
+                                            tint = if (currentIndex > 0) brandColor else brandColor.copy(alpha = 0.3f),
                                             modifier = Modifier
                                                 .size(16.dp)
                                                 .clickable(enabled = currentIndex > 0) {
@@ -306,14 +307,14 @@ fun BankNotificationBanner(
                                             text = "${currentIndex + 1}/${transactions.size}",
                                             fontSize = 11.5.sp,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = Emerald700,
+                                            color = brandColor,
                                             maxLines = 1,
                                             softWrap = false
                                         )
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                             contentDescription = Localization.tr(lang, "Next", "Επόμενο"),
-                                            tint = if (currentIndex < transactions.size - 1) Emerald700 else Emerald700.copy(alpha = 0.3f),
+                                            tint = if (currentIndex < transactions.size - 1) brandColor else brandColor.copy(alpha = 0.3f),
                                             modifier = Modifier
                                                 .size(16.dp)
                                                 .clickable(enabled = currentIndex < transactions.size - 1) {
@@ -375,13 +376,13 @@ fun BankNotificationBanner(
                                 ) {
                                     Surface(
                                         shape = RoundedCornerShape(6.dp),
-                                        color = Emerald700.copy(alpha = 0.12f)
+                                        color = brandColor.copy(alpha = 0.12f)
                                     ) {
                                         Text(
                                             text = currentTx.bankName,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = Emerald700,
+                                            color = brandColor,
                                             maxLines = 1,
                                             softWrap = false,
                                             overflow = TextOverflow.Ellipsis,
@@ -412,7 +413,7 @@ fun BankNotificationBanner(
                                 text = "${if (currentTx.isIncome) "+" else ""}${String.format(Locale.GERMANY, "%.2f %s", currentTx.amount, currencySymbol)}",
                                 fontSize = 17.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Emerald700,
+                                color = brandColor,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -433,7 +434,7 @@ fun BankNotificationBanner(
                                     .testTag("confirm_bank_transaction_button"),
                                 shape = RoundedCornerShape(10.dp),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Emerald700)
+                                colors = ButtonDefaults.buttonColors(containerColor = brandColor)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Check,

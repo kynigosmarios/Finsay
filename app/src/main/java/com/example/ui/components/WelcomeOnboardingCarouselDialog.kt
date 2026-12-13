@@ -44,9 +44,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.ui.theme.Emerald500
-import com.example.ui.theme.Emerald700
 import com.example.ui.theme.ModernFontFamily
+import com.example.ui.theme.finsayColors
 import com.example.util.Localization
 
 /**
@@ -62,7 +61,7 @@ fun WelcomeOnboardingCarouselDialog(
 ) {
     val lang = Localization.Language.fromCode(appLanguage)
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val brandAccent = if (isDark) Emerald500 else Emerald700
+    val brandAccent = MaterialTheme.finsayColors.brand
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -198,7 +197,7 @@ fun WelcomeOnboardingCarouselDialog(
                         Button(
                             onClick = onDismiss,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Emerald700,
+                                containerColor = brandAccent,
                                 contentColor = Color.White
                             ),
                             elevation = ButtonDefaults.buttonElevation(

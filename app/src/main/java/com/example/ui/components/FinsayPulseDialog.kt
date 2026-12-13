@@ -81,12 +81,10 @@ fun FinsayPulseBannerCard(
     modifier: Modifier = Modifier
 ) {
     if (!pulse.hasData) return
-    val currencySymbol = LocalCurrencySymbol.current
     val brandColor = MaterialTheme.finsayColors.brand
     val monthLabel = remember(pulse.year, pulse.monthZeroIndexed, lang) {
         formatPulseMonthLabel(pulse.year, pulse.monthZeroIndexed, lang)
     }
-    val netStr = CurrencyFormatter.format(pulse.netSaved, currencySymbol, signed = true)
 
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -130,18 +128,6 @@ fun FinsayPulseBannerCard(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = Localization.trFormat(
-                        lang,
-                        "Net saved: %1\$s • Tap for monthly review",
-                        "Καθαρή αποταμίευση: %1\$s • Πατήστε για ανασκόπηση",
-                        netStr
-                    ),
-                    fontSize = 11.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

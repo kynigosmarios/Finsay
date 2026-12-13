@@ -146,6 +146,8 @@ data class FirebaseIncome(
     var category: String = "Μισθός",
     var timestamp: Long = 0L,
     var note: String = "",
+    var linkedExpenseCategoryId: String = "",
+    var linkedExpenseCategoryName: String = "",
     var createdByUid: String = "",
     var createdByName: String = "",
     var isDeleted: Boolean = false,

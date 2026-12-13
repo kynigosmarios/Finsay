@@ -2,8 +2,8 @@ package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -499,15 +499,21 @@ internal fun AnalyticsIncomeExpenseTimelineCard(
         timelineData.buckets.find { it.key == selectedBucketKey }
     }
 
-    var animationProgressTarget by remember(selectedRange, chartMonthKey, chartYearKey, timelineData.buckets) { mutableFloatStateOf(0f) }
-    LaunchedEffect(selectedRange, chartMonthKey, chartYearKey, timelineData.buckets) {
-        animationProgressTarget = 1f
+    val barAnimationKey = "${selectedRange.name}|$chartMonthKey|$chartYearKey|${timelineData.buckets.size}"
+    var lastAnimatedBarKey by rememberSaveable { mutableStateOf("") }
+    val barProgressAnim = remember { Animatable(if (lastAnimatedBarKey == barAnimationKey) 1f else 0f) }
+    LaunchedEffect(barAnimationKey) {
+        if (lastAnimatedBarKey != barAnimationKey) {
+            lastAnimatedBarKey = barAnimationKey
+            barProgressAnim.snapTo(0f)
+            barProgressAnim.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 460, easing = FastOutSlowInEasing)
+            )
+        } else if (barProgressAnim.value < 1f) {
+            barProgressAnim.snapTo(1f)
+        }
     }
-    val barProgress by animateFloatAsState(
-        targetValue = animationProgressTarget,
-        animationSpec = tween(durationMillis = 460, easing = FastOutSlowInEasing),
-        label = "timeline_bars_progress"
-    )
 
     FinsayCard(
         shape = RoundedCornerShape(22.dp),
@@ -518,8 +524,8 @@ internal fun AnalyticsIncomeExpenseTimelineCard(
             icon = Icons.Default.BarChart,
             iconTint = colors.brand,
             iconContainerColor = colors.brandSoft,
-            title = Localization.tr(lang, "Income & Expenses Over Time", "Έσοδα & Έξοδα στον Χρόνο"),
-            subtitle = timelineData.periodSubtitle
+            title = Localization.tr(lang, "At a Glance", "Με μια ματιά"),
+            subtitle = null
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -717,7 +723,7 @@ internal fun AnalyticsIncomeExpenseTimelineCard(
                 selectedRange = selectedRange,
                 isCurrentYearSelected = chartYearKey == currentYearKey,
                 selectedBucketKey = selectedBucketKey,
-                barProgress = barProgress,
+                barProgressProvider = { barProgressAnim.value },
                 onSelectBucket = { key ->
                     selectedBucketKey = if (selectedBucketKey == key) null else key
                 }
@@ -734,7 +740,7 @@ private fun GroupedIncomeExpenseBarChart(
     selectedRange: AnalyticsChartRange,
     isCurrentYearSelected: Boolean,
     selectedBucketKey: String?,
-    barProgress: Float,
+    barProgressProvider: () -> Float,
     onSelectBucket: (String) -> Unit
 ) {
     val colors = MaterialTheme.finsayColors
@@ -820,12 +826,12 @@ private fun GroupedIncomeExpenseBarChart(
                     // Horizontal gridlines behind bars
                     val gridColor = colors.hairlineBorder.copy(alpha = 0.7f)
                     val baselineColor = colors.hairlineBorder
+                    val gridDashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f) }
                     Canvas(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(chartHeight)
                     ) {
-                        val dash = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f)
                         val steps = 3
                         for (i in 0..steps) {
                             val y = (size.height / steps) * i
@@ -834,7 +840,7 @@ private fun GroupedIncomeExpenseBarChart(
                                 start = Offset(0f, y),
                                 end = Offset(size.width, y),
                                 strokeWidth = if (i == steps) 1.2.dp.toPx() else 0.8.dp.toPx(),
-                                pathEffect = if (i == steps) null else dash
+                                pathEffect = if (i == steps) null else gridDashEffect
                             )
                         }
                     }
@@ -877,6 +883,7 @@ private fun GroupedIncomeExpenseBarChart(
                                     val minVisibleBarPx = 3.dp.toPx()
                                     val usableHeight = (size.height - 4.dp.toPx()).coerceAtLeast(1f)
 
+                                    val barProgress = barProgressProvider()
                                     if (bucket.income > 0.001 && maxAxisValue > 0.0) {
                                         val rawH = ((bucket.income / maxAxisValue).toFloat().coerceIn(0f, 1f)) * usableHeight * barProgress
                                         val h = rawH.coerceAtLeast(minVisibleBarPx * barProgress)
@@ -1004,15 +1011,21 @@ internal fun AnalyticsCategoryExpensePieCard(
         pieData.slices.find { it.key == selectedSliceKey }
     }
 
-    var sweepTarget by remember(selectedRange, chartMonthKey, chartYearKey, pieData.slices) { mutableFloatStateOf(0f) }
-    LaunchedEffect(selectedRange, chartMonthKey, chartYearKey, pieData.slices) {
-        sweepTarget = 1f
+    val pieAnimationKey = "${selectedRange.name}|$chartMonthKey|$chartYearKey|${pieData.slices.size}"
+    var lastAnimatedPieKey by rememberSaveable { mutableStateOf("") }
+    val pieSweepAnim = remember { Animatable(if (lastAnimatedPieKey == pieAnimationKey) 1f else 0f) }
+    LaunchedEffect(pieAnimationKey) {
+        if (lastAnimatedPieKey != pieAnimationKey) {
+            lastAnimatedPieKey = pieAnimationKey
+            pieSweepAnim.snapTo(0f)
+            pieSweepAnim.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 560, easing = FastOutSlowInEasing)
+            )
+        } else if (pieSweepAnim.value < 1f) {
+            pieSweepAnim.snapTo(1f)
+        }
     }
-    val animatedSweep by animateFloatAsState(
-        targetValue = sweepTarget,
-        animationSpec = tween(durationMillis = 560, easing = FastOutSlowInEasing),
-        label = "overview_category_pie_sweep"
-    )
 
     FinsayCard(
         shape = RoundedCornerShape(22.dp),
@@ -1024,7 +1037,7 @@ internal fun AnalyticsCategoryExpensePieCard(
             iconTint = colors.expense,
             iconContainerColor = colors.expenseSoft,
             title = Localization.tr(lang, "Expenses by Category", "Έξοδα ανά Κατηγορία"),
-            subtitle = pieData.periodSubtitle
+            subtitle = null
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -1105,8 +1118,9 @@ internal fun AnalyticsCategoryExpensePieCard(
 
                         var startAngle = -90f
                         val gap = if (pieData.slices.size > 1) 2.2f else 0f
+                        val currentSweep = pieSweepAnim.value
                         pieData.slices.forEach { slice ->
-                            val rawSweep = ((slice.amount / pieData.totalExpense) * 360.0).toFloat() * animatedSweep
+                            val rawSweep = ((slice.amount / pieData.totalExpense) * 360.0).toFloat() * currentSweep
                             val effectiveSweep = (rawSweep - gap).coerceAtLeast(if (rawSweep > 0.5f) 1.5f else 0f)
                             val isHighlighted = selectedSliceKey == null || selectedSliceKey == slice.key
                             val isSelected = selectedSliceKey == slice.key

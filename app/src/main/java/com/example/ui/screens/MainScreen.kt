@@ -8,9 +8,9 @@ import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -21,10 +21,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import com.example.ui.components.FinsayMotion
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,11 +38,14 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -67,6 +68,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.TopAppBar
 import com.example.ui.components.OikoNomosLogo
+import com.example.ui.components.resolveFinsayBrandTint
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -87,6 +89,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -100,16 +104,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import kotlin.math.roundToInt
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -174,11 +186,11 @@ import com.example.ui.theme.Emerald700
 import com.example.ui.theme.Emerald800
 import com.example.ui.theme.Emerald900
 import com.example.ui.theme.Emerald950
-import com.example.ui.theme.LogoGreen
 import com.example.ui.theme.ModernFontFamily
 import com.example.ui.theme.finsayColors
 import com.example.ui.viewmodel.OikoNomosViewModel
 import com.example.util.AppUpdateChecker
+import com.example.util.BackNavigationPolicy
 import com.example.util.MonthlyPulseHelper
 import com.example.util.UpdatePolicyHelper
 import com.example.util.toSplitConfig
@@ -339,6 +351,8 @@ fun MainScreen(
     val bankAutoCatcherEnabled by viewModel.bankAutoCatcherEnabled.collectAsStateWithLifecycle()
     val smartRadarNotificationsEnabled by viewModel.smartRadarNotificationsEnabled.collectAsStateWithLifecycle()
     val dismissedRadarKeys by viewModel.dismissedRadarKeys.collectAsStateWithLifecycle()
+    val canceledSubscriptions by viewModel.canceledSubscriptions.collectAsStateWithLifecycle()
+    val lockedSurplusWeekKeys by viewModel.lockedSurplusWeekKeys.collectAsStateWithLifecycle()
     val lastShownPulseMonthKey by viewModel.lastShownPulseMonthKey.collectAsStateWithLifecycle()
     var showMonthlyPulseManually by remember { mutableStateOf(false) }
     val previousMonthPulse = remember(allExpenses, allIncomes, members) {
@@ -445,14 +459,15 @@ fun MainScreen(
         else -> null
     }
 
-    BackHandler(enabled = (activeSubPage != null || currentTab != 0) && !showBurgerMenu) {
-        if (activeSubPage == InAppSubPage.HOUSEHOLDS) {
-            viewModel.clearVerifiedUserLookupState()
+    val backTracker = remember { BackNavigationPolicy.HistoryTracker() }
+    val navHolders = remember {
+        object {
+            var activeAnalyticsSection: String = AnalyticsSectionCategory.OVERVIEW.name
+            var lastLegalTab: String = "TERMS"
+            var pendingBackTarget: BackNavigationPolicy.Destination? = null
+            var previousTab: Int = 0
+            var previousSubPage: InAppSubPage? = null
         }
-        if (activeSubPage != null) {
-            viewModel.dismissAllSubPages()
-        }
-        currentTab = 0
     }
 
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
@@ -483,6 +498,8 @@ fun MainScreen(
             viewModel.consumeRequestedTabIndex()
         }
     }
+
+    var analyticsDeepLinkCategoryName by remember { mutableStateOf<String?>(null) }
 
     // Universal notification tap deep-linking: opens the exact dialog/screen for every Finsay notification
     LaunchedEffect(pendingNotificationDeepLink, recurringExpenses.size, pendingBankTransactions.size) {
@@ -532,6 +549,13 @@ fun MainScreen(
                 viewModel.dismissAllSubPages()
                 currentTab = 0
                 viewModel.openActivityDialog()
+                viewModel.clearPendingNotificationDeepLink()
+            }
+            is OikoNomosViewModel.NotificationDeepLink.FinancialRadar -> {
+                viewModel.dismissAllSubPages()
+                navHolders.activeAnalyticsSection = AnalyticsSectionCategory.PULSE.name
+                analyticsDeepLinkCategoryName = AnalyticsSectionCategory.PULSE.name
+                currentTab = 1
                 viewModel.clearPendingNotificationDeepLink()
             }
         }
@@ -646,15 +670,175 @@ fun MainScreen(
         else -> isSystemInDarkTheme()
     }
 
+    val density = LocalDensity.current
+    val isBottomBarVisibleState = remember { mutableStateOf(true) }
+    val bottomBarHeightPxState = remember { mutableIntStateOf(0) }
+    val bottomBarHideAnimatable = remember { Animatable(0f) }
+    val homeListState = rememberLazyListState()
+    val analyticsListState = rememberLazyListState()
+
+    LaunchedEffect(currentTab, activeSubPage) {
+        val currentLegalTab = legalDocumentsInitialTab
+        if (currentLegalTab != null) {
+            navHolders.lastLegalTab = currentLegalTab
+        }
+        val reenteringAnalyticsFresh = activeSubPage == null &&
+            currentTab == 1 &&
+            (navHolders.previousTab != 1 || navHolders.previousSubPage != null) &&
+            analyticsDeepLinkCategoryName == null &&
+            navHolders.pendingBackTarget == null
+        if (reenteringAnalyticsFresh) {
+            navHolders.activeAnalyticsSection = AnalyticsSectionCategory.OVERVIEW.name
+        }
+        navHolders.previousTab = currentTab
+        navHolders.previousSubPage = activeSubPage
+
+        val dest = BackNavigationPolicy.Destination(
+            tabIndex = currentTab,
+            subPageKey = activeSubPage?.name,
+            analyticsSectionKey = if (activeSubPage == null && currentTab == 1) {
+                navHolders.activeAnalyticsSection
+            } else {
+                null
+            }
+        )
+        if (navHolders.pendingBackTarget == dest) {
+            navHolders.pendingBackTarget = null
+        } else {
+            navHolders.pendingBackTarget = null
+            backTracker.navigateTo(dest)
+        }
+    }
+
+    fun applyBackDestination(dest: BackNavigationPolicy.Destination) {
+        val willTriggerRootNavEffect =
+            dest.tabIndex != currentTab || dest.subPageKey != activeSubPage?.name
+        navHolders.pendingBackTarget = if (willTriggerRootNavEffect) dest else null
+        isBottomBarVisibleState.value = true
+
+        if (activeSubPage == InAppSubPage.HOUSEHOLDS && dest.subPageKey != InAppSubPage.HOUSEHOLDS.name) {
+            viewModel.clearVerifiedUserLookupState()
+        }
+
+        val targetTab = dest.tabIndex.coerceIn(0, 3)
+        currentTab = targetTab
+        if (dest.subPageKey == null && targetTab == 1 && !dest.analyticsSectionKey.isNullOrBlank()) {
+            navHolders.activeAnalyticsSection = dest.analyticsSectionKey
+            analyticsDeepLinkCategoryName = dest.analyticsSectionKey
+        }
+
+        if (activeSubPage != null || dest.subPageKey != null) {
+            viewModel.dismissAllSubPages()
+        }
+        when (dest.subPageKey) {
+            InAppSubPage.PROFILE.name -> viewModel.openUserProfileDialog()
+            InAppSubPage.HOUSEHOLDS.name -> viewModel.openExodologioDetailsDialog()
+            InAppSubPage.REMINDERS.name -> if (canManage) viewModel.openRemindersManagerDialog()
+            InAppSubPage.GOALS.name -> viewModel.openSavingsGoalsManagerDialog()
+            InAppSubPage.SETTINGS.name -> viewModel.openSettingsDialog()
+            InAppSubPage.FINSAY_PRO.name -> viewModel.openFinsayProPage()
+            InAppSubPage.GUIDE.name -> viewModel.openOnboardingGuide()
+            InAppSubPage.LEGAL.name -> viewModel.openLegalDocumentsPage(navHolders.lastLegalTab)
+        }
+    }
+
+    val isOnHome = activeSubPage == null && currentTab == 0
+    val isVoiceOverlayActive = isListening && !showVoiceInputDialog
+    val hasActiveHomeSearch = isOnHome && searchQuery.isNotBlank()
+
+    // Keep BackHandler disabled on Home (when no voice overlay/search/drawer is active) so native Android / Predictive Back exits cleanly
+    BackHandler(
+        enabled = !showBurgerMenu && (isVoiceOverlayActive || hasActiveHomeSearch || !isOnHome)
+    ) {
+        if (isVoiceOverlayActive) {
+            speechHelper.stopListening()
+            return@BackHandler
+        }
+        if (hasActiveHomeSearch) {
+            viewModel.setSearchQuery("")
+            isBottomBarVisibleState.value = true
+            return@BackHandler
+        }
+        val result = backTracker.onBackPressed()
+        if (!result.shouldExit) {
+            applyBackDestination(result.destination)
+        }
+    }
+
+    var lastConsumedHomeScrollToTop by remember { mutableIntStateOf(0) }
+    LaunchedEffect(currentTab, activeSubPage, homeScrollToTopTrigger) {
+        if (activeSubPage == null && currentTab == 0 && homeScrollToTopTrigger > lastConsumedHomeScrollToTop) {
+            lastConsumedHomeScrollToTop = homeScrollToTopTrigger
+            homeListState.animateScrollToItem(0)
+        }
+    }
+
+    var pendingHomeDrillDownTrigger by remember { mutableIntStateOf(0) }
+    LaunchedEffect(homeDrillDownScrollTrigger) {
+        if (homeDrillDownScrollTrigger > 0) {
+            pendingHomeDrillDownTrigger = homeDrillDownScrollTrigger
+        }
+    }
+
+    val scrollHideThresholdPx = with(density) { 12.dp.toPx() }
+    val bottomBarNestedScrollConnection = remember(scrollHideThresholdPx) {
+        object : NestedScrollConnection {
+            private var accumulatedDeltaPx = 0f
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                val dy = consumed.y
+                if (dy == 0f) {
+                    // Reaching/pulling at top edge ensures the footer immediately reappears
+                    if (available.y > 0f && !isBottomBarVisibleState.value) {
+                        isBottomBarVisibleState.value = true
+                        accumulatedDeltaPx = 0f
+                    }
+                    return Offset.Zero
+                }
+                if (dy < 0f) {
+                    // Scrolling down -> hide smoothly once threshold is crossed
+                    if (accumulatedDeltaPx > 0f) accumulatedDeltaPx = 0f
+                    accumulatedDeltaPx += dy
+                    if (accumulatedDeltaPx <= -scrollHideThresholdPx && isBottomBarVisibleState.value) {
+                        isBottomBarVisibleState.value = false
+                        accumulatedDeltaPx = 0f
+                    }
+                } else {
+                    // Scrolling up -> show smoothly once threshold is crossed
+                    if (accumulatedDeltaPx < 0f) accumulatedDeltaPx = 0f
+                    accumulatedDeltaPx += dy
+                    if (accumulatedDeltaPx >= scrollHideThresholdPx && !isBottomBarVisibleState.value) {
+                        isBottomBarVisibleState.value = true
+                        accumulatedDeltaPx = 0f
+                    }
+                }
+                return Offset.Zero
+            }
+        }
+    }
+
+    LaunchedEffect(currentTab, activeSubPage, homeScrollToTopTrigger, isListening, showBurgerMenu) {
+        isBottomBarVisibleState.value = true
+    }
+
+    BottomBarVisibilityAnimator(
+        isVisibleState = isBottomBarVisibleState,
+        hideAnimatable = bottomBarHideAnimatable
+    )
+
     CompositionLocalProvider(LocalCurrencySymbol provides currencySymbol) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val screenHeightDp = maxHeight
-        val fontScale = LocalDensity.current.fontScale
+        val fontScale = density.fontScale
 
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = MaterialTheme.colorScheme.background,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = {},
             topBar = {
                 val topBarBg = if (isDarkTheme) Color(0xFF0F172A) else Color.White
                 val topBarBorder = if (isDarkTheme) Color(0xFF334155).copy(alpha = 0.5f) else Color(0xFFE2E8F0).copy(alpha = 0.6f)
@@ -682,6 +866,10 @@ fun MainScreen(
                 ) {
                     TopAppBar(
                     title = {
+                        val brandWordmarkTint = resolveFinsayBrandTint(
+                            brandColor = MaterialTheme.finsayColors.brand,
+                            isDarkSurface = isDarkTheme
+                        )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
@@ -689,6 +877,12 @@ fun MainScreen(
                                 .clickable {
                                     if (activeSubPage == InAppSubPage.HOUSEHOLDS) {
                                         viewModel.clearVerifiedUserLookupState()
+                                    }
+                                    backTracker.resetToHome()
+                                    navHolders.pendingBackTarget = if (activeSubPage != null || currentTab != 0) {
+                                        BackNavigationPolicy.Destination.HOME
+                                    } else {
+                                        null
                                     }
                                     viewModel.dismissAllSubPages()
                                     currentTab = 0
@@ -701,7 +895,8 @@ fun MainScreen(
                         ) {
                             OikoNomosLogo(
                                 isDarkTheme = false,
-                                size = 36.dp
+                                size = 36.dp,
+                                tint = brandWordmarkTint
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
@@ -710,7 +905,7 @@ fun MainScreen(
                                 fontWeight = FontWeight.Black,
                                 fontSize = 25.sp,
                                 letterSpacing = (-0.5).sp,
-                                color = LogoGreen
+                                color = brandWordmarkTint
                             )
                         }
                     },
@@ -754,124 +949,13 @@ fun MainScreen(
                 )
             }
         },
-        bottomBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface)
-            ) {
-                // Active Voice Listening notification banner (only when classic VoiceInputDialog is not visible)
-                VoiceListeningOverlay(
-                    isListening = isListening && !showVoiceInputDialog,
-                    appLanguage = appLanguage,
-                    onCloseListening = {
-                        speechHelper.stopListening()
-                    }
-                )
-
-                val navColors = MaterialTheme.finsayColors
-                val navSelectedIconColor = navColors.navSelectedIcon
-                val navSelectedTextColor = navColors.navSelectedText
-                val navIndicatorColor = navColors.navIndicator
-                val navUnselectedIconColor = if (isDarkTheme) Color(0xFF94A3B8) else Color(0xFF475569)
-                val navUnselectedTextColor = if (isDarkTheme) Color(0xFF94A3B8) else Color(0xFF64748B)
-                val navContainerColor = if (isDarkTheme) Color(0xFF0F172A) else Color(0xFFF1F5F2)
-
-                // Sleek Bottom Navigation Bar with comfortable touch targets and compact vertical footprint
-                Surface(
-                    color = navContainerColor,
-                    tonalElevation = 4.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
-                        )
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(start = 6.dp, end = 6.dp, top = 7.dp, bottom = 13.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val navItems = listOf(
-                            Triple(
-                                0,
-                                com.example.util.Localization.tabExpenses(lang),
-                                Pair(FinsayCustomIcons.NavHomeSelected, FinsayCustomIcons.NavHomeUnselected)
-                            ) to "tab_expenses",
-                            Triple(
-                                1,
-                                com.example.util.Localization.tabAnalytics(lang),
-                                Pair(FinsayCustomIcons.NavStatsSelected, FinsayCustomIcons.NavStatsUnselected)
-                            ) to "tab_analytics",
-                            Triple(
-                                2,
-                                com.example.util.Localization.tabMembers(lang),
-                                Pair(FinsayCustomIcons.NavMembersSelected, FinsayCustomIcons.NavMembersUnselected)
-                            ) to "tab_members",
-                            Triple(
-                                3,
-                                com.example.util.Localization.tabCategories(lang),
-                                Pair(FinsayCustomIcons.NavCategoriesSelected, FinsayCustomIcons.NavCategoriesUnselected)
-                            ) to "tab_categories"
-                        )
-
-                        navItems.forEach { (item, tag) ->
-                            val (tabIdx, labelText, iconPair) = item
-                            val isSelected = activeSubPage == null && currentTab == tabIdx
-
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(15.dp))
-                                    .clickable {
-                                        if (activeSubPage == InAppSubPage.HOUSEHOLDS) viewModel.clearVerifiedUserLookupState()
-                                        viewModel.dismissAllSubPages()
-                                        currentTab = tabIdx
-                                    }
-                                    .padding(vertical = 2.dp)
-                                    .testTag(tag),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(width = 61.dp, height = 33.dp)
-                                        .clip(CircleShape)
-                                        .background(if (isSelected) navIndicatorColor else Color.Transparent),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = if (isSelected) iconPair.first else iconPair.second,
-                                        contentDescription = labelText,
-                                        tint = if (isSelected) navSelectedIconColor else navUnselectedIconColor,
-                                        modifier = Modifier.size(26.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(3.dp))
-                                Text(
-                                    text = labelText,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) navSelectedTextColor else navUnselectedTextColor,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        bottomBar = {}
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(top = innerPadding.calculateTopPadding())
+                .nestedScroll(bottomBarNestedScrollConnection)
         ) {
             Column(
                 modifier = Modifier.fillMaxSize()
@@ -907,6 +991,22 @@ fun MainScreen(
                         .background(MaterialTheme.finsayColors.canvas)
                         .padding(horizontal = 16.dp, vertical = 3.dp)
                 ) {
+                    val getUnifiedMonthLabel: (String) -> String = remember(lang) {
+                        val parseFmt = SimpleDateFormat("yyyy-MM", Locale.ROOT)
+                        val displayFmt = SimpleDateFormat("LLLL yyyy", com.example.util.Localization.getDateLocale(lang))
+                        val cache = HashMap<String, String>()
+                        val resolver: (String) -> String = { key ->
+                            cache.getOrPut(key) {
+                                try {
+                                    val date = parseFmt.parse(key) ?: Date()
+                                    displayFmt.format(date).replaceFirstChar { it.uppercase() }
+                                } catch (_: Exception) {
+                                    key
+                                }
+                            }
+                        }
+                        resolver
+                    }
                     AnalyticsPeriodSelectorCard(
                         filterScope = analyticsFilterScope,
                         selectedPeriodKey = analyticsPeriodKey,
@@ -919,16 +1019,7 @@ fun MainScreen(
                         periodExpensesCount = allRealExpensesCount,
                         periodIncomesCount = allIncomes.size,
                         lang = lang,
-                        getMonthLabel = { key ->
-                            try {
-                                val date = SimpleDateFormat("yyyy-MM", Locale.ROOT).parse(key) ?: Date()
-                                SimpleDateFormat("LLLL yyyy", com.example.util.Localization.getDateLocale(lang))
-                                    .format(date)
-                                    .replaceFirstChar { it.uppercase() }
-                            } catch (_: Exception) {
-                                key
-                            }
-                        },
+                        getMonthLabel = getUnifiedMonthLabel,
                         onFilterScopeChange = { newScope ->
                             applyUnifiedPeriod(newScope, analyticsPeriodKey, resolvedAnalyticsYearKey)
                         },
@@ -1011,53 +1102,7 @@ fun MainScreen(
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                AnimatedContent(
-                    targetState = activeSubPage ?: currentTab,
-                    transitionSpec = {
-                        val target = targetState
-                        val initial = initialState
-                        val enteringSubPage = target is InAppSubPage && initial !is InAppSubPage
-                        val leavingSubPage = target !is InAppSubPage && initial is InAppSubPage
-                        val tabSlideDir = if (target is Int && initial is Int) {
-                            if (target >= initial) 1 else -1
-                        } else 1
-
-                        when {
-                            enteringSubPage -> {
-                                (slideInHorizontally(
-                                    animationSpec = tween(FinsayMotion.SUBPAGE_ENTER_MS, easing = FastOutSlowInEasing),
-                                    initialOffsetX = { fullWidth -> fullWidth / 5 }
-                                ) + fadeIn(tween(FinsayMotion.SUBPAGE_ENTER_MS, easing = FastOutSlowInEasing))) togetherWith
-                                    (slideOutHorizontally(
-                                        animationSpec = tween(FinsayMotion.SUBPAGE_EXIT_MS, easing = FastOutSlowInEasing),
-                                        targetOffsetX = { fullWidth -> -fullWidth / 14 }
-                                    ) + fadeOut(tween(150)))
-                            }
-                            leavingSubPage -> {
-                                (slideInHorizontally(
-                                    animationSpec = tween(FinsayMotion.SUBPAGE_ENTER_MS, easing = FastOutSlowInEasing),
-                                    initialOffsetX = { fullWidth -> -fullWidth / 14 }
-                                ) + fadeIn(tween(FinsayMotion.SUBPAGE_ENTER_MS, easing = FastOutSlowInEasing))) togetherWith
-                                    (slideOutHorizontally(
-                                        animationSpec = tween(FinsayMotion.SUBPAGE_EXIT_MS, easing = FastOutSlowInEasing),
-                                        targetOffsetX = { fullWidth -> fullWidth / 5 }
-                                    ) + fadeOut(tween(160)))
-                            }
-                            else -> {
-                                (slideInHorizontally(
-                                    animationSpec = tween(FinsayMotion.TAB_DURATION_MS, easing = FastOutSlowInEasing),
-                                    initialOffsetX = { fullWidth -> (fullWidth / 14) * tabSlideDir }
-                                ) + fadeIn(tween(FinsayMotion.TAB_DURATION_MS, easing = FastOutSlowInEasing))) togetherWith
-                                    (slideOutHorizontally(
-                                        animationSpec = tween(160, easing = FastOutSlowInEasing),
-                                        targetOffsetX = { fullWidth -> -(fullWidth / 18) * tabSlideDir }
-                                    ) + fadeOut(tween(130)))
-                            }
-                        }.using(SizeTransform(clip = false))
-                    },
-                    label = "tab_navigation_animated_content"
-                ) { route ->
-                when (route) {
+                when (val route = activeSubPage ?: currentTab) {
                     0 -> ExpensesScreen(
                         expenses = expenses,
                         incomes = filteredIncomes,
@@ -1073,8 +1118,8 @@ fun MainScreen(
                         selectedMonthKey = activeUnifiedMonthKey,
                         selectedTypeFilter = homeSelectedTypeFilter,
                         activeSpecialFilter = activeSpecialFilter,
-                        drillDownScrollTrigger = homeDrillDownScrollTrigger,
-                        scrollToTopTrigger = homeScrollToTopTrigger,
+                        drillDownScrollTrigger = pendingHomeDrillDownTrigger,
+                        scrollToTopTrigger = 0,
                         appLanguage = appLanguage,
                         onMemberFilterChange = { viewModel.setMemberFilter(it) },
                         onCategoryFilterChange = { viewModel.setCategoryFilter(it) },
@@ -1107,7 +1152,16 @@ fun MainScreen(
                         hasMoreOlderHistory = hasMoreOlderHistory,
                         isLoadingOlderHistory = isLoadingOlderHistory,
                         onLoadOlderHistory = { viewModel.loadOlderHistory() },
-                        onboardingMonthlyBudgetBaseline = onboardingMonthlyBudgetBaseline
+                        onboardingMonthlyBudgetBaseline = onboardingMonthlyBudgetBaseline,
+                        listState = homeListState,
+                        onDrillDownScrollHandled = { pendingHomeDrillDownTrigger = 0 },
+                        onOpenPulse = remember {
+                            {
+                                navHolders.activeAnalyticsSection = AnalyticsSectionCategory.PULSE.name
+                                analyticsDeepLinkCategoryName = AnalyticsSectionCategory.PULSE.name
+                                currentTab = 1
+                            }
+                        }
                     )
                     1 -> AnalyticsScreen(
                         expenses = allExpenses,
@@ -1164,6 +1218,15 @@ fun MainScreen(
                             )
                             viewModel.dismissRadarInsight(candidate.normalizedKey)
                         },
+                        onMarkRadarSubscriptionCanceled = { candidate ->
+                            viewModel.markRadarSubscriptionCanceled(candidate)
+                        },
+                        canceledSubscriptions = canceledSubscriptions,
+                        lockedSurplusWeekKeys = lockedSurplusWeekKeys,
+                        onboardingMonthlyBudgetBaseline = onboardingMonthlyBudgetBaseline,
+                        onLockWeeklySurplusToGoal = { goal, amount, weekKey ->
+                            viewModel.lockWeeklySurplusToGoal(goal, amount, weekKey)
+                        },
                         previousMonthPulse = previousMonthPulse,
                         onOpenMonthlyPulse = { showMonthlyPulseManually = true },
                         onAnalyticsStateChange = { scope, period, year, split ->
@@ -1171,6 +1234,19 @@ fun MainScreen(
                             analyticsPeriodKey = period
                             analyticsYearKey = year
                             analyticsSplitMode = split
+                        },
+                        listState = analyticsListState,
+                        requestedCategoryName = analyticsDeepLinkCategoryName,
+                        onRequestedCategoryHandled = { analyticsDeepLinkCategoryName = null },
+                        onSelectedCategoryChange = { newSectionName ->
+                            navHolders.activeAnalyticsSection = newSectionName
+                            backTracker.navigateTo(
+                                BackNavigationPolicy.Destination(
+                                    tabIndex = 1,
+                                    subPageKey = null,
+                                    analyticsSectionKey = newSectionName
+                                )
+                            )
                         }
                     )
                     2 -> MembersScreen(
@@ -1420,19 +1496,24 @@ fun MainScreen(
                 }
             }
             }
-            }
 
-            // 5-second Undo deletion floating banner
-            UndoDeletionBanner(
-                pendingUndo = pendingUndoDeletion,
+            // Floating bottom overlays isolated from MainScreen root recomposition via deferred offset
+            MainFloatingBottomOverlays(
+                bottomBarHeightPxState = bottomBarHeightPxState,
+                bottomBarHideAnimatable = bottomBarHideAnimatable,
+                pendingUndoDeletion = pendingUndoDeletion,
                 currencySymbol = currencySymbol,
                 appLanguage = appLanguage,
-                onUndo = { viewModel.undoPendingDeletion() },
-                onDismiss = { viewModel.dismissUndoDeletion() },
+                isDarkTheme = isDarkTheme,
+                snackbarHostState = snackbarHostState,
+                isVoiceOverlayVisible = isListening && !showVoiceInputDialog,
+                onUndoDeletion = { viewModel.undoPendingDeletion() },
+                onDismissUndoDeletion = { viewModel.dismissUndoDeletion() },
+                onCloseVoiceListening = { speechHelper.stopListening() },
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 12.dp, end = 12.dp, bottom = 16.dp)
-                    .zIndex(5f)
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .zIndex(8f)
             )
 
             // Burger Menu Drawer: slides right-to-left over ALL height between TopBar and BottomBar (covering HouseholdActiveBar & Mic)
@@ -1465,6 +1546,25 @@ fun MainScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .zIndex(10f)
+            )
+
+            // LinkedIn-style Auto-Hide Bottom Navigation Bar isolated from MainScreen root recomposition
+            MainAutoHideBottomNavigationBar(
+                isDarkTheme = isDarkTheme,
+                lang = lang,
+                currentTab = currentTab,
+                hasActiveSubPage = activeSubPage != null,
+                bottomBarHeightPxState = bottomBarHeightPxState,
+                bottomBarHideAnimatable = bottomBarHideAnimatable,
+                onSelectTab = { tabIdx ->
+                    if (activeSubPage == InAppSubPage.HOUSEHOLDS) viewModel.clearVerifiedUserLookupState()
+                    viewModel.dismissAllSubPages()
+                    currentTab = tabIdx
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .zIndex(11f)
+                    .fillMaxWidth()
             )
         }
         }
@@ -1609,9 +1709,10 @@ fun MainScreen(
             incomeToEdit = editingIncome,
             members = members,
             incomeCategories = incomeCategories,
+            expenseCategories = categories,
             appLanguage = appLanguage,
             onDismiss = { viewModel.dismissManualIncomeDialog() },
-            onSave = { id, title, amount, memberId, memberName, category, timestamp, note ->
+            onSave = { id, title, amount, memberId, memberName, category, timestamp, note, linkedExpenseCategoryId, linkedExpenseCategoryName ->
                 viewModel.saveIncome(
                     id = id,
                     title = title,
@@ -1620,7 +1721,9 @@ fun MainScreen(
                     memberName = memberName,
                     category = category,
                     timestamp = timestamp,
-                    note = note
+                    note = note,
+                    linkedExpenseCategoryId = linkedExpenseCategoryId,
+                    linkedExpenseCategoryName = linkedExpenseCategoryName
                 )
             }
         )
@@ -1946,5 +2049,230 @@ fun MainScreen(
             onDismiss = { viewModel.consumePendingIncomingInviteCode() }
         )
     }
+    }
+}
+
+@Composable
+private fun BottomBarVisibilityAnimator(
+    isVisibleState: State<Boolean>,
+    hideAnimatable: Animatable<Float, AnimationVector1D>
+) {
+    val isVisible = isVisibleState.value
+    LaunchedEffect(isVisible) {
+        hideAnimatable.animateTo(
+            targetValue = if (isVisible) 0f else 1f,
+            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+        )
+    }
+}
+
+@Composable
+private fun MainFloatingBottomOverlays(
+    bottomBarHeightPxState: MutableIntState,
+    bottomBarHideAnimatable: Animatable<Float, AnimationVector1D>,
+    pendingUndoDeletion: com.example.ui.viewmodel.PendingUndoDeletion?,
+    currencySymbol: String,
+    appLanguage: String,
+    isDarkTheme: Boolean,
+    snackbarHostState: SnackbarHostState,
+    isVoiceOverlayVisible: Boolean,
+    onUndoDeletion: () -> Unit,
+    onDismissUndoDeletion: () -> Unit,
+    onCloseVoiceListening: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current
+    val navInsetBottomPx = WindowInsets.navigationBars.getBottom(density)
+
+    Column(
+        modifier = modifier.offset {
+            val visibleBottomBarPx = ((1f - bottomBarHideAnimatable.value) * bottomBarHeightPxState.intValue).roundToInt()
+            val clearancePx = maxOf(visibleBottomBarPx, navInsetBottomPx)
+            IntOffset(0, -clearancePx)
+        }
+    ) {
+        UndoDeletionBanner(
+            pendingUndo = pendingUndoDeletion,
+            currencySymbol = currencySymbol,
+            appLanguage = appLanguage,
+            onUndo = onUndoDeletion,
+            onDismiss = onDismissUndoDeletion,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
+        )
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+        ) { data ->
+            val snackColors = MaterialTheme.finsayColors
+            val msg = data.visuals.message
+            val isErrorLike = msg.contains("σφάλμα", ignoreCase = true) ||
+                msg.contains("error", ignoreCase = true) ||
+                msg.contains("αποτυχ", ignoreCase = true) ||
+                msg.contains("fail", ignoreCase = true)
+            val accent = if (isErrorLike) snackColors.expense else snackColors.brand
+            val container = if (isDarkTheme) Color(0xFF0F172A) else Color(0xFF1E293B)
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = container,
+                border = BorderStroke(1.2.dp, accent.copy(alpha = 0.75f)),
+                shadowElevation = 6.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(accent)
+                    )
+                    Text(
+                        text = msg,
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    data.visuals.actionLabel?.let { actionLabel ->
+                        Text(
+                            text = actionLabel,
+                            color = accent,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { data.performAction() }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Active Voice Listening notification banner (only when classic VoiceInputDialog is not visible)
+        VoiceListeningOverlay(
+            isListening = isVoiceOverlayVisible,
+            appLanguage = appLanguage,
+            onCloseListening = onCloseVoiceListening
+        )
+    }
+}
+
+@Composable
+private fun MainAutoHideBottomNavigationBar(
+    isDarkTheme: Boolean,
+    lang: com.example.util.Localization.Language,
+    currentTab: Int,
+    hasActiveSubPage: Boolean,
+    bottomBarHeightPxState: MutableIntState,
+    bottomBarHideAnimatable: Animatable<Float, AnimationVector1D>,
+    onSelectTab: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val navColors = MaterialTheme.finsayColors
+    val navSelectedIconColor = navColors.navSelectedIcon
+    val navSelectedTextColor = navColors.navSelectedText
+    val navIndicatorColor = navColors.navIndicator
+    val navUnselectedIconColor = if (isDarkTheme) Color(0xFF94A3B8) else Color(0xFF475569)
+    val navUnselectedTextColor = if (isDarkTheme) Color(0xFF94A3B8) else Color(0xFF64748B)
+    val navContainerColor = if (isDarkTheme) Color(0xFF0F172A) else Color(0xFFF1F5F2)
+
+    val navItems = remember(lang) {
+        listOf(
+            Triple(
+                0,
+                com.example.util.Localization.tabExpenses(lang),
+                Pair(FinsayCustomIcons.NavHomeSelected, FinsayCustomIcons.NavHomeUnselected)
+            ) to "tab_expenses",
+            Triple(
+                1,
+                com.example.util.Localization.tabAnalytics(lang),
+                Pair(FinsayCustomIcons.NavStatsSelected, FinsayCustomIcons.NavStatsUnselected)
+            ) to "tab_analytics",
+            Triple(
+                2,
+                com.example.util.Localization.tabMembers(lang),
+                Pair(FinsayCustomIcons.NavMembersSelected, FinsayCustomIcons.NavMembersUnselected)
+            ) to "tab_members",
+            Triple(
+                3,
+                com.example.util.Localization.tabCategories(lang),
+                Pair(FinsayCustomIcons.NavCategoriesSelected, FinsayCustomIcons.NavCategoriesUnselected)
+            ) to "tab_categories"
+        )
+    }
+
+    Surface(
+        color = navContainerColor,
+        tonalElevation = 4.dp,
+        modifier = modifier
+            .onSizeChanged { bottomBarHeightPxState.intValue = it.height }
+            .graphicsLayer {
+                translationY = bottomBarHeightPxState.intValue * bottomBarHideAnimatable.value
+            }
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+            )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = 6.dp, end = 6.dp, top = 7.dp, bottom = 13.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            navItems.forEach { (item, tag) ->
+                val (tabIdx, labelText, iconPair) = item
+                val isSelected = !hasActiveSubPage && currentTab == tabIdx
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(15.dp))
+                        .clickable { onSelectTab(tabIdx) }
+                        .padding(vertical = 2.dp)
+                        .testTag(tag),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 61.dp, height = 33.dp)
+                            .clip(CircleShape)
+                            .background(if (isSelected) navIndicatorColor else Color.Transparent),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isSelected) iconPair.first else iconPair.second,
+                            contentDescription = labelText,
+                            tint = if (isSelected) navSelectedIconColor else navUnselectedIconColor,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = labelText,
+                        fontSize = 11.5.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isSelected) navSelectedTextColor else navUnselectedTextColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
     }
 }

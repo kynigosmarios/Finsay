@@ -158,7 +158,7 @@ class AnalyticsTimelineChartTest {
         val nlLang = Localization.Language.fromCode("NL")
         val keys = listOf(
             "Week" to "Εβδομάδα",
-            "Income & Expenses Over Time" to "Έσοδα & Έξοδα στον Χρόνο",
+            "At a Glance" to "Με μια ματιά",
             "Expenses by Category" to "Έξοδα ανά Κατηγορία",
             "No transactions recorded for this period." to "Δεν υπάρχουν κινήσεις σε αυτό το διάστημα."
         )

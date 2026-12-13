@@ -1,6 +1,7 @@
 package com.example
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.WindowManager
@@ -253,10 +254,9 @@ class MainActivity : FragmentActivity() {
 
     private fun syncWindowPrivacyFlag() {
         try {
-            if (AppLockManager.isLockEnabled(this)) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            } else {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                setRecentsScreenshotEnabled(!AppLockManager.isLockEnabled(this))
             }
         } catch (t: Throwable) {
             Log.w("MainActivity", "syncWindowPrivacyFlag warning: ${t.message}")
@@ -306,6 +306,11 @@ class MainActivity : FragmentActivity() {
             if (intent.getBooleanExtra(com.example.util.HouseholdActivityNotificationManager.EXTRA_OPEN_HOUSEHOLD_ACTIVITY, false)) {
                 viewModel.enqueueNotificationDeepLink(OikoNomosViewModel.NotificationDeepLink.HouseholdActivity())
                 intent.removeExtra(com.example.util.HouseholdActivityNotificationManager.EXTRA_OPEN_HOUSEHOLD_ACTIVITY)
+            }
+
+            if (intent.getBooleanExtra(com.example.reminder.FinancialRadarNotificationHelper.EXTRA_OPEN_FINANCIAL_RADAR, false)) {
+                viewModel.enqueueNotificationDeepLink(OikoNomosViewModel.NotificationDeepLink.FinancialRadar)
+                intent.removeExtra(com.example.reminder.FinancialRadarNotificationHelper.EXTRA_OPEN_FINANCIAL_RADAR)
             }
 
             val uriString = intent.data?.toString()

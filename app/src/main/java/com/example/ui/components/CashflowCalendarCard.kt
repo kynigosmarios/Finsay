@@ -138,19 +138,10 @@ fun CashflowCalendarCard(
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = Localization.tr(lang, "Cashflow Calendar", "Ημερολόγιο Ταμειακής Ροής"),
+                        text = Localization.tr(lang, "Calendar", "Ημερολόγιο"),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = Localization.tr(
-                            lang,
-                            "Tap a day for movements & balance",
-                            "Πατήστε ημέρα για κινήσεις & υπόλοιπο"
-                        ),
-                        fontSize = 11.5.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

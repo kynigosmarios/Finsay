@@ -69,7 +69,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.example.data.entity.RecurringExpense
 import com.example.ui.theme.Amber700
-import com.example.ui.theme.Emerald700
+import com.example.ui.theme.finsayColors
 import com.example.util.Localization
 import java.util.Locale
 import kotlin.math.abs
@@ -85,6 +85,7 @@ fun ReminderNotificationBanner(
 ) {
     if (reminders.isEmpty()) return
     val lang = Localization.Language.fromCode(appLanguage)
+    val brandColor = MaterialTheme.finsayColors.brand
 
     var selectedIndex by remember { mutableIntStateOf(0) }
     LaunchedEffect(reminders.size) {
@@ -403,7 +404,7 @@ fun ReminderNotificationBanner(
                                 text = "${String.format(Locale.GERMANY, "%.2f", currentReminder.amount)} $currencySymbol",
                                 fontSize = 17.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Emerald700,
+                                color = brandColor,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -424,7 +425,7 @@ fun ReminderNotificationBanner(
                                     .testTag("record_reminder_button"),
                                 shape = RoundedCornerShape(10.dp),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Emerald700)
+                                colors = ButtonDefaults.buttonColors(containerColor = brandColor)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Check,

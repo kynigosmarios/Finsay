@@ -79,6 +79,8 @@ import java.util.Date
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+private class FloatRef(var value: Float = 0f)
+
 @Composable
 internal fun ExpensesEmptyStateCard(
     isIncomeMode: Boolean,
@@ -209,7 +211,7 @@ internal fun ExpenseCardItem(
     val horizontalStartSlopPx = with(density) { ExpenseSwipePolicy.HORIZONTAL_START_SLOP_DP.dp.toPx() }
     val verticalCancelSlopPx = with(density) { ExpenseSwipePolicy.VERTICAL_CANCEL_DP.dp.toPx() }
 
-    var cardWidthPx by remember { mutableFloatStateOf(0f) }
+    val cardWidthPxRef = remember { FloatRef(0f) }
     var rawOffsetPx by remember(expense.id) { mutableFloatStateOf(0f) }
     var isHorizontalDragging by remember(expense.id) { mutableStateOf(false) }
 
@@ -219,11 +221,12 @@ internal fun ExpenseCardItem(
         label = "expense_swipe_offset"
     )
 
-    val triggerThresholdPx = (cardWidthPx * ExpenseSwipePolicy.TRIGGER_WIDTH_FRACTION).coerceAtLeast(1f)
+    val currentCardWidthPx = cardWidthPxRef.value
+    val triggerThresholdPx = (currentCardWidthPx * ExpenseSwipePolicy.TRIGGER_WIDTH_FRACTION).coerceAtLeast(1f)
     val swipeProgress = (abs(animatedOffsetPx) / triggerThresholdPx).coerceIn(0f, 1f)
     val isRepeat = animatedOffsetPx > 1f
     val isDelete = animatedOffsetPx < -1f
-    val thresholdReached = cardWidthPx > 0f && abs(animatedOffsetPx) >= triggerThresholdPx
+    val thresholdReached = currentCardWidthPx > 0f && abs(animatedOffsetPx) >= triggerThresholdPx
 
     val payerForBeneficiaryText = remember(item.payerText, item.beneficiaryText, lang) {
         when {
@@ -238,7 +241,7 @@ internal fun ExpenseCardItem(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .onSizeChanged { size -> cardWidthPx = size.width.toFloat() }
+            .onSizeChanged { size -> cardWidthPxRef.value = size.width.toFloat() }
             .pointerInput(expense.id, horizontalStartSlopPx, verticalCancelSlopPx) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -296,8 +299,9 @@ internal fun ExpenseCardItem(
                                         lockedHorizontal = true
                                         isHorizontalDragging = true
                                         change.consume()
-                                        val minOffset = -cardWidthPx
-                                        val maxOffset = if (canDuplicate) cardWidthPx else 0f
+                                        val widthPx = cardWidthPxRef.value
+                                        val minOffset = -widthPx
+                                        val maxOffset = if (canDuplicate) widthPx else 0f
                                         rawOffsetPx = dx.coerceIn(minOffset, maxOffset)
                                     } else {
                                         cancelled = true
@@ -308,13 +312,14 @@ internal fun ExpenseCardItem(
                                 if (dx != 0f || dy != 0f) {
                                     change.consume()
                                 }
-                                val minOffset = -cardWidthPx
-                                val maxOffset = if (canDuplicate) cardWidthPx else 0f
+                                val widthPx = cardWidthPxRef.value
+                                val minOffset = -widthPx
+                                val maxOffset = if (canDuplicate) widthPx else 0f
                                 val nextOffset = (rawOffsetPx + dx).coerceIn(minOffset, maxOffset)
                                 rawOffsetPx = nextOffset
 
-                                val reachedNow = cardWidthPx > 0f &&
-                                    abs(nextOffset) >= cardWidthPx * ExpenseSwipePolicy.TRIGGER_WIDTH_FRACTION
+                                val reachedNow = widthPx > 0f &&
+                                    abs(nextOffset) >= widthPx * ExpenseSwipePolicy.TRIGGER_WIDTH_FRACTION
                                 if (reachedNow && !hapticFired) {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     hapticFired = true
@@ -330,7 +335,7 @@ internal fun ExpenseCardItem(
                     }
 
                     if (lockedHorizontal && !cancelled) {
-                        when (ExpenseSwipePolicy.evaluateAction(finalOffset, cardWidthPx, canDuplicate, wasCancelled = false)) {
+                        when (ExpenseSwipePolicy.evaluateAction(finalOffset, cardWidthPxRef.value, canDuplicate, wasCancelled = false)) {
                             ExpenseSwipeAction.DELETE -> currentOnSwipeDelete?.invoke(currentExpense)
                             ExpenseSwipeAction.DUPLICATE -> currentOnDuplicate?.invoke(currentExpense)
                             ExpenseSwipeAction.NONE -> Unit
@@ -580,7 +585,7 @@ internal fun IncomeCardItem(
     val horizontalStartSlopPx = with(density) { ExpenseSwipePolicy.HORIZONTAL_START_SLOP_DP.dp.toPx() }
     val verticalCancelSlopPx = with(density) { ExpenseSwipePolicy.VERTICAL_CANCEL_DP.dp.toPx() }
 
-    var cardWidthPx by remember { mutableFloatStateOf(0f) }
+    val cardWidthPxRef = remember { FloatRef(0f) }
     var rawOffsetPx by remember(income.id) { mutableFloatStateOf(0f) }
     var isHorizontalDragging by remember(income.id) { mutableStateOf(false) }
 
@@ -590,10 +595,11 @@ internal fun IncomeCardItem(
         label = "income_swipe_offset"
     )
 
-    val triggerThresholdPx = (cardWidthPx * ExpenseSwipePolicy.TRIGGER_WIDTH_FRACTION).coerceAtLeast(1f)
+    val currentCardWidthPx = cardWidthPxRef.value
+    val triggerThresholdPx = (currentCardWidthPx * ExpenseSwipePolicy.TRIGGER_WIDTH_FRACTION).coerceAtLeast(1f)
     val swipeProgress = (abs(animatedOffsetPx) / triggerThresholdPx).coerceIn(0f, 1f)
     val isDelete = animatedOffsetPx < -1f
-    val thresholdReached = cardWidthPx > 0f && abs(animatedOffsetPx) >= triggerThresholdPx
+    val thresholdReached = currentCardWidthPx > 0f && abs(animatedOffsetPx) >= triggerThresholdPx
 
     val subtitleText = remember(item.categoryDisplay, item.memberName, item.formattedDate) {
         buildString {
@@ -611,7 +617,7 @@ internal fun IncomeCardItem(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .onSizeChanged { size -> cardWidthPx = size.width.toFloat() }
+            .onSizeChanged { size -> cardWidthPxRef.value = size.width.toFloat() }
             .pointerInput(income.id, horizontalStartSlopPx, verticalCancelSlopPx) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -659,7 +665,7 @@ internal fun IncomeCardItem(
                                         lockedHorizontal = true
                                         isHorizontalDragging = true
                                         change.consume()
-                                        rawOffsetPx = dx.coerceIn(-cardWidthPx, 0f)
+                                        rawOffsetPx = dx.coerceIn(-cardWidthPxRef.value, 0f)
                                     } else {
                                         cancelled = true
                                         break
@@ -667,10 +673,11 @@ internal fun IncomeCardItem(
                                 }
                             } else {
                                 if (dx != 0f || dy != 0f) change.consume()
-                                val nextOffset = (rawOffsetPx + dx).coerceIn(-cardWidthPx, 0f)
+                                val widthPx = cardWidthPxRef.value
+                                val nextOffset = (rawOffsetPx + dx).coerceIn(-widthPx, 0f)
                                 rawOffsetPx = nextOffset
-                                val reachedNow = cardWidthPx > 0f &&
-                                    abs(nextOffset) >= cardWidthPx * ExpenseSwipePolicy.TRIGGER_WIDTH_FRACTION
+                                val reachedNow = widthPx > 0f &&
+                                    abs(nextOffset) >= widthPx * ExpenseSwipePolicy.TRIGGER_WIDTH_FRACTION
                                 if (reachedNow && !hapticFired) {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     hapticFired = true
@@ -686,7 +693,7 @@ internal fun IncomeCardItem(
                     }
 
                     if (lockedHorizontal && !cancelled) {
-                        if (ExpenseSwipePolicy.evaluateAction(finalOffset, cardWidthPx, canDuplicate = false, wasCancelled = false) == ExpenseSwipeAction.DELETE) {
+                        if (ExpenseSwipePolicy.evaluateAction(finalOffset, cardWidthPxRef.value, canDuplicate = false, wasCancelled = false) == ExpenseSwipeAction.DELETE) {
                             currentOnSwipeDelete?.invoke(currentIncome)
                         }
                     }

@@ -285,6 +285,8 @@ object LocalBackupManager {
                     put("category", inc.category)
                     put("timestamp", inc.timestamp)
                     put("note", inc.note)
+                    put("linkedExpenseCategoryId", inc.linkedExpenseCategoryId)
+                    put("linkedExpenseCategoryName", inc.linkedExpenseCategoryName)
                 }
             )
         }
@@ -308,7 +310,9 @@ object LocalBackupManager {
                     memberName = o.optString("memberName", ""),
                     category = o.optString("category", ""),
                     timestamp = o.optLong("timestamp", System.currentTimeMillis()),
-                    note = o.optString("note", "")
+                    note = o.optString("note", ""),
+                    linkedExpenseCategoryId = o.optString("linkedExpenseCategoryId", ""),
+                    linkedExpenseCategoryName = o.optString("linkedExpenseCategoryName", "")
                 )
             )
         }

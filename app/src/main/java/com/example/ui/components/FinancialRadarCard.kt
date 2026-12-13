@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EventRepeat
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -54,6 +55,7 @@ fun FinancialRadarCard(
     lang: Localization.Language,
     onConvertToRecurring: (SubscriptionAndAnomalyRadarHelper.HiddenSubscriptionCandidate) -> Unit,
     onDismissInsight: (String) -> Unit,
+    onMarkSubscriptionCanceled: ((SubscriptionAndAnomalyRadarHelper.HiddenSubscriptionCandidate) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     if (!report.hasAnyInsights) return
@@ -100,15 +102,6 @@ fun FinancialRadarCard(
                         fontSize = 14.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = Localization.tr(
-                            lang,
-                            "On-device insights from your history",
-                            "Τοπικές προτάσεις από το ιστορικό σας"
-                        ),
-                        fontSize = 11.5.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -216,9 +209,9 @@ fun FinancialRadarCard(
                                     )
                                 }
                             }
-                            Row(
+                            Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Button(
                                     onClick = { onConvertToRecurring(candidate) },
@@ -226,13 +219,14 @@ fun FinancialRadarCard(
                                     colors = ButtonDefaults.buttonColors(containerColor = brandColor),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                     modifier = Modifier
-                                        .weight(1f)
+                                        .fillMaxWidth()
                                         .height(40.dp)
                                         .testTag("radar_convert_recurring_button")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Add,
                                         contentDescription = null,
+                                        tint = Color.White,
                                         modifier = Modifier.size(15.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
@@ -245,20 +239,55 @@ fun FinancialRadarCard(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                OutlinedButton(
-                                    onClick = { onDismissInsight(candidate.normalizedKey) },
-                                    shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                    modifier = Modifier
-                                        .height(40.dp)
-                                        .testTag("radar_dismiss_sub_button")
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text(
-                                        text = Localization.tr(lang, "Dismiss", "Απόρριψη"),
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1
-                                    )
+                                    if (onMarkSubscriptionCanceled != null) {
+                                        OutlinedButton(
+                                            onClick = { onMarkSubscriptionCanceled(candidate) },
+                                            shape = RoundedCornerShape(10.dp),
+                                            border = BorderStroke(1.dp, brandColor.copy(alpha = 0.55f)),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(40.dp)
+                                                .testTag("radar_canceled_sub_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Check,
+                                                contentDescription = null,
+                                                tint = brandColor,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text(
+                                                text = Localization.tr(lang, "Canceled it", "Την ακύρωσα"),
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = brandColor,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                    OutlinedButton(
+                                        onClick = { onDismissInsight(candidate.normalizedKey) },
+                                        shape = RoundedCornerShape(10.dp),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(40.dp)
+                                            .testTag("radar_dismiss_sub_button")
+                                    ) {
+                                        Text(
+                                            text = Localization.tr(lang, "Dismiss", "Απόρριψη"),
+                                            fontSize = 12.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                         }

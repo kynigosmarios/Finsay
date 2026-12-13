@@ -14,5 +14,7 @@ data class Income(
     val memberName: String,
     val category: String = "Μισθός", // Μισθός, Ενοίκιο, Επιχείρηση, Επιδότηση, Bonus, Άλλο
     val timestamp: Long = System.currentTimeMillis(),
-    val note: String = ""
+    val note: String = "",
+    val linkedExpenseCategoryId: String = "",
+    val linkedExpenseCategoryName: String = ""
 )

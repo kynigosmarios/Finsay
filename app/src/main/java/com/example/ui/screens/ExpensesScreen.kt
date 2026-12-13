@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
@@ -27,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +55,7 @@ import com.example.util.HouseholdSplitConfig
 import com.example.util.LocalCurrencySymbol
 import com.example.util.Localization
 import com.example.util.SafeToSpendHelper
+import com.example.util.SavingsImpactHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -155,6 +158,9 @@ fun ExpensesScreen(
     isLoadingOlderHistory: Boolean = false,
     onLoadOlderHistory: () -> Unit = {},
     onboardingMonthlyBudgetBaseline: Double = 0.0,
+    listState: LazyListState = rememberLazyListState(),
+    onDrillDownScrollHandled: () -> Unit = {},
+    onOpenPulse: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -189,18 +195,52 @@ fun ExpensesScreen(
         selectedIncomeIds = emptySet()
     }
 
-    val listState = rememberLazyListState()
-
     LaunchedEffect(drillDownScrollTrigger) {
         if (drillDownScrollTrigger > 0) {
             isMonthlyListExpanded = true
             listState.animateScrollToItem(1)
+            onDrillDownScrollHandled()
         }
     }
 
     LaunchedEffect(scrollToTopTrigger) {
         if (scrollToTopTrigger > 0) {
             listState.animateScrollToItem(0)
+        }
+    }
+
+    val latestOnEditExpense by rememberUpdatedState(onEditExpense)
+    val latestOnDeleteExpense by rememberUpdatedState(onDeleteExpense)
+    val latestOnDuplicateExpense by rememberUpdatedState(onDuplicateExpense)
+    val latestOnEditIncome by rememberUpdatedState(onEditIncome)
+    val latestOnDeleteIncome by rememberUpdatedState(onDeleteIncome)
+
+    val stableOnOpenExpenseDetails = remember { { item: ActivityItem.ExpenseItem -> selectedExpenseForDetails = item } }
+    val stableOnEditExpense = remember { { exp: Expense -> latestOnEditExpense(exp) } }
+    val stableOnDeleteClickExpense = remember { { exp: Expense -> expenseToDelete = exp } }
+    val stableOnSwipeDeleteExpense = remember { { exp: Expense -> latestOnDeleteExpense(exp) } }
+    val stableOnDuplicateExpense = remember { { exp: Expense -> latestOnDuplicateExpense(exp) } }
+    val stableOnToggleExpenseSelection = remember {
+        { exp: Expense ->
+            selectedExpenseIds = if (selectedExpenseIds.contains(exp.id)) {
+                selectedExpenseIds - exp.id
+            } else {
+                selectedExpenseIds + exp.id
+            }
+        }
+    }
+
+    val stableOnOpenIncomeDetails = remember { { item: ActivityItem.IncomeItem -> selectedIncomeForDetails = item } }
+    val stableOnEditIncome = remember { { inc: Income -> latestOnEditIncome(inc) } }
+    val stableOnDeleteClickIncome = remember { { inc: Income -> incomeToDelete = inc } }
+    val stableOnSwipeDeleteIncome = remember { { inc: Income -> latestOnDeleteIncome(inc) } }
+    val stableOnToggleIncomeSelection = remember {
+        { inc: Income ->
+            selectedIncomeIds = if (selectedIncomeIds.contains(inc.id)) {
+                selectedIncomeIds - inc.id
+            } else {
+                selectedIncomeIds + inc.id
+            }
         }
     }
 
@@ -326,6 +366,14 @@ fun ExpensesScreen(
             recurringExpenses = recurringExpenses,
             savingsGoals = savingsGoals,
             totalMonthlyBudget = if (baseMonthlyBudget > 0.0) baseMonthlyBudget else onboardingMonthlyBudgetBaseline
+        )
+    }
+    val homePaceSummary = remember(allExpenses, allIncomes, recurringExpenses, safeToSpendResult) {
+        SavingsImpactHelper.calculateHomePaceSummary(
+            allExpenses = allExpenses,
+            allIncomes = allIncomes,
+            recurringExpenses = recurringExpenses,
+            safeToSpend = safeToSpendResult
         )
     }
     val budgetPercent = remember(totalBudget, totalExpensesAmount) {
@@ -565,8 +613,11 @@ fun ExpensesScreen(
                     budgetPercent = budgetPercent,
                     animatedBudgetProgress = animatedBudgetProgress,
                     safeToSpend = safeToSpendResult,
+                    paceStreakDays = homePaceSummary.streakDays,
+                    weekPaceDays = homePaceSummary.weekDays,
                     lang = lang,
-                    onTypeFilterChange = onTypeFilterChange
+                    onTypeFilterChange = onTypeFilterChange,
+                    onOpenPulse = onOpenPulse
                 )
             }
 
@@ -693,28 +744,16 @@ fun ExpensesScreen(
                                 val expId = item.expense.id
                                 ExpenseCardItem(
                                     item = item,
-                                    onOpenDetails = { selectedExpenseForDetails = it },
-                                    onEditExpense = onEditExpense,
-                                    onDeleteClickExpense = { expenseToDelete = it },
-                                    onSwipeDeleteExpense = { onDeleteExpense(it) },
-                                    onDuplicateExpense = onDuplicateExpense,
+                                    onOpenDetails = stableOnOpenExpenseDetails,
+                                    onEditExpense = stableOnEditExpense,
+                                    onDeleteClickExpense = stableOnDeleteClickExpense,
+                                    onSwipeDeleteExpense = stableOnSwipeDeleteExpense,
+                                    onDuplicateExpense = stableOnDuplicateExpense,
                                     lang = lang,
                                     isSelectionMode = isSelectionMode,
                                     isSelected = selectedExpenseIds.contains(expId),
-                                    onToggleSelect = { exp ->
-                                        selectedExpenseIds = if (selectedExpenseIds.contains(exp.id)) {
-                                            selectedExpenseIds - exp.id
-                                        } else {
-                                            selectedExpenseIds + exp.id
-                                        }
-                                    },
-                                    onLongPressSelect = { exp ->
-                                        selectedExpenseIds = if (selectedExpenseIds.contains(exp.id)) {
-                                            selectedExpenseIds - exp.id
-                                        } else {
-                                            selectedExpenseIds + exp.id
-                                        }
-                                    },
+                                    onToggleSelect = stableOnToggleExpenseSelection,
+                                    onLongPressSelect = stableOnToggleExpenseSelection,
                                     modifier = Modifier.animateItem()
                                 )
                             }
@@ -722,27 +761,15 @@ fun ExpensesScreen(
                                 val incId = item.income.id
                                 IncomeCardItem(
                                     item = item,
-                                    onOpenDetails = { selectedIncomeForDetails = it },
-                                    onEditIncome = onEditIncome,
-                                    onDeleteClickIncome = { incomeToDelete = it },
-                                    onSwipeDeleteIncome = { onDeleteIncome(it) },
+                                    onOpenDetails = stableOnOpenIncomeDetails,
+                                    onEditIncome = stableOnEditIncome,
+                                    onDeleteClickIncome = stableOnDeleteClickIncome,
+                                    onSwipeDeleteIncome = stableOnSwipeDeleteIncome,
                                     lang = lang,
                                     isSelectionMode = isSelectionMode,
                                     isSelected = selectedIncomeIds.contains(incId),
-                                    onToggleSelect = { inc ->
-                                        selectedIncomeIds = if (selectedIncomeIds.contains(inc.id)) {
-                                            selectedIncomeIds - inc.id
-                                        } else {
-                                            selectedIncomeIds + inc.id
-                                        }
-                                    },
-                                    onLongPressSelect = { inc ->
-                                        selectedIncomeIds = if (selectedIncomeIds.contains(inc.id)) {
-                                            selectedIncomeIds - inc.id
-                                        } else {
-                                            selectedIncomeIds + inc.id
-                                        }
-                                    },
+                                    onToggleSelect = stableOnToggleIncomeSelection,
+                                    onLongPressSelect = stableOnToggleIncomeSelection,
                                     modifier = Modifier.animateItem()
                                 )
                             }

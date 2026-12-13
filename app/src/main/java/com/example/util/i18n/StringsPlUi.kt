@@ -746,7 +746,7 @@ internal object StringsPlUi {
         "Yes, transfer" to "Tak, przenieś",
         "No, start fresh" to "Nie, zacznij od nowa",
         "Week" to "Tydzień",
-        "Income & Expenses Over Time" to "Przychody i wydatki w czasie",
+        "At a Glance" to "W skrócie",
         "Expenses by Category" to "Wydatki według kategorii",
         "No transactions recorded for this period." to "Brak transakcji w tym okresie.",
         "Suggested daily limit:" to "Sugerowany limit dzienny:",

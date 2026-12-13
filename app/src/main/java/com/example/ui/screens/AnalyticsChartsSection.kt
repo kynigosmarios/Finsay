@@ -811,16 +811,6 @@ internal fun AnalyticsSummaryKpiCard(
         shape = RoundedCornerShape(22.dp),
         contentPadding = PaddingValues(18.dp)
     ) {
-        AnalyticsSectionHeader(
-            icon = FinsayCustomIcons.StatsOverview,
-            iconTint = colors.brand,
-            iconContainerColor = colors.brandSoft,
-            title = Localization.statisticalAnalysis(lang),
-            subtitle = activePeriodDisplay
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
         // Hero Net Balance Strip (spacious, legible in all 10 languages)
         Surface(
             shape = RoundedCornerShape(18.dp),

@@ -746,7 +746,7 @@ internal object StringsDeUi {
         "Yes, transfer" to "Ja, übertragen",
         "No, start fresh" to "Nein, neu beginnen",
         "Week" to "Woche",
-        "Income & Expenses Over Time" to "Einnahmen & Ausgaben im Zeitverlauf",
+        "At a Glance" to "Auf einen Blick",
         "Expenses by Category" to "Ausgaben nach Kategorie",
         "No transactions recorded for this period." to "Keine Buchungen in diesem Zeitraum.",
         "Suggested daily limit:" to "Empfohlenes Tageslimit:",

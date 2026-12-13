@@ -59,7 +59,7 @@ class FirestoreSyncRepository(
                 val diskCacheSettings = FirebaseFirestoreSettings.Builder()
                     .setLocalCacheSettings(
                         PersistentCacheSettings.newBuilder()
-                            .setSizeBytes(FirebaseFirestoreSettings.CACHE_SIZE_UNLIMITED)
+                            .setSizeBytes(100L * 1024L * 1024L)
                             .build()
                     )
                     .build()

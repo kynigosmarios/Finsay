@@ -746,7 +746,7 @@ internal object StringsItUi {
         "Yes, transfer" to "Sì, trasferisci",
         "No, start fresh" to "No, inizia da capo",
         "Week" to "Settimana",
-        "Income & Expenses Over Time" to "Entrate e spese nel tempo",
+        "At a Glance" to "A colpo d'occhio",
         "Expenses by Category" to "Spese per categoria",
         "No transactions recorded for this period." to "Nessuna transazione registrata in questo periodo.",
         "Suggested daily limit:" to "Limite giornaliero consigliato:",

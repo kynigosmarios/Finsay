@@ -115,12 +115,6 @@ fun VoiceInputDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                if (isPro) {
-                    FinsayBadgePill(
-                        text = "Pro",
-                        tone = FinsayBadgeTone.WARNING
-                    )
-                }
                 IconButton(
                     onClick = handleDismiss,
                     modifier = Modifier.size(48.dp)

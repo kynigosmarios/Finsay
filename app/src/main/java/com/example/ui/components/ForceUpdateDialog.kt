@@ -43,8 +43,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.BuildConfig
-import com.example.R
-import com.example.ui.theme.Emerald700
 import com.example.ui.theme.finsayColors
 import com.example.util.Localization
 
@@ -88,10 +86,14 @@ fun ForceUpdateBlockingDialog(
                     .padding(horizontal = 24.dp, vertical = 28.dp),
                 contentAlignment = Alignment.Center
             ) {
+                val brandTint = resolveFinsayBrandTint(
+                    brandColor = colors.brand,
+                    isDarkSurface = colors.isDark
+                )
                 Surface(
                     shape = RoundedCornerShape(26.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.2.dp, Emerald700.copy(alpha = 0.30f)),
+                    border = BorderStroke(1.2.dp, brandTint.copy(alpha = 0.30f)),
                     shadowElevation = 6.dp,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -109,24 +111,23 @@ fun ForceUpdateBlockingDialog(
                                 modifier = Modifier
                                     .size(76.dp)
                                     .clip(RoundedCornerShape(22.dp))
-                                    .background(Emerald700.copy(alpha = 0.12f))
+                                    .background(brandTint.copy(alpha = 0.12f))
                                     .border(
                                         1.dp,
-                                        Emerald700.copy(alpha = 0.28f),
+                                        brandTint.copy(alpha = 0.28f),
                                         RoundedCornerShape(22.dp)
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.finsay_logo),
-                                    contentDescription = "Finsay",
-                                    modifier = Modifier.size(48.dp)
+                                OikoNomosLogo(
+                                    size = 48.dp,
+                                    tint = brandTint
                                 )
                             }
 
                             Surface(
                                 shape = CircleShape,
-                                color = Emerald700,
+                                color = colors.brand,
                                 border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
                                 modifier = Modifier.size(28.dp)
                             ) {
@@ -169,14 +170,14 @@ fun ForceUpdateBlockingDialog(
 
                         Surface(
                             shape = CircleShape,
-                            color = Emerald700.copy(alpha = 0.10f),
-                            border = BorderStroke(1.dp, Emerald700.copy(alpha = 0.22f))
+                            color = brandTint.copy(alpha = 0.10f),
+                            border = BorderStroke(1.dp, brandTint.copy(alpha = 0.22f))
                         ) {
                             Text(
                                 text = "v${BuildConfig.VERSION_NAME}",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Emerald700,
+                                color = brandTint,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                             )
                         }
@@ -192,7 +193,7 @@ fun ForceUpdateBlockingDialog(
                             shape = RoundedCornerShape(14.dp),
                             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Emerald700,
+                                containerColor = colors.brand,
                                 contentColor = Color.White
                             )
                         ) {

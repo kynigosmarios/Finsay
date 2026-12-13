@@ -746,7 +746,7 @@ internal object StringsRoUi {
         "Yes, transfer" to "Da, transferă",
         "No, start fresh" to "Nu, începe de la zero",
         "Week" to "Săptămână",
-        "Income & Expenses Over Time" to "Venituri și cheltuieli în timp",
+        "At a Glance" to "Pe scurt",
         "Expenses by Category" to "Cheltuieli pe categorii",
         "No transactions recorded for this period." to "Nu există tranzacții înregistrate pentru această perioadă.",
         "Suggested daily limit:" to "Limită zilnică sugerată:",

@@ -1316,6 +1316,74 @@ test("v1.1.2 One-Pro-Household: atomic creator switching enforces at most 1 Pro 
   );
 });
 
+test("Income Category Returns (linkedExpenseCategoryId & linkedExpenseCategoryName) enforces optional string type and length limits", async () => {
+  await seedSharedHousehold();
+  const editorDb = testEnv.authenticatedContext(EDITOR_UID).firestore();
+  const hRef = editorDb.collection("households").doc(HOUSEHOLD_ID);
+
+  // Legacy income without linked fields continues to work
+  await assertSucceeds(
+    hRef.collection("incomes").doc("inc_legacy").set({
+      title: "Salary",
+      amount: 1200,
+    })
+  );
+
+  // Valid linked expense category metadata succeeds
+  await assertSucceeds(
+    hRef.collection("incomes").doc("inc_linked").set({
+      title: "Airbnb Rental",
+      amount: 450,
+      linkedExpenseCategoryId: "42",
+      linkedExpenseCategoryName: "Σπίτι",
+    })
+  );
+
+  // Unlinking by setting empty strings succeeds
+  await assertSucceeds(
+    hRef.collection("incomes").doc("inc_linked").update({
+      linkedExpenseCategoryId: "",
+      linkedExpenseCategoryName: "",
+    })
+  );
+
+  // Rejects non-string linkedExpenseCategoryId
+  await assertFails(
+    hRef.collection("incomes").doc("inc_bad_id_type").set({
+      title: "Bad Id Type",
+      amount: 100,
+      linkedExpenseCategoryId: 42,
+    })
+  );
+
+  // Rejects oversized linkedExpenseCategoryId (> 64 chars)
+  await assertFails(
+    hRef.collection("incomes").doc("inc_long_id").set({
+      title: "Long Id",
+      amount: 100,
+      linkedExpenseCategoryId: "x".repeat(65),
+    })
+  );
+
+  // Rejects non-string linkedExpenseCategoryName
+  await assertFails(
+    hRef.collection("incomes").doc("inc_bad_name_type").set({
+      title: "Bad Name Type",
+      amount: 100,
+      linkedExpenseCategoryName: 123,
+    })
+  );
+
+  // Rejects oversized linkedExpenseCategoryName (> 120 chars)
+  await assertFails(
+    hRef.collection("incomes").doc("inc_long_name").set({
+      title: "Long Name",
+      amount: 100,
+      linkedExpenseCategoryName: "a".repeat(121),
+    })
+  );
+});
+
 
 
 

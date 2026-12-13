@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DocumentScanner
@@ -58,7 +59,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -71,9 +75,20 @@ import com.example.util.LocalCurrencySymbol
 import com.example.util.Localization
 import com.example.util.SafeToSpendBaseSource
 import com.example.util.SafeToSpendResult
+import com.example.util.SavingsImpactHelper
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+
+private val EMPTY_WEEK_PACE_DAYS: List<SavingsImpactHelper.WeekDayPace> = List(7) { idx ->
+    SavingsImpactHelper.WeekDayPace(
+        isoDayOfWeek = idx + 1,
+        dayOfMonth = idx + 1,
+        status = SavingsImpactHelper.DayPaceStatus.FUTURE,
+        elasticSpent = 0.0
+    )
+}
 
 @Composable
 internal fun ExpensesHeroDashboardCard(
@@ -87,13 +102,35 @@ internal fun ExpensesHeroDashboardCard(
     totalBudget: Double,
     budgetPercent: Int,
     animatedBudgetProgress: Float,
-    safeToSpend: SafeToSpendResult? = null,
+    safeToSpend: SafeToSpendResult,
+    paceStreakDays: Int,
+    weekPaceDays: List<SavingsImpactHelper.WeekDayPace>,
     lang: Localization.Language,
-    onTypeFilterChange: (String) -> Unit
+    onTypeFilterChange: (String) -> Unit,
+    onOpenPulse: () -> Unit
 ) {
     val currencySymbol = LocalCurrencySymbol.current
     val finsayColors = MaterialTheme.finsayColors
     var showSafeToSpendInfoDialog by remember { mutableStateOf(false) }
+
+    val infoBtnDesc = Localization.tr(
+        lang,
+        "How suggested daily limit is calculated",
+        "Πώς υπολογίζεται το προτεινόμενο ημερήσιο όριο"
+    )
+    val weekdayInitials = remember(lang) {
+        val locale = Localization.getDateLocale(lang)
+        val fmt = SimpleDateFormat("EEEEE", locale)
+        val cal = Calendar.getInstance().apply {
+            clear()
+            set(2024, Calendar.JANUARY, 1) // Monday
+        }
+        List(7) {
+            val letter = fmt.format(cal.time).uppercase(locale).take(1)
+            cal.add(Calendar.DAY_OF_YEAR, 1)
+            letter
+        }
+    }
 
     Surface(
         modifier = Modifier
@@ -279,111 +316,7 @@ internal fun ExpensesHeroDashboardCard(
                         }
                     }
 
-                    if (safeToSpend != null) {
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        val infoBtnDesc = Localization.tr(
-                            lang,
-                            "How suggested daily limit is calculated",
-                            "Πώς υπολογίζεται το προτεινόμενο ημερήσιο όριο"
-                        )
-                        val stripBg = when {
-                            safeToSpend.isCycleOverspent -> Color(0xFF451A1A).copy(alpha = 0.34f)
-                            safeToSpend.isTodayLimitExceeded -> Color(0xFF78350F).copy(alpha = 0.34f)
-                            else -> finsayColors.heroCardAccent.copy(alpha = 0.40f)
-                        }
-                        val stripBorder = when {
-                            safeToSpend.isCycleOverspent -> Color(0xFFFCA5A5).copy(alpha = 0.32f)
-                            safeToSpend.isTodayLimitExceeded -> Color(0xFFFBBF24).copy(alpha = 0.36f)
-                            else -> finsayColors.heroProgressFill.copy(alpha = 0.28f)
-                        }
-                        val stripLabelColor = when {
-                            safeToSpend.isCycleOverspent -> Color(0xFFFECACA)
-                            safeToSpend.isTodayLimitExceeded -> Color(0xFFFDE68A)
-                            else -> finsayColors.heroMutedOnSurface
-                        }
-                        val stripAmountColor = when {
-                            safeToSpend.isCycleOverspent -> Color(0xFFFCA5A5)
-                            safeToSpend.isTodayLimitExceeded -> Color(0xFFFDE68A)
-                            else -> Color.White
-                        }
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable { showSafeToSpendInfoDialog = true }
-                                .testTag("safe_to_spend_strip"),
-                            shape = RoundedCornerShape(14.dp),
-                            color = stripBg,
-                            border = BorderStroke(1.dp, stripBorder)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text(
-                                        text = Localization.tr(
-                                            lang,
-                                            "Suggested daily limit:",
-                                            "Προτεινόμενο ημερήσιο όριο:"
-                                        ),
-                                        fontSize = 12.5.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = stripLabelColor,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
-                                    )
-                                    val stripDisplayValue = if (safeToSpend.hasBaseData) {
-                                        "${String.format(Locale.US, "%.2f", safeToSpend.suggestedDailyLimitToday)} $currencySymbol"
-                                    } else {
-                                        "—"
-                                    }
-                                    Text(
-                                        text = stripDisplayValue,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = if (safeToSpend.hasBaseData) stripAmountColor else stripLabelColor.copy(alpha = 0.85f),
-                                        maxLines = 1
-                                    )
-                                }
-
-                                Surface(
-                                    shape = CircleShape,
-                                    color = Color.Transparent,
-                                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.50f)),
-                                    modifier = Modifier
-                                        .size(22.dp)
-                                        .clip(CircleShape)
-                                        .clickable { showSafeToSpendInfoDialog = true }
-                                        .semantics { contentDescription = infoBtnDesc }
-                                        .testTag("safe_to_spend_info_button")
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = "?",
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.White.copy(alpha = 0.92f),
-                                            lineHeight = 12.sp
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-                    } else {
-                        Spacer(modifier = Modifier.height(14.dp))
-                    }
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     val expenseTabBg by androidx.compose.animation.animateColorAsState(
                         targetValue = if (selectedTypeFilter == "EXPENSE") finsayColors.heroTabActive else Color.Transparent,
@@ -499,14 +432,167 @@ internal fun ExpensesHeroDashboardCard(
                         color = finsayColors.heroProgressFill,
                         trackColor = finsayColors.heroCardAccent.copy(alpha = 0.7f),
                     )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Suggested daily limit + X-days badge + 7 weekday letters flush inside the unified hero card,
+                    // harmonized in scale and rhythm with the budget row & progress bar directly above.
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("safe_to_spend_strip")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { showSafeToSpendInfoDialog = true },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 8.dp)
+                            ) {
+                                Text(
+                                    text = Localization.tr(
+                                        lang,
+                                        "Suggested daily limit:",
+                                        "Προτεινόμενο ημερήσιο όριο:"
+                                    ),
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = finsayColors.heroMutedOnSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                val stripDisplayValue = if (safeToSpend.hasBaseData) {
+                                    "${String.format(Locale.US, "%.2f", safeToSpend.suggestedDailyLimitToday)} $currencySymbol"
+                                } else {
+                                    "—"
+                                }
+                                Text(
+                                    text = stripDisplayValue,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (safeToSpend.hasBaseData) Color.White else finsayColors.heroMutedOnSurface.copy(alpha = 0.85f),
+                                    maxLines = 1
+                                )
+                            }
+
+                            // "X days" badge harmonized with the budget percentage badge directly above
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = finsayColors.heroCardAccent.copy(alpha = 0.8f),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { showSafeToSpendInfoDialog = true }
+                                    .semantics { contentDescription = infoBtnDesc }
+                                    .testTag("home_pace_streak_pill")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = finsayColors.heroMutedOnSurface,
+                                        modifier = Modifier.size(11.5.dp)
+                                    )
+                                    Text(
+                                        text = SavingsImpactHelper.formatStreakDays(paceStreakDays, lang),
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = finsayColors.heroMutedOnSurface,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // 7 weekday letters only: filled for successful days, transparent outlined for others
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable(onClick = onOpenPulse)
+                                .testTag("home_pace_strip_pulse_target"),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val daysToRender = if (weekPaceDays.size == 7) {
+                                weekPaceDays
+                            } else {
+                                EMPTY_WEEK_PACE_DAYS
+                            }
+                            daysToRender.forEachIndexed { idx, day ->
+                                val letter = weekdayInitials.getOrElse(idx) { "" }
+                                val isSuccess = day.status == SavingsImpactHelper.DayPaceStatus.ON_PACE ||
+                                    day.status == SavingsImpactHelper.DayPaceStatus.ZERO_SPEND
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = if (isSuccess) finsayColors.heroTabActive else Color.Transparent,
+                                    border = if (isSuccess) {
+                                        null
+                                    } else {
+                                        BorderStroke(
+                                            0.85.dp,
+                                            Color.White.copy(
+                                                alpha = if (day.status == SavingsImpactHelper.DayPaceStatus.OVER_PACE) 0.38f else 0.20f
+                                            )
+                                        )
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(18.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = letter,
+                                            fontSize = 10.5.sp,
+                                            lineHeight = 11.sp,
+                                            fontWeight = if (isSuccess) FontWeight.ExtraBold else FontWeight.Medium,
+                                            color = if (isSuccess) {
+                                                Color.White
+                                            } else {
+                                                Color.White.copy(
+                                                    alpha = if (day.status == SavingsImpactHelper.DayPaceStatus.OVER_PACE) 0.62f else 0.42f
+                                                )
+                                            },
+                                            style = TextStyle(
+                                                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                                lineHeightStyle = LineHeightStyle(
+                                                    alignment = LineHeightStyle.Alignment.Center,
+                                                    trim = LineHeightStyle.Trim.Both
+                                                )
+                                            ),
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
     }
 
-    if (showSafeToSpendInfoDialog && safeToSpend != null) {
+    if (showSafeToSpendInfoDialog) {
         SafeToSpendBreakdownDialog(
             safeToSpend = safeToSpend,
+            paceStreakDays = paceStreakDays,
             currencySymbol = currencySymbol,
             lang = lang,
             onDismiss = { showSafeToSpendInfoDialog = false }
@@ -517,6 +603,7 @@ internal fun ExpensesHeroDashboardCard(
 @Composable
 private fun SafeToSpendBreakdownDialog(
     safeToSpend: SafeToSpendResult,
+    paceStreakDays: Int,
     currencySymbol: String,
     lang: Localization.Language,
     onDismiss: () -> Unit
@@ -534,12 +621,7 @@ private fun SafeToSpendBreakdownDialog(
         "${df.format(Date(safeToSpend.cycleStartMillis))} – ${df.format(Date(safeToSpend.cycleEndMillis))}"
     }
 
-    val statusColor = when {
-        !safeToSpend.hasBaseData -> mutedText
-        safeToSpend.isCycleOverspent -> negativeColor
-        safeToSpend.isTodayLimitExceeded -> warningColor
-        else -> positiveColor
-    }
+    val statusColor = if (!safeToSpend.hasBaseData) mutedText else neutralText
 
     fun fmt(amount: Double): String = "${String.format(Locale.US, "%.2f", amount)} $currencySymbol"
 
@@ -873,6 +955,18 @@ private fun SafeToSpendBreakdownDialog(
                         color = mutedText
                     )
                 }
+
+                Text(
+                    text = Localization.trFormat(
+                        lang,
+                        "Daily pace (%1\$s): Each day you stay within your daily limit fills its weekday letter. Fixed bills, settlements, and savings goal deposits never break your pace.",
+                        "Ημερήσιος ρυθμός (%1\$s): Κάθε μέρα που μένεις εντός ημερήσιου ορίου γεμίζει το γράμμα της. Πάγια, εξοφλήσεις και καταθέσεις σε στόχους δεν χαλάνε τον ρυθμό σου.",
+                        SavingsImpactHelper.formatStreakDays(paceStreakDays, lang)
+                    ),
+                    fontSize = 11.5.sp,
+                    lineHeight = 16.sp,
+                    color = mutedText
+                )
             }
         },
         confirmButton = {

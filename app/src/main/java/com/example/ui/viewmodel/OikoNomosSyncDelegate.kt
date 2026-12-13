@@ -804,6 +804,8 @@ internal class OikoNomosSyncDelegate(
                     memberId = inc.memberId,
                     memberName = inc.memberName,
                     note = inc.note,
+                    linkedExpenseCategoryId = inc.linkedExpenseCategoryId,
+                    linkedExpenseCategoryName = inc.linkedExpenseCategoryName,
                     createdByUid = user.uid
                 )
                 try { vm.firestoreSyncRepo.syncIncome(fbInc) } catch (_: Exception) {}
@@ -1848,7 +1850,9 @@ internal class OikoNomosSyncDelegate(
                 memberName = fi.memberName,
                 category = fi.category,
                 timestamp = fi.timestamp,
-                note = fi.note
+                note = fi.note,
+                linkedExpenseCategoryId = fi.linkedExpenseCategoryId,
+                linkedExpenseCategoryName = fi.linkedExpenseCategoryName
             )
         }
 

@@ -2,7 +2,10 @@ package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,21 +29,25 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -52,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -62,6 +70,7 @@ import com.example.data.entity.FamilyMember
 import com.example.data.entity.Income
 import com.example.ui.theme.TABULAR_NUMBERS_FEATURE
 import com.example.ui.theme.finsayColors
+import com.example.util.CategoryReturnHelper
 import com.example.util.LocalCurrencySymbol
 import com.example.util.Localization
 import java.text.SimpleDateFormat
@@ -94,6 +103,7 @@ fun ManualIncomeDialog(
     incomeToEdit: Income?,
     members: List<FamilyMember>,
     incomeCategories: List<ExpenseCategory> = emptyList(),
+    expenseCategories: List<ExpenseCategory> = emptyList(),
     appLanguage: String = "EL",
     onDismiss: () -> Unit,
     onSave: (
@@ -104,7 +114,9 @@ fun ManualIncomeDialog(
         memberName: String,
         category: String,
         timestamp: Long,
-        note: String
+        note: String,
+        linkedExpenseCategoryId: String,
+        linkedExpenseCategoryName: String
     ) -> Unit
 ) {
     val lang = Localization.Language.fromCode(appLanguage)
@@ -163,6 +175,37 @@ fun ManualIncomeDialog(
         mutableLongStateOf(incomeToEdit?.timestamp ?: System.currentTimeMillis())
     }
     var note by remember(incomeToEdit) { mutableStateOf(incomeToEdit?.note ?: "") }
+
+    val selectableExpenseCategories = remember(expenseCategories) {
+        CategoryReturnHelper.filterSelectableExpenseCategories(expenseCategories)
+    }
+    var linkedExpenseCategoryId by remember(incomeToEdit, selectableExpenseCategories) {
+        val resolved = incomeToEdit?.let {
+            CategoryReturnHelper.resolveLinkedCategory(
+                it.linkedExpenseCategoryId,
+                it.linkedExpenseCategoryName,
+                selectableExpenseCategories
+            )
+        }
+        mutableStateOf(
+            resolved?.id?.toString()
+                ?: incomeToEdit?.linkedExpenseCategoryId?.trim().orEmpty()
+        )
+    }
+    var linkedExpenseCategoryName by remember(incomeToEdit, selectableExpenseCategories) {
+        val resolved = incomeToEdit?.let {
+            CategoryReturnHelper.resolveLinkedCategory(
+                it.linkedExpenseCategoryId,
+                it.linkedExpenseCategoryName,
+                selectableExpenseCategories
+            )
+        }
+        mutableStateOf(
+            resolved?.name
+                ?: incomeToEdit?.linkedExpenseCategoryName?.trim().orEmpty()
+        )
+    }
+    var linkedCategoryDropdownExpanded by remember { mutableStateOf(false) }
 
     var showDatePicker by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -304,7 +347,7 @@ fun ManualIncomeDialog(
                     color = colors.textSecondary
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(2.dp))
 
                 if (members.isEmpty()) {
                     Text(
@@ -315,37 +358,60 @@ fun ManualIncomeDialog(
                 } else {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         members.forEach { member ->
                             val isSelected = member.id == selectedMemberId
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = { selectedMemberId = if (isSelected) 0L else member.id },
-                                label = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(10.dp)
-                                                .clip(CircleShape)
-                                                .background(Color(member.avatarColorHex))
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(text = member.name, fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal)
+                            val interactionSource = remember(member.id) { MutableInteractionSource() }
+                            Box(
+                                modifier = Modifier
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .clickable(
+                                        interactionSource = interactionSource,
+                                        indication = null,
+                                        role = Role.RadioButton
+                                    ) {
+                                        selectedMemberId = if (isSelected) 0L else member.id
                                     }
-                                },
-                                shape = CircleShape,
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = colors.incomeSoft,
-                                    selectedLabelColor = colors.income
-                                )
-                            )
+                                    .testTag("income_member_chip_${member.id}"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 35.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isSelected) colors.incomeSoft else Color.Transparent)
+                                        .border(
+                                            width = 1.dp,
+                                            color = if (isSelected) colors.income.copy(alpha = 0.65f) else colors.hairlineBorder,
+                                            shape = CircleShape
+                                        )
+                                        .indication(interactionSource, ripple())
+                                        .padding(horizontal = 13.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(11.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(member.avatarColorHex))
+                                    )
+                                    Text(
+                                        text = member.name,
+                                        fontSize = 12.6.sp,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                        color = if (isSelected) colors.income else colors.textPrimary,
+                                        softWrap = true
+                                    )
+                                }
+                            }
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // Income Category Selection
                 Text(
@@ -355,44 +421,218 @@ fun ManualIncomeDialog(
                     color = colors.textSecondary
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(2.dp))
 
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     effectiveIncomeCategories.forEach { cat ->
                         val isSelected = cat.name.equals(selectedCategory, ignoreCase = true)
                         val chipColor = Color(cat.colorHex)
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = { selectedCategory = if (isSelected) "" else cat.name },
-                            leadingIcon = {
+                        val interactionSource = remember(cat.id, cat.name) { MutableInteractionSource() }
+                        Box(
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .clickable(
+                                    interactionSource = interactionSource,
+                                    indication = null,
+                                    role = Role.RadioButton
+                                ) {
+                                    selectedCategory = if (isSelected) "" else cat.name
+                                }
+                                .testTag("income_category_chip_${cat.id}"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 35.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isSelected) chipColor.copy(alpha = 0.14f) else Color.Transparent)
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (isSelected) chipColor.copy(alpha = 0.65f) else colors.hairlineBorder,
+                                        shape = CircleShape
+                                    )
+                                    .indication(interactionSource, ripple())
+                                    .padding(horizontal = 13.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
                                 Icon(
                                     imageVector = CategoryIconHelper.getIcon(cat.iconKey),
                                     contentDescription = null,
                                     tint = if (isSelected) chipColor else colors.textSecondary,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
-                            },
-                            label = {
                                 Text(
                                     text = Localization.translateCategory(cat.name, lang),
-                                    fontSize = 12.sp,
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                                    fontSize = 12.6.sp,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (isSelected) chipColor else colors.textPrimary,
+                                    softWrap = true
                                 )
-                            },
-                            shape = CircleShape,
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = chipColor.copy(alpha = 0.14f),
-                                selectedLabelColor = chipColor
-                            )
-                        )
+                            }
+                        }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Optional Link to Expense Category ("Ανταπόδοση") — last under Income Category, right above Date
+                val selectedLinkedCategory = remember(
+                    linkedExpenseCategoryId,
+                    linkedExpenseCategoryName,
+                    selectableExpenseCategories
+                ) {
+                    CategoryReturnHelper.resolveLinkedCategory(
+                        linkedExpenseCategoryId = linkedExpenseCategoryId,
+                        linkedExpenseCategoryName = linkedExpenseCategoryName,
+                        expenseCategories = selectableExpenseCategories
+                    )
+                }
+                val noneLabel = Localization.tr(lang, "None", "Καμία")
+                val linkFieldDisplay = when {
+                    selectedLinkedCategory != null -> Localization.translateCategory(selectedLinkedCategory.name, lang)
+                    linkedExpenseCategoryName.isNotBlank() -> Localization.translateCategory(linkedExpenseCategoryName, lang)
+                    else -> noneLabel
+                }
+
+                ExposedDropdownMenuBox(
+                    expanded = linkedCategoryDropdownExpanded,
+                    onExpandedChange = { linkedCategoryDropdownExpanded = !linkedCategoryDropdownExpanded },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedTextField(
+                        value = linkFieldDisplay,
+                        onValueChange = {},
+                        readOnly = true,
+                        singleLine = true,
+                        label = {
+                            Text(
+                                Localization.tr(
+                                    lang,
+                                    "Link to expense category",
+                                    "Σύνδεση με κατηγορία εξόδου"
+                                )
+                            )
+                        },
+                        leadingIcon = {
+                            if (selectedLinkedCategory != null) {
+                                Icon(
+                                    imageVector = CategoryIconHelper.getIcon(selectedLinkedCategory.iconKey),
+                                    contentDescription = null,
+                                    tint = Color(selectedLinkedCategory.colorHex),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.Link,
+                                    contentDescription = null,
+                                    tint = colors.textSecondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = linkedCategoryDropdownExpanded)
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = colors.brand,
+                            unfocusedBorderColor = colors.hairlineBorder
+                        ),
+                        modifier = Modifier
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true)
+                            .fillMaxWidth()
+                            .testTag("income_linked_expense_category_dropdown")
+                    )
+
+                    ExposedDropdownMenu(
+                        expanded = linkedCategoryDropdownExpanded,
+                        onDismissRequest = { linkedCategoryDropdownExpanded = false }
+                    ) {
+                        val isNoneSelected = linkedExpenseCategoryId.isBlank() && linkedExpenseCategoryName.isBlank()
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = noneLabel,
+                                    fontWeight = if (isNoneSelected) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (isNoneSelected) colors.brand else colors.textPrimary
+                                )
+                            },
+                            trailingIcon = if (isNoneSelected) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = colors.brand,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                            onClick = {
+                                linkedExpenseCategoryId = ""
+                                linkedExpenseCategoryName = ""
+                                linkedCategoryDropdownExpanded = false
+                            },
+                            modifier = Modifier.testTag("income_linked_category_option_none")
+                        )
+
+                        selectableExpenseCategories.forEach { expCat ->
+                            val isCatSelected = selectedLinkedCategory?.id == expCat.id
+                            val catColor = Color(expCat.colorHex)
+                            DropdownMenuItem(
+                                leadingIcon = {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .clip(CircleShape)
+                                            .background(catColor.copy(alpha = 0.14f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = CategoryIconHelper.getIcon(expCat.iconKey),
+                                            contentDescription = null,
+                                            tint = catColor,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                },
+                                text = {
+                                    Text(
+                                        text = Localization.translateCategory(expCat.name, lang),
+                                        fontWeight = if (isCatSelected) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (isCatSelected) colors.brand else colors.textPrimary
+                                    )
+                                },
+                                trailingIcon = if (isCatSelected) {
+                                    {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Check,
+                                            contentDescription = null,
+                                            tint = colors.brand,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
+                                onClick = {
+                                    linkedExpenseCategoryId = expCat.id.toString()
+                                    linkedExpenseCategoryName = expCat.name
+                                    linkedCategoryDropdownExpanded = false
+                                },
+                                modifier = Modifier.testTag("income_linked_category_option_${expCat.id}")
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
 
                 // Date Picker trigger
                 Surface(
@@ -490,7 +730,9 @@ fun ManualIncomeDialog(
                         memberName,
                         selectedCategory,
                         finalTimestamp,
-                        note.trim()
+                        note.trim(),
+                        linkedExpenseCategoryId,
+                        linkedExpenseCategoryName
                     )
                 },
                 shape = CircleShape,

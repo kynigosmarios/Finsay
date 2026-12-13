@@ -45,8 +45,11 @@ import com.example.util.PendingBankTransaction
 import com.example.util.RadarDismissStore
 import com.example.util.RecurringExpenseAutoProcessor
 import com.example.util.RecurringScheduleHelper
+import com.example.util.SavingsImpactHelper
+import com.example.util.SavingsImpactStore
 import com.example.util.SessionIsolationGuard
 import com.example.util.StartupSafety
+import com.example.util.SubscriptionAndAnomalyRadarHelper
 import com.example.util.TelemetryHelper
 import com.example.util.VoiceIntentParser
 import com.google.firebase.Firebase
@@ -68,7 +71,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.stateIn
@@ -685,6 +692,7 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
         data class BillReminder(val reminderId: Long) : NotificationDeepLink()
         object DailyReminder : NotificationDeepLink()
         data class HouseholdActivity(val householdId: String = "") : NotificationDeepLink()
+        object FinancialRadar : NotificationDeepLink()
     }
 
     internal val _pendingNotificationDeepLink = MutableStateFlow<NotificationDeepLink?>(null)
@@ -839,6 +847,17 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     )
     val dismissedRadarKeys: StateFlow<Set<String>> = _dismissedRadarKeys.asStateFlow()
 
+    internal val _canceledSubscriptions = MutableStateFlow<List<SavingsImpactHelper.CanceledSubscriptionEntry>>(
+        SavingsImpactStore.getCanceledSubscriptions(getApplication(), prefs.getString("last_household_id", null))
+    )
+    val canceledSubscriptions: StateFlow<List<SavingsImpactHelper.CanceledSubscriptionEntry>> =
+        _canceledSubscriptions.asStateFlow()
+
+    internal val _lockedSurplusWeekKeys = MutableStateFlow<Set<String>>(
+        SavingsImpactStore.getLockedWeekKeys(getApplication(), prefs.getString("last_household_id", null))
+    )
+    val lockedSurplusWeekKeys: StateFlow<Set<String>> = _lockedSurplusWeekKeys.asStateFlow()
+
     internal val _lastShownPulseMonthKey = MutableStateFlow(
         prefs.getString("last_shown_monthly_pulse_month", "").orEmpty()
     )
@@ -922,6 +941,7 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
                 matchMin && matchMax && matchStart && matchEnd && matchPayer
         }
     }
+        .flowOn(Dispatchers.Default)
         .catch { t ->
             Log.e("OikoNomosVM", "filteredExpenses flow error: ${t.message}", t)
             emit(emptyList())
@@ -968,6 +988,7 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
                 matchMin && matchMax && matchStart && matchEnd && matchPayer
         }
     }
+        .flowOn(Dispatchers.Default)
         .catch { t ->
             Log.e("OikoNomosVM", "filteredIncomes flow error: ${t.message}", t)
             emit(emptyList())
@@ -993,6 +1014,7 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
             RecurringScheduleHelper.isReminderDueAtExactTime(rec, nowMs)
         }
     }
+        .flowOn(Dispatchers.Default)
         .catch { t ->
             Log.e("OikoNomosVM", "activeDueReminders flow error: ${t.message}", t)
             emit(emptyList())
@@ -1112,6 +1134,12 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
         } else {
             _isInitialExpensesLoading.value = false
         }
+
+        currentHousehold
+            .map { it?.id }
+            .distinctUntilChanged()
+            .onEach { hid -> reloadSavingsImpactForHousehold(hid) }
+            .launchIn(viewModelScope)
 
         var lastObservedUid: String? = null
         auth.addAuthStateListener { firebaseAuth ->
@@ -1599,8 +1627,21 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     fun deleteExpense(expense: Expense) = transactionDelegate.deleteExpense(expense)
     fun openManualIncomeDialog(income: Income? = null) { _editingIncome.value = income; _showManualIncomeDialog.value = true }
     fun dismissManualIncomeDialog() { _editingIncome.value = null; _showManualIncomeDialog.value = false }
-    fun saveIncome(id: Long = 0, title: String, amount: Double, memberId: Long, memberName: String, category: String, timestamp: Long, note: String) =
-        transactionDelegate.saveIncome(id, title, amount, memberId, memberName, category, timestamp, note)
+    fun saveIncome(
+        id: Long = 0,
+        title: String,
+        amount: Double,
+        memberId: Long,
+        memberName: String,
+        category: String,
+        timestamp: Long,
+        note: String,
+        linkedExpenseCategoryId: String = "",
+        linkedExpenseCategoryName: String = ""
+    ) = transactionDelegate.saveIncome(
+        id, title, amount, memberId, memberName, category, timestamp, note,
+        linkedExpenseCategoryId, linkedExpenseCategoryName
+    )
     fun deleteIncome(income: Income) = transactionDelegate.deleteIncome(income)
     fun undoPendingDeletion() = transactionDelegate.undoPendingDeletion()
     fun dismissUndoDeletion() = transactionDelegate.dismissUndoDeletion()
@@ -1817,6 +1858,75 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
         val ctx = getApplication<Application>()
         RadarDismissStore.dismissKey(ctx, key)
         _dismissedRadarKeys.value = RadarDismissStore.getDismissedKeys(ctx)
+    }
+
+    internal fun reloadSavingsImpactForHousehold(householdId: String?) {
+        val ctx = getApplication<Application>()
+        _canceledSubscriptions.value = SavingsImpactStore.getCanceledSubscriptions(ctx, householdId)
+        _lockedSurplusWeekKeys.value = SavingsImpactStore.getLockedWeekKeys(ctx, householdId)
+    }
+
+    fun markRadarSubscriptionCanceled(
+        candidate: SubscriptionAndAnomalyRadarHelper.HiddenSubscriptionCandidate
+    ) {
+        if (candidate.normalizedKey.isBlank() || candidate.latestAmount <= 0.0) return
+        if (!canManageMembersAndCategories.value) return
+        val ctx = getApplication<Application>()
+        val hid = _currentHousehold.value?.id
+        RadarDismissStore.dismissKey(ctx, candidate.normalizedKey)
+        _dismissedRadarKeys.value = RadarDismissStore.getDismissedKeys(ctx)
+        _canceledSubscriptions.value = SavingsImpactStore.recordCanceledSubscription(
+            context = ctx,
+            householdId = hid,
+            normalizedKey = candidate.normalizedKey,
+            monthlyAmount = candidate.latestAmount
+        )
+        val lang = com.example.util.Localization.Language.fromCode(_appLanguage.value)
+        val annualStr = CurrencyFormatter.format(candidate.latestAmount * 12.0, _currencySymbol.value)
+        showSnackbar(
+            com.example.util.Localization.trFormat(
+                lang,
+                "Saved %1\$s/year added to your pocket",
+                "Προστέθηκαν %1\$s/έτος στα κέρδη σου",
+                annualStr
+            )
+        )
+    }
+
+    fun lockWeeklySurplusToGoal(
+        goal: SavingsGoal,
+        amount: Double,
+        weekKey: String
+    ) {
+        if (amount < 0.01 || weekKey.isBlank()) return
+        if (!canManageMembersAndCategories.value) {
+            val lang = com.example.util.Localization.Language.fromCode(_appLanguage.value)
+            showSnackbar(
+                com.example.util.Localization.tr(
+                    lang,
+                    "Only Admins and Members can manage savings goals.",
+                    "Μόνο οι Διαχειριστές και τα Μέλη μπορούν να διαχειριστούν στόχους αποταμίευσης."
+                )
+            )
+            return
+        }
+        val ctx = getApplication<Application>()
+        val hid = _currentHousehold.value?.id
+        if (SavingsImpactStore.isWeekLocked(ctx, hid, weekKey)) return
+
+        val lang = com.example.util.Localization.Language.fromCode(_appLanguage.value)
+        val note = com.example.util.Localization.tr(
+            lang,
+            "Weekly surplus",
+            "Εβδομαδιαίο πλεόνασμα"
+        )
+        depositToGoal(
+            goal = goal,
+            amount = amount,
+            payerMember = defaultPayerMember.value,
+            note = note
+        )
+        _lockedSurplusWeekKeys.value = SavingsImpactStore.markWeekLocked(ctx, hid, weekKey)
     }
 
     fun markMonthlyPulseShown(monthKey: String) {

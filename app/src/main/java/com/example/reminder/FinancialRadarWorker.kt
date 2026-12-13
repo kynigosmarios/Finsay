@@ -24,6 +24,8 @@ import com.example.data.AppDatabase
 import com.example.util.CurrencyFormatter
 import com.example.util.Localization
 import com.example.util.RadarDismissStore
+import com.example.util.SavingsImpactHelper
+import com.example.util.SavingsImpactStore
 import com.example.util.SubscriptionAndAnomalyRadarHelper
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -56,9 +58,36 @@ class FinancialRadarWorker(
         }
 
         return try {
+            val nowMs = System.currentTimeMillis()
             val dao = AppDatabase.getDatabase(context).expenseDao()
             val expenses = dao.getAllExpenses().first()
             val recurring = dao.getAllRecurringExpenses().first()
+
+            // Positive Weekly Radar Voice: max 1x/week (Sunday afternoon or Monday morning),
+            // strictly when elastic spend is below weekly average by >= 5€.
+            if (SavingsImpactHelper.isWeeklyPositiveNotificationWindow(nowMs)) {
+                val positivePulse = SavingsImpactHelper.calculateWeeklyPositiveDelta(
+                    allExpenses = expenses,
+                    recurringExpenses = recurring,
+                    nowMillis = nowMs
+                )
+                if (positivePulse.qualifiesForNotification &&
+                    SavingsImpactStore.canSendWeeklyPositiveNotification(context, positivePulse.targetWeekKey, nowMs)
+                ) {
+                    FinancialRadarNotificationHelper.postPositiveWeeklyNotification(
+                        context = context,
+                        savedAmount = positivePulse.positiveSavingsDelta
+                    )
+                    SavingsImpactStore.recordWeeklyPositiveNotificationSent(
+                        context = context,
+                        targetWeekKey = positivePulse.targetWeekKey,
+                        nowMillis = nowMs
+                    )
+                    RadarDismissStore.recordNotificationSent(context, nowMs)
+                    return Result.success()
+                }
+            }
+
             val dismissed = RadarDismissStore.getDismissedKeys(context)
 
             val report = SubscriptionAndAnomalyRadarHelper.analyze(
@@ -69,7 +98,7 @@ class FinancialRadarWorker(
 
             if (report.hasAnyInsights) {
                 FinancialRadarNotificationHelper.postInsightNotification(context, report)
-                RadarDismissStore.recordNotificationSent(context)
+                RadarDismissStore.recordNotificationSent(context, nowMs)
             }
             Result.success()
         } catch (t: Throwable) {
@@ -116,6 +145,7 @@ object FinancialRadarWorkScheduler {
 }
 
 object FinancialRadarNotificationHelper {
+    const val EXTRA_OPEN_FINANCIAL_RADAR = "EXTRA_OPEN_FINANCIAL_RADAR"
     private const val CHANNEL_ID = "finsay_financial_radar_channel"
     private const val NOTIFICATION_ID = 9417
 
@@ -179,10 +209,69 @@ object FinancialRadarNotificationHelper {
 
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OPEN_FINANCIAL_RADAR, true)
         }
         val pendingIntent = PendingIntent.getActivity(
             context,
             NOTIFICATION_ID,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val publicVersion = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification_infinity)
+            .setContentTitle(Localization.tr(lang, "Finsay Radar", "Ραντάρ Finsay"))
+            .setContentText(Localization.tr(lang, "Open Finsay to view your financial update.", "Ανοίξτε το Finsay για να δείτε την ενημέρωση."))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification_infinity)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+
+        try {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+        } catch (_: SecurityException) {
+            // Permission revoked at runtime
+        }
+    }
+
+    fun postPositiveWeeklyNotification(
+        context: Context,
+        savedAmount: Double
+    ) {
+        if (savedAmount < SavingsImpactHelper.MIN_WEEKLY_POSITIVE_DELTA) return
+        val prefs = context.applicationContext.getSharedPreferences("oikonomos_app_prefs", Context.MODE_PRIVATE)
+        val langCode = prefs.getString("app_language", "EN") ?: "EN"
+        val lang = Localization.Language.fromCode(langCode)
+        val currencySymbol = prefs.getString("currency_symbol", CurrencyFormatter.currentSymbol) ?: "€"
+
+        ensureChannel(context, lang)
+
+        val amountStr = CurrencyFormatter.format(savedAmount, currencySymbol, decimals = 0)
+        val title = Localization.tr(lang, "Great pace this week", "Εξαιρετικός ρυθμός αυτή την εβδομάδα")
+        val body = Localization.trFormat(
+            lang,
+            "This week you spent %1\$s less than usual.",
+            "Αυτή την εβδομάδα ξόδεψες %1\$s λιγότερα από το συνηθισμένο σου.",
+            amountStr
+        )
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OPEN_FINANCIAL_RADAR, true)
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            NOTIFICATION_ID + 1,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )

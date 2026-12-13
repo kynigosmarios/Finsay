@@ -32,8 +32,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
-import com.example.R
-import com.example.ui.theme.Emerald700
+import com.example.ui.theme.finsayColors
 import com.example.util.AppLockManager
 import com.example.util.Localization
 
@@ -132,18 +131,21 @@ fun AppLockScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.padding(top = 20.dp)
             ) {
+                val lockBrandTint = resolveFinsayBrandTint(
+                    brandColor = MaterialTheme.finsayColors.brand,
+                    isDarkSurface = MaterialTheme.finsayColors.isDark
+                )
                 Box(
                     modifier = Modifier
                         .size(72.dp)
                         .clip(RoundedCornerShape(20.dp))
-                        .background(Emerald700.copy(alpha = 0.12f))
-                        .border(1.dp, Emerald700.copy(alpha = 0.25f), RoundedCornerShape(20.dp)),
+                        .background(lockBrandTint.copy(alpha = 0.12f))
+                        .border(1.dp, lockBrandTint.copy(alpha = 0.25f), RoundedCornerShape(20.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.finsay_logo),
-                        contentDescription = "Finsay",
-                        modifier = Modifier.size(46.dp)
+                    OikoNomosLogo(
+                        size = 46.dp,
+                        tint = lockBrandTint
                     )
                 }
 
@@ -179,7 +181,7 @@ fun AppLockScreen(
                         val dotColor by animateColorAsState(
                             targetValue = when {
                                 isError -> MaterialTheme.colorScheme.error
-                                filled -> Emerald700
+                                filled -> MaterialTheme.finsayColors.brand
                                 else -> MaterialTheme.colorScheme.outlineVariant
                             },
                             label = "pin_dot_$index"
@@ -265,17 +267,18 @@ fun AppLockPinSetupDialog(
                     .padding(horizontal = 20.dp, vertical = 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                val pinBrandColor = MaterialTheme.finsayColors.brand
                 Box(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(Emerald700.copy(alpha = 0.12f)),
+                        .background(pinBrandColor.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Lock,
                         contentDescription = null,
-                        tint = Emerald700,
+                        tint = pinBrandColor,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -320,7 +323,7 @@ fun AppLockPinSetupDialog(
                         val filled = index < currentInput.length
                         val color = when {
                             mismatchError -> MaterialTheme.colorScheme.error
-                            filled -> Emerald700
+                            filled -> pinBrandColor
                             else -> MaterialTheme.colorScheme.outlineVariant
                         }
                         Box(
@@ -405,6 +408,7 @@ private fun PinKeypad(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (showBiometricKey) {
+                val biometricTint = MaterialTheme.finsayColors.brand
                 Surface(
                     modifier = Modifier
                         .size(keySize)
@@ -412,13 +416,13 @@ private fun PinKeypad(
                         .clickable(onClick = onBiometricClick)
                         .testTag("app_lock_biometric_btn"),
                     shape = CircleShape,
-                    color = Emerald700.copy(alpha = 0.12f)
+                    color = biometricTint.copy(alpha = 0.12f)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Fingerprint,
                             contentDescription = "Biometric unlock",
-                            tint = Emerald700,
+                            tint = biometricTint,
                             modifier = Modifier.size(30.dp)
                         )
                     }

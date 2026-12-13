@@ -746,7 +746,7 @@ internal object StringsPtUi {
         "Yes, transfer" to "Sim, transferir",
         "No, start fresh" to "Não, começar de novo",
         "Week" to "Semana",
-        "Income & Expenses Over Time" to "Receitas e despesas ao longo do tempo",
+        "At a Glance" to "Num relance",
         "Expenses by Category" to "Despesas por categoria",
         "No transactions recorded for this period." to "Sem movimentos registados neste período.",
         "Suggested daily limit:" to "Limite diário sugerido:",
