@@ -102,9 +102,11 @@ import com.example.ui.components.LegalConstants
 import com.example.ui.components.LegalDocumentsDialog
 import com.example.ui.components.OikoNomosLogo
 import com.example.ui.components.resolveFinsayBrandTint
+import com.example.ui.theme.DEFAULT_APP_BRAND_COLOR_ARGB
 import com.example.ui.theme.Emerald100
 import com.example.ui.theme.Emerald700
 import com.example.ui.theme.ModernFontFamily
+import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.theme.finsayColors
 import com.example.ui.viewmodel.OikoNomosViewModel
 import com.example.util.Localization
@@ -276,6 +278,10 @@ fun AuthScreen(
         viewModel.dismissAuthScreen()
     }
 
+    MyApplicationTheme(
+        darkTheme = MaterialTheme.finsayColors.isDark,
+        brandColorArgb = DEFAULT_APP_BRAND_COLOR_ARGB
+    ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background
@@ -1091,5 +1097,6 @@ fun AuthScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
     }
 }

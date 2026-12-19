@@ -419,6 +419,9 @@ fun mapUserProfileFromFields(
         authProvider = coerceSafeString(getField("authProvider")) ?: existing?.authProvider ?: "password",
         appLanguage = coerceSafeString(getField("appLanguage")) ?: existing?.appLanguage ?: "EN",
         themeMode = coerceSafeString(getField("themeMode")) ?: existing?.themeMode ?: "SYSTEM",
+        appBrandColorArgb = com.example.util.AppBrandColorPolicy.sanitize(
+            coerceSafeLong(getField("appBrandColorArgb")) ?: existing?.appBrandColorArgb ?: 0L
+        ),
         reminderEnabled = coerceSafeBoolean(getField("reminderEnabled")) ?: existing?.reminderEnabled ?: false,
         reminderHour = remHour,
         reminderMinute = remMinute,

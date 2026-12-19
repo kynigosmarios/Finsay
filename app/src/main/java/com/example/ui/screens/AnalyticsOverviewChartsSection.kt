@@ -31,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -81,7 +82,9 @@ import com.example.ui.theme.FinsayTextStyles
 import com.example.ui.theme.TABULAR_NUMBERS_FEATURE
 import com.example.ui.theme.finsayColors
 import com.example.util.AnalyticsChartRange
+import com.example.util.AnalyticsSpecialFilter
 import com.example.util.AnalyticsTimelineChartHelper
+import com.example.util.HomeDrillDownRequest
 import com.example.util.LocalCurrencySymbol
 import com.example.util.Localization
 import com.example.util.TimelineBarBucket
@@ -949,6 +952,7 @@ internal fun AnalyticsCategoryExpensePieCard(
     availableMonths: List<String>,
     availableYears: List<String>,
     lang: Localization.Language,
+    onDrillDownToHome: (HomeDrillDownRequest) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.finsayColors
@@ -1200,7 +1204,25 @@ internal fun AnalyticsCategoryExpensePieCard(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Ranked Category Breakdown Legend
+                // Ranked Category Breakdown Legend (Click-to-Filter to Home)
+                val pieDrillDownPeriodKey = remember(selectedRange, chartMonthKey, chartYearKey, currentMonthKey) {
+                    when (selectedRange) {
+                        AnalyticsChartRange.ALL -> "ALL"
+                        AnalyticsChartRange.YEAR -> "YEAR:$chartYearKey"
+                        AnalyticsChartRange.MONTH -> if (chartMonthKey == "CURRENT_MONTH") currentMonthKey else chartMonthKey
+                        AnalyticsChartRange.DAY,
+                        AnalyticsChartRange.WEEK -> currentMonthKey
+                    }
+                }
+                val pieDaySpecialFilter = remember(selectedRange, anchorMillis, lang) {
+                    if (selectedRange == AnalyticsChartRange.DAY) {
+                        AnalyticsSpecialFilter(
+                            badgeLabel = Localization.tr(lang, "Today", "Σήμερα"),
+                            exactDayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(anchorMillis))
+                        )
+                    } else null
+                }
+
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -1209,20 +1231,37 @@ internal fun AnalyticsCategoryExpensePieCard(
                         val sliceColor = Color(slice.colorHex)
                         val isSelected = selectedSliceKey == slice.key
                         val displayName = Localization.translateCategory(slice.rawName, lang)
+                        val resolvedCategoryId = remember(slice.categoryId, slice.rawName, displayName, categories, lang) {
+                            slice.categoryId ?: categories.find {
+                                it.name.equals(slice.rawName, ignoreCase = true) ||
+                                    Localization.translateCategory(it.name, lang).equals(displayName, ignoreCase = true)
+                            }?.id
+                        }
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(
                                     if (isSelected) sliceColor.copy(alpha = 0.10f) else Color.Transparent
                                 )
                                 .clickable {
-                                    selectedSliceKey = if (isSelected) null else slice.key
+                                    selectedSliceKey = slice.key
+                                    onDrillDownToHome(
+                                        HomeDrillDownRequest(
+                                            periodKey = pieDrillDownPeriodKey,
+                                            typeFilter = "EXPENSE",
+                                            categoryId = resolvedCategoryId,
+                                            searchQuery = if (resolvedCategoryId == null) slice.rawName else "",
+                                            specialFilter = pieDaySpecialFilter
+                                        )
+                                    )
                                 }
                                 .padding(horizontal = 8.dp, vertical = 8.dp)
+                                .testTag("overview_category_row_${slice.key}")
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1249,7 +1288,7 @@ internal fun AnalyticsCategoryExpensePieCard(
                             }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Surface(
                                     shape = CircleShape,
@@ -1270,6 +1309,12 @@ internal fun AnalyticsCategoryExpensePieCard(
                                     currencySymbol = currencySymbol,
                                     style = FinsayTextStyles.compactAmount,
                                     color = colors.textPrimary
+                                )
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = colors.textTertiary,
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         }

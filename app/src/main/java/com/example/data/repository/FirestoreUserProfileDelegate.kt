@@ -211,6 +211,7 @@ internal class FirestoreUserProfileDelegate(
             "authProvider" to authProvider,
             "appLanguage" to appLanguage,
             "themeMode" to themeMode,
+            "appBrandColorArgb" to com.example.util.AppBrandColorPolicy.sanitize(appBrandColorArgb),
             "reminderEnabled" to reminderEnabled,
             "reminderHour" to reminderHour,
             "reminderMinute" to reminderMinute,
@@ -657,6 +658,7 @@ internal class FirestoreUserProfileDelegate(
         uid: String,
         appLanguage: String? = null,
         themeMode: String? = null,
+        appBrandColorArgb: Long? = null,
         reminderEnabled: Boolean? = null,
         reminderHour: Int? = null,
         reminderMinute: Int? = null,
@@ -666,6 +668,9 @@ internal class FirestoreUserProfileDelegate(
         val updates = mutableMapOf<String, Any>()
         if (appLanguage != null) updates["appLanguage"] = appLanguage
         if (themeMode != null) updates["themeMode"] = themeMode
+        if (appBrandColorArgb != null) {
+            updates["appBrandColorArgb"] = com.example.util.AppBrandColorPolicy.sanitize(appBrandColorArgb)
+        }
         if (reminderEnabled != null) updates["reminderEnabled"] = reminderEnabled
         if (reminderHour != null) updates["reminderHour"] = reminderHour
         if (reminderMinute != null) updates["reminderMinute"] = reminderMinute

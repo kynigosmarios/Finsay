@@ -122,6 +122,7 @@ data class UserProfile(
     var authProvider: String = "password", // "password" or "google"
     var appLanguage: String = "EN",
     var themeMode: String = "SYSTEM",
+    var appBrandColorArgb: Long = 0L,
     var reminderEnabled: Boolean = false,
     var reminderHour: Int = 21,
     var reminderMinute: Int = 30,

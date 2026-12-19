@@ -276,6 +276,7 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
         _isUserVerifiedState.value = false
         _isGuestModeActive.value = true
         _showAuthScreen.value = false
+        _appBrandColorArgb.value = com.example.util.AppBrandColorPolicy.loadGuestColor(prefs)
         val guestAcceptedLegal = prefs.getString("legal_accepted_version_$LOCAL_GUEST_UID", "") ==
             com.example.ui.components.LegalConstants.CURRENT_LEGAL_VERSION
         _hasAcceptedCurrentLegal.value = guestAcceptedLegal
@@ -290,6 +291,7 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
         }
         prefs.edit().putBoolean(PREF_GUEST_MODE_ACTIVE, false).apply()
         _isGuestModeActive.value = false
+        _appBrandColorArgb.value = com.example.util.AppBrandColorPolicy.DEFAULT_BRAND_COLOR_ARGB
         _showAuthScreen.value = true
     }
 
@@ -707,7 +709,13 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     internal val _themeMode = MutableStateFlow(prefs.getString("theme_mode", "SYSTEM") ?: "SYSTEM")
     val themeMode = _themeMode.asStateFlow()
 
-    internal val _appBrandColorArgb = MutableStateFlow(prefs.getLong("app_brand_color_argb", 0L))
+    internal val _appBrandColorArgb = MutableStateFlow(
+        com.example.util.AppBrandColorPolicy.resolveStartupColor(
+            prefs = prefs,
+            signedInUid = auth.currentUser?.uid,
+            isGuestModeActive = _isGuestModeActive.value
+        )
+    )
     val appBrandColorArgb = _appBrandColorArgb.asStateFlow()
 
     internal val _uiStyle = MutableStateFlow(prefs.getString("ui_style", "MODERN") ?: "MODERN")
@@ -1095,6 +1103,11 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
                     val cachedProfile = authDelegate.loadUserProfileFromPrefs()
                     if (cachedProfile != null && (cachedProfile.uid == existingUser.uid || cachedProfile.email.equals(existingUser.email, ignoreCase = true))) {
                         _userProfile.value = cachedProfile
+                        val cachedColor = com.example.util.AppBrandColorPolicy.sanitize(cachedProfile.appBrandColorArgb)
+                        if (cachedColor != com.example.util.AppBrandColorPolicy.DEFAULT_BRAND_COLOR_ARGB) {
+                            _appBrandColorArgb.value = cachedColor
+                            com.example.util.AppBrandColorPolicy.saveUserColor(prefs, existingUser.uid, cachedColor)
+                        }
                     }
                     recomputeProEntitlement()
                     val prewarmHid = getOrEnsureHouseholdId(existingUser)
@@ -1172,6 +1185,9 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
                     recomputeProEntitlement()
                     val uidChanged = lastObservedUid != currentUid
                     lastObservedUid = currentUid
+                    if (uidChanged || isOwnerMismatch) {
+                        _appBrandColorArgb.value = com.example.util.AppBrandColorPolicy.loadUserColor(prefs, user.uid)
+                    }
                     val guestAcceptedLegal = prefs.getString("legal_accepted_version_$LOCAL_GUEST_UID", "") ==
                         com.example.ui.components.LegalConstants.CURRENT_LEGAL_VERSION
                     if (guestAcceptedLegal && prefs.getString("legal_accepted_version_${user.uid}", "") !=
@@ -1219,8 +1235,10 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
                     val guestActive = prefs.getBoolean(PREF_GUEST_MODE_ACTIVE, false)
                     _isGuestModeActive.value = guestActive
                     if (guestActive) {
+                        _appBrandColorArgb.value = com.example.util.AppBrandColorPolicy.loadGuestColor(prefs)
                         syncDelegate.initializeLocalGuestMode()
                     } else {
+                        _appBrandColorArgb.value = com.example.util.AppBrandColorPolicy.DEFAULT_BRAND_COLOR_ARGB
                         _showAuthScreen.value = true
                         _isInitialExpensesLoading.value = false
                     }
@@ -1810,8 +1828,25 @@ class OikoNomosViewModel(application: Application) : AndroidViewModel(applicatio
     fun dismissSettingsDialog() { _showSettingsDialog.value = false }
     fun setThemeMode(mode: String, syncToCloud: Boolean = true) = structureDelegate.setThemeMode(mode, syncToCloud)
     fun setAppBrandColorArgb(argb: Long) {
-        _appBrandColorArgb.value = argb
-        prefs.edit().putLong("app_brand_color_argb", argb).apply()
+        val clean = com.example.util.AppBrandColorPolicy.sanitize(argb)
+        val signedInUid = _currentUser.value?.uid ?: auth.currentUser?.uid
+        when {
+            !signedInUid.isNullOrBlank() && !_isGuestModeActive.value -> {
+                _appBrandColorArgb.value = clean
+                com.example.util.AppBrandColorPolicy.saveUserColor(prefs, signedInUid, clean)
+                _userProfile.value = _userProfile.value?.copy(appBrandColorArgb = clean)
+                viewModelScope.launch(coroutineExceptionHandler) {
+                    firestoreSyncRepo.updateUserProfilePreferences(signedInUid, appBrandColorArgb = clean)
+                }
+            }
+            _isGuestModeActive.value -> {
+                _appBrandColorArgb.value = clean
+                com.example.util.AppBrandColorPolicy.saveGuestColor(prefs, clean)
+            }
+            else -> {
+                _appBrandColorArgb.value = com.example.util.AppBrandColorPolicy.DEFAULT_BRAND_COLOR_ARGB
+            }
+        }
     }
     fun setUiStyle(style: String) { _uiStyle.value = style; prefs.edit().putString("ui_style", style).apply() }
     fun setAppLanguage(lang: String, syncToCloud: Boolean = true) = structureDelegate.setAppLanguage(lang, syncToCloud)

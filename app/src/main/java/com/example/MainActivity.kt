@@ -33,9 +33,12 @@ import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.EmailVerificationScreen
 import com.example.ui.screens.LegalConsentGateScreen
 import com.example.ui.screens.MainScreen
+import com.example.ui.theme.DEFAULT_APP_BRAND_COLOR_ARGB
 import com.example.ui.theme.Emerald700
 import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.theme.finsayColors
 import com.example.ui.viewmodel.OikoNomosViewModel
+import com.example.util.AppBrandColorPolicy
 import com.example.util.AppLockManager
 import com.example.util.InAppReviewManager
 
@@ -125,6 +128,9 @@ class MainActivity : FragmentActivity() {
         setContent {
             val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
             val appBrandColorArgb by viewModel.appBrandColorArgb.collectAsStateWithLifecycle()
+            val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
+            val isGuestModeActive by viewModel.isGuestModeActive.collectAsStateWithLifecycle()
+            val showAuthScreen by viewModel.showAuthScreen.collectAsStateWithLifecycle()
             val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
             val proPlanPrices by (if (::billingManager.isInitialized) {
                 billingManager.planPrices.collectAsStateWithLifecycle()
@@ -136,9 +142,15 @@ class MainActivity : FragmentActivity() {
                 themeMode.equals("LIGHT", ignoreCase = true) -> false
                 else -> isSystemInDarkTheme()
             }
+            val effectiveBrandColorArgb = AppBrandColorPolicy.resolveThemeBrandColor(
+                hasSignedInUser = currentUser != null,
+                isGuestModeActive = isGuestModeActive,
+                isShowingAuthScreen = showAuthScreen,
+                activeBrandColorArgb = appBrandColorArgb
+            )
             MyApplicationTheme(
                 darkTheme = isDarkTheme,
-                brandColorArgb = appBrandColorArgb
+                brandColorArgb = effectiveBrandColorArgb
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -371,7 +383,12 @@ fun AppRootNavigator(
                 }
             }
             RootScreen.AUTH -> {
-                AuthScreen(viewModel = viewModel)
+                MyApplicationTheme(
+                    darkTheme = MaterialTheme.finsayColors.isDark,
+                    brandColorArgb = DEFAULT_APP_BRAND_COLOR_ARGB
+                ) {
+                    AuthScreen(viewModel = viewModel)
+                }
             }
             RootScreen.EMAIL_VERIFICATION -> {
                 currentUser?.let { user ->
@@ -379,7 +396,12 @@ fun AppRootNavigator(
                         user = user,
                         viewModel = viewModel
                     )
-                } ?: AuthScreen(viewModel = viewModel)
+                } ?: MyApplicationTheme(
+                    darkTheme = MaterialTheme.finsayColors.isDark,
+                    brandColorArgb = DEFAULT_APP_BRAND_COLOR_ARGB
+                ) {
+                    AuthScreen(viewModel = viewModel)
+                }
             }
             RootScreen.LEGAL_CONSENT -> {
                 LegalConsentGateScreen(viewModel = viewModel)

@@ -223,12 +223,13 @@ class FirestoreSyncRepository(
         uid: String,
         appLanguage: String? = null,
         themeMode: String? = null,
+        appBrandColorArgb: Long? = null,
         reminderEnabled: Boolean? = null,
         reminderHour: Int? = null,
         reminderMinute: Int? = null,
         notificationConsentCompleted: Boolean? = null
     ) = userProfileDelegate.updateUserProfilePreferences(
-        uid, appLanguage, themeMode, reminderEnabled, reminderHour, reminderMinute, notificationConsentCompleted
+        uid, appLanguage, themeMode, appBrandColorArgb, reminderEnabled, reminderHour, reminderMinute, notificationConsentCompleted
     )
 
     fun observeUserProfile(userId: String): Flow<UserProfile?> =

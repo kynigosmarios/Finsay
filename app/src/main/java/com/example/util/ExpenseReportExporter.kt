@@ -282,12 +282,9 @@ object ExpenseReportExporter {
         }
     }
 
-    fun exportExcel(
-        context: Context,
+    internal fun generateExcelHtml(
         expenses: List<Expense>,
         periodTitle: String = "Όλα τα Έξοδα",
-        startDateMillis: Long? = null,
-        endDateMillis: Long? = null,
         incomes: List<Income> = emptyList(),
         members: List<FamilyMember> = emptyList(),
         currencySymbol: String = CurrencyFormatter.currentSymbol,
@@ -295,20 +292,16 @@ object ExpenseReportExporter {
         isEnglish: Boolean = false,
         lang: Localization.Language? = null,
         splitConfig: HouseholdSplitConfig? = null
-    ) {
+    ): String {
         val resolvedLang = resolveLanguage(lang, isEnglish)
-        try {
-            val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
-            val dateRange = buildDateRangeFileSuffix(expenses, incomes, startDateMillis, endDateMillis)
-            val file = File(exportDir, "Finsay_Report_${dateRange}.xls")
-            val dateSdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-            val realExpenses = expenses.filterNot { it.isSettlement }
-            val settlementTransfers = expenses.filter { it.isSettlement }
-            val totalExpenses = realExpenses.sumOf { it.amount }
-            val totalIncomes = incomes.sumOf { it.amount }
-            val netBalance = totalIncomes - totalExpenses
-            val savingsRate = if (totalIncomes > 0.0) ((netBalance / totalIncomes) * 100.0) else null
-            val headerTitle = if (householdName.isNotBlank()) "FINSAY - ${htmlEscape(householdName)} (${htmlEscape(periodTitle)})" else "FINSAY - ${htmlEscape(periodTitle)}"
+        val dateSdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+        val realExpenses = expenses.filterNot { it.isSettlement }
+        val settlementTransfers = expenses.filter { it.isSettlement }
+        val totalExpenses = realExpenses.sumOf { it.amount }
+        val totalIncomes = incomes.sumOf { it.amount }
+        val netBalance = totalIncomes - totalExpenses
+        val savingsRate = if (totalIncomes > 0.0) ((netBalance / totalIncomes) * 100.0) else null
+        val headerTitle = if (householdName.isNotBlank()) "FINSAY - ${htmlEscape(householdName)} (${htmlEscape(periodTitle)})" else "FINSAY - ${htmlEscape(periodTitle)}"
 
             val dateCol = htmlEscape(Localization.tr(resolvedLang, "Date", "Ημερομηνία"))
             val titleCol = htmlEscape(Localization.tr(resolvedLang, "Title", "Τίτλος"))
@@ -455,9 +448,60 @@ object ExpenseReportExporter {
                 }
             }
 
-            sb.append("</body></html>")
+            // 5. Visual Charts (100% local inline SVG Pie & Bar charts)
+            val chartBundle = ReportChartBuilder.buildCharts(
+                expenses = expenses,
+                incomes = incomes,
+                members = members,
+                lang = resolvedLang,
+                splitConfig = splitConfig
+            )
+            if (chartBundle.hasAnyChart) {
+                sb.append(
+                    ReportChartBuilder.renderChartsHtmlSection(
+                        bundle = chartBundle,
+                        currencySymbol = currencySymbol,
+                        lang = resolvedLang,
+                        cellEscape = ::htmlEscapeCell
+                    )
+                )
+            }
 
-            file.writeBytes(sb.toString().toByteArray(Charsets.UTF_8))
+            sb.append("</body></html>")
+        return sb.toString()
+    }
+
+    fun exportExcel(
+        context: Context,
+        expenses: List<Expense>,
+        periodTitle: String = "Όλα τα Έξοδα",
+        startDateMillis: Long? = null,
+        endDateMillis: Long? = null,
+        incomes: List<Income> = emptyList(),
+        members: List<FamilyMember> = emptyList(),
+        currencySymbol: String = CurrencyFormatter.currentSymbol,
+        householdName: String = "",
+        isEnglish: Boolean = false,
+        lang: Localization.Language? = null,
+        splitConfig: HouseholdSplitConfig? = null
+    ) {
+        val resolvedLang = resolveLanguage(lang, isEnglish)
+        try {
+            val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+            val dateRange = buildDateRangeFileSuffix(expenses, incomes, startDateMillis, endDateMillis)
+            val file = File(exportDir, "Finsay_Report_${dateRange}.xls")
+            val htmlContent = generateExcelHtml(
+                expenses = expenses,
+                periodTitle = periodTitle,
+                incomes = incomes,
+                members = members,
+                currencySymbol = currencySymbol,
+                householdName = householdName,
+                lang = resolvedLang,
+                splitConfig = splitConfig
+            )
+
+            file.writeBytes(htmlContent.toByteArray(Charsets.UTF_8))
             val shareTitle = Localization.trFormat(
                 resolvedLang,
                 "Finsay Financial Report (Excel) - %1\$s",
@@ -840,6 +884,261 @@ object ExpenseReportExporter {
                         )
                         y += 17f
                     }
+                }
+            }
+
+            // 5. Visual Charts (100% local vector Pie & Bar charts)
+            val chartBundle = ReportChartBuilder.buildCharts(
+                expenses = expenses,
+                incomes = incomes,
+                members = members,
+                lang = resolvedLang,
+                splitConfig = splitConfig
+            )
+            if (chartBundle.hasAnyChart) {
+                y += 10f
+                drawSectionTitle(Localization.analyticsStatisticalAnalysis(resolvedLang), "#047857")
+
+                chartBundle.pieChart?.let { pie ->
+                    val pieCardH = maxOf(178f, 44f + pie.slices.size * 20f)
+                    ensureSpace(pieCardH + 14f)
+                    val cardTop = y
+                    val cardRect = RectF(marginX, cardTop, contentRight, cardTop + pieCardH)
+                    paint.style = Paint.Style.FILL
+                    paint.color = Color.WHITE
+                    canvas!!.drawRoundRect(cardRect, 8f, 8f, paint)
+                    paint.style = Paint.Style.STROKE
+                    paint.color = Color.parseColor("#CBD5E1")
+                    paint.strokeWidth = 0.9f
+                    canvas!!.drawRoundRect(cardRect, 8f, 8f, paint)
+
+                    // Chart title
+                    paint.style = Paint.Style.FILL
+                    paint.color = Color.parseColor("#047857")
+                    paint.textSize = 11f
+                    paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    canvas!!.drawText(pie.title, marginX + 12f, cardTop + 20f, paint)
+
+                    // Donut chart on the left
+                    val cx = marginX + 90f
+                    val cy = cardTop + 30f + (pieCardH - 36f) / 2f
+                    val ringRadius = 52f
+                    val ringStroke = 22f
+                    val arcRect = RectF(cx - ringRadius, cy - ringRadius, cx + ringRadius, cy + ringRadius)
+
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = ringStroke
+                    paint.strokeCap = Paint.Cap.BUTT
+                    if (pie.slices.size == 1) {
+                        paint.color = pie.slices.first().colorHex.toInt()
+                        canvas!!.drawArc(arcRect, -90f, 360f, false, paint)
+                    } else {
+                        var startAngle = -90f
+                        val gap = 1.6f
+                        for (slice in pie.slices) {
+                            val rawSweep = ((slice.amount / pie.totalAmount) * 360.0).toFloat()
+                            val sweep = (rawSweep - gap).coerceAtLeast(if (rawSweep > 0.5f) 1.2f else 0f)
+                            if (sweep > 0f) {
+                                paint.color = slice.colorHex.toInt()
+                                canvas!!.drawArc(arcRect, startAngle + gap / 2f, sweep, false, paint)
+                            }
+                            startAngle += rawSweep
+                        }
+                    }
+
+                    // Center total inside donut
+                    paint.style = Paint.Style.FILL
+                    paint.textAlign = Paint.Align.CENTER
+                    paint.color = Color.parseColor("#64748B")
+                    paint.textSize = 8f
+                    paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    canvas!!.drawText(Localization.total(resolvedLang).uppercase(), cx, cy - 3f, paint)
+                    paint.color = Color.parseColor("#0F172A")
+                    paint.textSize = 9.5f
+                    canvas!!.drawText(
+                        ReportChartBuilder.formatCompactAxisAmount(pie.totalAmount, currencySymbol),
+                        cx,
+                        cy + 10f,
+                        paint
+                    )
+                    paint.textAlign = Paint.Align.LEFT
+
+                    // Ranked legend on the right
+                    val legendX = marginX + 186f
+                    val pctX = contentRight - 88f
+                    val amtX = contentRight - 12f
+                    var rowY = cardTop + 42f
+                    for (slice in pie.slices) {
+                        paint.style = Paint.Style.FILL
+                        paint.color = slice.colorHex.toInt()
+                        canvas!!.drawRoundRect(
+                            RectF(legendX, rowY - 8f, legendX + 9f, rowY + 1f),
+                            2f,
+                            2f,
+                            paint
+                        )
+                        paint.color = Color.parseColor("#0F172A")
+                        paint.textSize = 9f
+                        paint.typeface = Typeface.DEFAULT
+                        canvas!!.drawText(clipText(slice.label, 22), legendX + 14f, rowY, paint)
+
+                        paint.textAlign = Paint.Align.RIGHT
+                        paint.color = slice.colorHex.toInt()
+                        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                        canvas!!.drawText(String.format(Locale.US, "%.1f%%", slice.percentage), pctX, rowY, paint)
+
+                        paint.color = Color.parseColor("#0F172A")
+                        canvas!!.drawText(formatAmount(slice.amount, currencySymbol), amtX, rowY, paint)
+                        paint.textAlign = Paint.Align.LEFT
+                        rowY += 19f
+                    }
+                    y = cardTop + pieCardH + 14f
+                }
+
+                chartBundle.barChart?.let { bar ->
+                    val barCardH = 204f
+                    ensureSpace(barCardH + 14f)
+                    val cardTop = y
+                    val cardRect = RectF(marginX, cardTop, contentRight, cardTop + barCardH)
+                    paint.style = Paint.Style.FILL
+                    paint.color = Color.WHITE
+                    canvas!!.drawRoundRect(cardRect, 8f, 8f, paint)
+                    paint.style = Paint.Style.STROKE
+                    paint.color = Color.parseColor("#CBD5E1")
+                    paint.strokeWidth = 0.9f
+                    canvas!!.drawRoundRect(cardRect, 8f, 8f, paint)
+
+                    // Chart title
+                    paint.style = Paint.Style.FILL
+                    paint.color = Color.parseColor("#047857")
+                    paint.textSize = 11f
+                    paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    canvas!!.drawText(bar.title, marginX + 12f, cardTop + 20f, paint)
+
+                    // Series legend for dual-series
+                    if (bar.isDualSeries && bar.secondarySeriesLabel != null && bar.items.isNotEmpty()) {
+                        val first = bar.items.first()
+                        val legY = cardTop + 12f
+                        paint.textSize = 8.5f
+                        paint.typeface = Typeface.DEFAULT
+                        val secLabelW = paint.measureText(bar.secondarySeriesLabel)
+                        val priLabelW = paint.measureText(bar.primarySeriesLabel)
+                        val secBoxX = contentRight - 14f - secLabelW - 12f
+                        val priBoxX = secBoxX - 16f - priLabelW - 12f
+
+                        paint.color = first.primaryColorHex.toInt()
+                        canvas!!.drawRoundRect(RectF(priBoxX, legY, priBoxX + 8f, legY + 8f), 2f, 2f, paint)
+                        paint.color = Color.parseColor("#334155")
+                        canvas!!.drawText(bar.primarySeriesLabel, priBoxX + 12f, legY + 7.5f, paint)
+
+                        paint.color = first.secondaryColorHex.toInt()
+                        canvas!!.drawRoundRect(RectF(secBoxX, legY, secBoxX + 8f, legY + 8f), 2f, 2f, paint)
+                        paint.color = Color.parseColor("#334155")
+                        canvas!!.drawText(bar.secondarySeriesLabel, secBoxX + 12f, legY + 7.5f, paint)
+                    }
+
+                    // Plot bounds
+                    val plotLeft = marginX + 54f
+                    val plotRight = contentRight - 14f
+                    val plotTop = cardTop + 38f
+                    val plotBottom = cardTop + barCardH - 28f
+                    val plotW = (plotRight - plotLeft).coerceAtLeast(10f)
+                    val plotH = (plotBottom - plotTop).coerceAtLeast(10f)
+                    val safeMax = if (bar.maxAxisValue.isFinite() && bar.maxAxisValue > 0.0) bar.maxAxisValue else 1.0
+
+                    // Y-axis gridlines & ticks
+                    val steps = 3
+                    for (i in 0..steps) {
+                        val ratio = (steps - i).toDouble() / steps.toDouble()
+                        val lineY = plotTop + (plotH * i.toFloat() / steps.toFloat())
+                        paint.style = Paint.Style.STROKE
+                        paint.color = if (i == steps) Color.parseColor("#94A3B8") else Color.parseColor("#E2E8F0")
+                        paint.strokeWidth = if (i == steps) 0.9f else 0.6f
+                        canvas!!.drawLine(plotLeft, lineY, plotRight, lineY, paint)
+
+                        paint.style = Paint.Style.FILL
+                        paint.color = Color.parseColor("#64748B")
+                        paint.textSize = 8f
+                        paint.typeface = Typeface.DEFAULT
+                        paint.textAlign = Paint.Align.RIGHT
+                        canvas!!.drawText(
+                            ReportChartBuilder.formatCompactAxisAmount(safeMax * ratio, currencySymbol),
+                            plotLeft - 6f,
+                            lineY + 3f,
+                            paint
+                        )
+                    }
+                    paint.textAlign = Paint.Align.LEFT
+
+                    // Bars & X-axis labels
+                    val count = bar.items.size.coerceAtLeast(1)
+                    val slotW = plotW / count.toFloat()
+                    bar.items.forEachIndexed { idx, item ->
+                        val centerX = plotLeft + slotW * (idx + 0.5f)
+                        paint.style = Paint.Style.FILL
+                        if (bar.isDualSeries) {
+                            val barW = (slotW * 0.34f).coerceIn(5f, 18f)
+                            val gap = 2.5f
+                            val startX = centerX - (barW * 2f + gap) / 2f
+                            if (item.primaryValue.isFinite() && item.primaryValue > 0.001) {
+                                val h = ((item.primaryValue / safeMax).toFloat().coerceIn(0f, 1f) * plotH).coerceAtLeast(2.5f)
+                                paint.color = item.primaryColorHex.toInt()
+                                canvas!!.drawRoundRect(
+                                    RectF(startX, plotBottom - h, startX + barW, plotBottom),
+                                    2f,
+                                    2f,
+                                    paint
+                                )
+                            }
+                            if (item.secondaryValue.isFinite() && item.secondaryValue > 0.001) {
+                                val h = ((item.secondaryValue / safeMax).toFloat().coerceIn(0f, 1f) * plotH).coerceAtLeast(2.5f)
+                                paint.color = item.secondaryColorHex.toInt()
+                                canvas!!.drawRoundRect(
+                                    RectF(startX + barW + gap, plotBottom - h, startX + barW * 2f + gap, plotBottom),
+                                    2f,
+                                    2f,
+                                    paint
+                                )
+                            }
+                        } else {
+                            val barW = (slotW * 0.38f).coerceIn(12f, 44f)
+                            val startX = centerX - barW / 2f
+                            if (item.primaryValue.isFinite() && item.primaryValue > 0.001) {
+                                val h = ((item.primaryValue / safeMax).toFloat().coerceIn(0f, 1f) * plotH).coerceAtLeast(2.5f)
+                                paint.color = item.primaryColorHex.toInt()
+                                canvas!!.drawRoundRect(
+                                    RectF(startX, plotBottom - h, startX + barW, plotBottom),
+                                    2.5f,
+                                    2.5f,
+                                    paint
+                                )
+                                paint.color = Color.parseColor("#0F172A")
+                                paint.textSize = 8.5f
+                                paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                                paint.textAlign = Paint.Align.CENTER
+                                canvas!!.drawText(
+                                    formatAmount(item.primaryValue, currencySymbol),
+                                    centerX,
+                                    (plotBottom - h - 4f).coerceAtLeast(plotTop + 8f),
+                                    paint
+                                )
+                            }
+                        }
+
+                        paint.color = Color.parseColor("#334155")
+                        paint.textSize = 8f
+                        paint.typeface = Typeface.DEFAULT
+                        paint.textAlign = Paint.Align.CENTER
+                        val maxLabelChars = if (count > 8) 7 else 14
+                        canvas!!.drawText(
+                            ReportChartBuilder.clipLabel(item.label, maxLabelChars),
+                            centerX,
+                            plotBottom + 14f,
+                            paint
+                        )
+                    }
+                    paint.textAlign = Paint.Align.LEFT
+                    y = cardTop + barCardH + 14f
                 }
             }
 

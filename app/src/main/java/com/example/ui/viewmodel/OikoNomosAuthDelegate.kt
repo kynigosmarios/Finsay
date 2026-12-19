@@ -633,6 +633,10 @@ internal class OikoNomosAuthDelegate(
                         )
                     } else existingProfile
 
+                    val syncedBrandColor = com.example.util.AppBrandColorPolicy.sanitize(resolvedProfile.appBrandColorArgb)
+                    vm._appBrandColorArgb.value = syncedBrandColor
+                    com.example.util.AppBrandColorPolicy.saveUserColor(vm.prefs, user.uid, syncedBrandColor)
+
                     val resolvedLang = if (resolvedProfile.appLanguage.isNotBlank()) {
                         val parsed = Localization.Language.fromCode(resolvedProfile.appLanguage)
                         vm._appLanguage.value = parsed.code
@@ -768,12 +772,14 @@ internal class OikoNomosAuthDelegate(
                 .remove("last_household_id")
                 .remove("cached_active_uid")
                 .remove("has_entered_any_expense")
+                .remove(com.example.util.AppBrandColorPolicy.PREF_LEGACY_GLOBAL_BRAND_COLOR_ARGB)
                 .putBoolean(OikoNomosViewModel.PREF_GUEST_MODE_ACTIVE, false)
             if (!prevUid.isNullOrBlank()) {
                 editor
                     .remove("legal_accepted_version_$prevUid")
                     .remove("legal_accepted_at_$prevUid")
                     .remove("onboarding_monthly_budget_baseline_$prevUid")
+                    .remove(com.example.util.AppBrandColorPolicy.userColorPrefKey(prevUid))
             }
             editor.commit()
             BankNotificationHolder.wipeLocalStore(vm.getApplication())
@@ -785,6 +791,7 @@ internal class OikoNomosAuthDelegate(
             vm._canceledSubscriptions.value = emptyList()
             vm._lockedSurplusWeekKeys.value = emptySet()
             vm._onboardingMonthlyBudgetBaseline.value = 0.0
+            vm._appBrandColorArgb.value = com.example.util.AppBrandColorPolicy.DEFAULT_BRAND_COLOR_ARGB
             vm.clearPendingGuestMigration()
             vm.lastObservedHouseholdId = null
             vm.lastHouseholdExpenses = emptyList()
@@ -1359,6 +1366,10 @@ internal class OikoNomosAuthDelegate(
                 .putStringSet("cached_user_household_ids", cleanHouseholdIds)
                 .putString("cached_user_app_language", profile.appLanguage)
                 .putString("cached_user_theme_mode", profile.themeMode)
+                .putLong(
+                    "cached_user_brand_color_argb",
+                    com.example.util.AppBrandColorPolicy.sanitize(profile.appBrandColorArgb)
+                )
                 .putBoolean("cached_user_reminder_enabled", profile.reminderEnabled)
                 .putInt("cached_user_reminder_hour", profile.reminderHour)
                 .putInt("cached_user_reminder_minute", profile.reminderMinute)
@@ -1393,6 +1404,9 @@ internal class OikoNomosAuthDelegate(
                 householdIds = cachedHouseholdIds,
                 appLanguage = vm.prefs.getString("cached_user_app_language", "EN").orEmpty(),
                 themeMode = vm.prefs.getString("cached_user_theme_mode", "SYSTEM").orEmpty(),
+                appBrandColorArgb = com.example.util.AppBrandColorPolicy.sanitize(
+                    vm.prefs.getLong("cached_user_brand_color_argb", 0L)
+                ),
                 reminderEnabled = vm.prefs.getBoolean("cached_user_reminder_enabled", false),
                 reminderHour = vm.prefs.getInt("cached_user_reminder_hour", 21).coerceIn(0, 23),
                 reminderMinute = vm.prefs.getInt("cached_user_reminder_minute", 30).coerceIn(0, 59),
@@ -1423,6 +1437,7 @@ internal class OikoNomosAuthDelegate(
                 .remove("cached_user_household_ids")
                 .remove("cached_user_app_language")
                 .remove("cached_user_theme_mode")
+                .remove("cached_user_brand_color_argb")
                 .remove("cached_user_reminder_enabled")
                 .remove("cached_user_reminder_hour")
                 .remove("cached_user_reminder_minute")

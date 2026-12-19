@@ -689,7 +689,8 @@ fun AnalyticsScreen(
                             currentYearKey = currentYearKey,
                             availableMonths = availableMonths,
                             availableYears = availableYears,
-                            lang = lang
+                            lang = lang,
+                            onDrillDownToHome = onDrillDownToHome
                         )
                     }
 

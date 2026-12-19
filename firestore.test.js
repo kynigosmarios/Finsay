@@ -1384,6 +1384,76 @@ test("Income Category Returns (linkedExpenseCategoryId & linkedExpenseCategoryNa
   );
 });
 
+test("1.2.1 appBrandColorArgb on /users/{uid} validates optional uint32 range, blocks cross-user access, and preserves 1.2.0 backward compatibility", async () => {
+  await seedSharedHousehold();
+  const userAUid = "color_user_a";
+  const userBUid = "color_user_b";
+  const userADb = testEnv.authenticatedContext(userAUid).firestore();
+  const userBDb = testEnv.authenticatedContext(userBUid).firestore();
+
+  // 1. 1.2.0 backward compatibility: creating/updating /users/{uid} WITHOUT appBrandColorArgb succeeds
+  await assertSucceeds(
+    userADb.collection("users").doc(userAUid).set({
+      uid: userAUid,
+      email: "colora@example.com",
+      displayName: "Color User A",
+      themeMode: "SYSTEM",
+      isPremium: false,
+    })
+  );
+  await assertSucceeds(
+    userADb.collection("users").doc(userAUid).set({ themeMode: "DARK" }, { merge: true })
+  );
+
+  // 2. Owner can save valid opaque ARGB color (0xFF2563EB = 4280640491) and reset to default green (0)
+  await assertSucceeds(
+    userADb.collection("users").doc(userAUid).set({ appBrandColorArgb: 4280640491 }, { merge: true })
+  );
+  await assertSucceeds(
+    userADb.collection("users").doc(userAUid).update({ appBrandColorArgb: 0 })
+  );
+
+  // 3. New user can create profile directly with valid appBrandColorArgb
+  await assertSucceeds(
+    userBDb.collection("users").doc(userBUid).set({
+      uid: userBUid,
+      email: "colorb@example.com",
+      displayName: "Color User B",
+      appBrandColorArgb: 4292943176,
+      isPremium: false,
+    })
+  );
+
+  // 4. Rejects invalid type (string) and out-of-range values (negative / > 4294967295) on both create and update
+  await assertFails(
+    userADb.collection("users").doc(userAUid).update({ appBrandColorArgb: "#2563EB" })
+  );
+  await assertFails(
+    userADb.collection("users").doc(userAUid).update({ appBrandColorArgb: -1 })
+  );
+  await assertFails(
+    userADb.collection("users").doc(userAUid).update({ appBrandColorArgb: 4294967296 })
+  );
+  const badNewUid = "color_bad_create";
+  const badNewDb = testEnv.authenticatedContext(badNewUid).firestore();
+  await assertFails(
+    badNewDb.collection("users").doc(badNewUid).set({
+      uid: badNewUid,
+      email: "bad@example.com",
+      displayName: "Bad",
+      appBrandColorArgb: "invalid",
+      isPremium: false,
+    })
+  );
+
+  // 5. Cross-user isolation: User B cannot read or modify User A's color preference
+  await assertFails(userBDb.collection("users").doc(userAUid).get());
+  await assertFails(
+    userBDb.collection("users").doc(userAUid).set({ appBrandColorArgb: 4280640491 }, { merge: true })
+  );
+});
+
+
 
 
 

@@ -56,6 +56,7 @@ service cloud.firestore {
         (!('email' in incoming()) || incoming().email is string) &&
         (!('isPremium' in incoming()) || incoming().isPremium == false) &&
         (!('sharedProHouseholdId' in incoming()) || (incoming().sharedProHouseholdId is string && incoming().sharedProHouseholdId.size() <= 120)) &&
+        (!('appBrandColorArgb' in incoming()) || (incoming().appBrandColorArgb is int && incoming().appBrandColorArgb >= 0 && incoming().appBrandColorArgb <= 4294967295)) &&
         !('birthDate' in incoming()) &&
         !('phoneNumber' in incoming()) &&
         !('occupation' in incoming()) &&
@@ -69,6 +70,7 @@ service cloud.firestore {
         (!('uid' in incoming()) || incoming().uid == userId) &&
         (!('isPremium' in incoming()) || incoming().isPremium == existing().get('isPremium', false)) &&
         (!('sharedProHouseholdId' in incoming()) || (incoming().sharedProHouseholdId is string && incoming().sharedProHouseholdId.size() <= 120)) &&
+        (!('appBrandColorArgb' in incoming()) || (incoming().appBrandColorArgb is int && incoming().appBrandColorArgb >= 0 && incoming().appBrandColorArgb <= 4294967295)) &&
         (!('birthDate' in incoming()) || incoming().birthDate == existing().get('birthDate', '')) &&
         (!('phoneNumber' in incoming()) || incoming().phoneNumber == existing().get('phoneNumber', '')) &&
         (!('occupation' in incoming()) || incoming().occupation == existing().get('occupation', '')) &&

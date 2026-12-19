@@ -272,6 +272,7 @@ internal class OikoNomosSyncDelegate(
         vm._resolvedUsersByUid.value = emptyMap()
         vm._currentHousehold.value = guestHousehold
         vm._userHouseholds.value = listOf(guestHousehold)
+        vm._appBrandColorArgb.value = com.example.util.AppBrandColorPolicy.loadGuestColor(vm.prefs)
         vm._hasMoreOlderHistory.value = false
         vm.hasMoreOlderExpenses = false
         vm.hasMoreOlderIncomes = false
@@ -644,10 +645,12 @@ internal class OikoNomosSyncDelegate(
         vm._currentHousehold.value = null
         vm._userHouseholds.value = emptyList()
         vm._resolvedUsersByUid.value = emptyMap()
+        vm._appBrandColorArgb.value = com.example.util.AppBrandColorPolicy.loadUserColor(vm.prefs, newUid)
         vm._isInitialExpensesLoading.value = true
 
         vm.prefs.edit()
             .remove("last_household_id")
+            .remove(com.example.util.AppBrandColorPolicy.PREF_LEGACY_GLOBAL_BRAND_COLOR_ARGB)
             .putString("cached_active_uid", newUid)
             .putBoolean(OikoNomosViewModel.PREF_GUEST_MODE_ACTIVE, false)
             .commit()
@@ -909,6 +912,11 @@ internal class OikoNomosSyncDelegate(
         vm._isSharedHouseholdProActive.value = false
         vm.syncBankCatcherProEntitlement()
         vm._resolvedUsersByUid.value = emptyMap()
+        vm._appBrandColorArgb.value = when {
+            !currentUid.isNullOrBlank() -> com.example.util.AppBrandColorPolicy.loadUserColor(vm.prefs, currentUid)
+            vm._isGuestModeActive.value -> com.example.util.AppBrandColorPolicy.loadGuestColor(vm.prefs)
+            else -> com.example.util.AppBrandColorPolicy.DEFAULT_BRAND_COLOR_ARGB
+        }
 
         if (!currentUid.isNullOrBlank()) {
             vm.prefs.edit()
@@ -1080,6 +1088,9 @@ internal class OikoNomosSyncDelegate(
             if (effectiveProfile.themeMode.isNotBlank()) {
                 vm._themeMode.value = effectiveProfile.themeMode
             }
+            val syncedBrandColor = com.example.util.AppBrandColorPolicy.sanitize(effectiveProfile.appBrandColorArgb)
+            vm._appBrandColorArgb.value = syncedBrandColor
+            com.example.util.AppBrandColorPolicy.saveUserColor(vm.prefs, user.uid, syncedBrandColor)
 
             val discoveredHouseholds = vm.firestoreSyncRepo.getAllUserHouseholds(
                 uid = user.uid,
@@ -1225,6 +1236,11 @@ internal class OikoNomosSyncDelegate(
                             remoteProfile
                         }
                         vm._userProfile.value = resolvedProfile
+                        val syncedBrandColor = com.example.util.AppBrandColorPolicy.sanitize(resolvedProfile.appBrandColorArgb)
+                        if (vm._appBrandColorArgb.value != syncedBrandColor) {
+                            vm._appBrandColorArgb.value = syncedBrandColor
+                        }
+                        com.example.util.AppBrandColorPolicy.saveUserColor(vm.prefs, userId, syncedBrandColor)
                         persistProfileToPrefs(resolvedProfile)
                         vm.recomputeProEntitlement()
                     }
@@ -2124,6 +2140,10 @@ internal class OikoNomosSyncDelegate(
                 .putStringSet("cached_user_household_ids", cleanIds)
                 .putString("cached_user_app_language", profile.appLanguage)
                 .putString("cached_user_theme_mode", profile.themeMode)
+                .putLong(
+                    "cached_user_brand_color_argb",
+                    com.example.util.AppBrandColorPolicy.sanitize(profile.appBrandColorArgb)
+                )
                 .putBoolean("cached_user_reminder_enabled", profile.reminderEnabled)
                 .putInt("cached_user_reminder_hour", profile.reminderHour)
                 .putInt("cached_user_reminder_minute", profile.reminderMinute)

@@ -143,7 +143,7 @@ fun CategoriesScreen(
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.textPrimary
                     )
-                    if (!isPro) {
+                    if (!isPro && isIncomeTab) {
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = Localization.trFormat(
